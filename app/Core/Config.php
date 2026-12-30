@@ -15,21 +15,30 @@ final class Config
         'locale' => 'de',
         'pretty_urls' => false,
         'base_path' => '',
+        // File name inside storage/ and two secrets, all written by the installer.
+        'database' => '',
+        'app_key' => '',
+        'cron_token' => '',
     ];
 
     /** @var array<string, mixed> */
     private static array $values = [];
 
-    /** Later sources win: defaults, config/app.php, config/config.php. */
-    public static function load(string $root): void
+    /**
+     * Later sources win: defaults, config/app.php, config/config.php.
+     * Tests ignore the local file, so that they do not depend on a real installation.
+     */
+    public static function load(string $root, bool $isLocalFileIgnored = false): void
     {
         $localFile = $root . '/config/config.php';
+        $isInstalled = !$isLocalFileIgnored && is_file($localFile);
 
         self::$values = [
             ...self::DEFAULTS,
             ...self::readFile($root . '/config/app.php'),
-            ...(is_file($localFile) ? self::readFile($localFile) : []),
+            ...($isInstalled ? self::readFile($localFile) : []),
             'root' => $root,
+            'installed' => $isInstalled,
         ];
     }
 

@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/assertions.php';
+require_once __DIR__ . '/helpers.php';
 
 /**
  * Runs all *Test.php files below $testsDir and returns the exit code.
@@ -90,7 +91,7 @@ function runTest(callable $test): ?string
 {
     try {
         // Settings changed by one test must not reach the next one.
-        Config::load(dirname(__DIR__));
+        Config::load(dirname(__DIR__), isLocalFileIgnored: true);
         $test();
         return null;
     } catch (Throwable $exception) {
@@ -113,5 +114,6 @@ set_error_handler(static function (int $severity, string $message, string $file,
 });
 
 exit(runTests(__DIR__, $argv[1] ?? null, static function (string $line): void {
-    echo $line, PHP_EOL;
+    // Unlike echo, this does not count as page output, so tests can still start sessions.
+    fwrite(STDOUT, $line . PHP_EOL);
 }));

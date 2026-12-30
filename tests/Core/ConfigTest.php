@@ -30,8 +30,22 @@ return [
         assertSame('de', Config::get('locale'));
         assertSame(false, Config::get('pretty_urls'));
         assertSame('', Config::get('base_path'));
+        assertSame('', Config::get('database'));
+        assertSame('', Config::get('app_key'));
+        assertSame('', Config::get('cron_token'));
+        assertSame(false, Config::get('installed'));
         assertSame($root, Config::get('root'));
     }),
+    'an existing config.php means installed, unless it is ignored' => fn () => $withRoot(
+        "<?php return ['locale' => 'en', 'installed' => false];",
+        function (string $root): void {
+            Config::load($root);
+            assertSame(true, Config::get('installed'));
+            Config::load($root, isLocalFileIgnored: true);
+            assertSame(false, Config::get('installed'));
+            assertSame('de', Config::get('locale'));
+        },
+    ),
     'config.php overrides defaults' => fn () => $withRoot(
         "<?php return ['locale' => 'en', 'debug' => true, 'root' => '/wrong'];",
         function (string $root): void {

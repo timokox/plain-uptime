@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. Monitore lassen sich anlegen und von Hand prüfen, eine automatische Überwachung gibt es noch nicht.
+Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. HTTP(S)-Adressen werden regelmäßig geprüft, Benachrichtigungen gibt es noch nicht.
 
 ## Voraussetzungen
 
@@ -43,7 +43,7 @@ Um ausgehendes HTTPS zu prüfen, sendet der Installer eine Anfrage an `https://e
 
 ### Ergebnisseite
 
-Nach erfolgreicher Installation zeigt die Seite zwei Wege, die Prüfungen per Cronjob auszuführen: eine Befehlszeile und eine Webadresse mit geheimem Token. **Richten Sie noch keinen davon ein.** Die aufgerufenen Skripte folgen in einer späteren Version.
+Nach erfolgreicher Installation zeigt die Seite zwei Wege, die Prüfungen per Cronjob auszuführen: eine Befehlszeile und eine Webadresse mit geheimem Token. Richten Sie einen davon ein, siehe [Cronjob](#cronjob).
 
 Nach der Installation ist der Installer gesperrt und antwortet mit 403.
 
@@ -68,6 +68,17 @@ Jede Seite erfordert eine Anmeldung. Eine Sitzung endet nach 12 Stunden ohne Anf
 Fehlgeschlagene Anmeldungen sind innerhalb von 15 Minuten begrenzt: 5 für denselben Benutzernamen von derselben Adresse und 20 von einer Adresse. Ein Browser, der schon einmal angemeldet war, hat einen eigenen Zähler. Greift eine Sperre, können Sie warten oder den Browser eine ALTCHA-Prüfung lösen lassen und Ihr Passwort dann erneut eingeben. Die Prüfung braucht JavaScript und HTTPS. Sie ist Teil der Anwendung; es wird nichts von anderen Servern geladen.
 
 Unter Ihrem Benutzernamen oben können Sie Sprache und Zeitzone einstellen und das Passwort ändern. Eine Passwortänderung meldet alle anderen Browser ab.
+
+## Cronjob
+
+Ohne Cronjob wird nichts automatisch geprüft. Beide Wege stehen fertig zum Kopieren unter „System“. Führen Sie einen davon **jede Minute** aus:
+
+- **Befehl** (empfohlen): `php /pfad/zu/plain-uptime/bin/cron.php`. Der Pfad zu PHP ist je nach Hoster verschieden. Der Befehl muss unter demselben Benutzer laufen wie die Website, weil nur dieser die Datenbank lesen darf. Auf Shared Hosting ist das normalerweise der Fall, auf einem eigenen Server nehmen Sie den Cronjob des Webserver-Benutzers, nicht den von root.
+- **Webadresse** mit Token, falls Ihr Hoster keine Befehle erlaubt oder ein externer Dienst den Aufruf übernimmt. Ein Lauf dauert dann höchstens 25 Sekunden. Halten Sie die Adresse geheim.
+
+Unter „System“ sehen Sie die letzten Läufe und das erkannte Intervall. Bleibt der Cronjob aus oder läuft er seltener als ein Monitor geprüft werden soll, erscheint dort und in der Monitorliste eine Warnung. Was nicht in einen Lauf passt, kommt im nächsten zuerst an die Reihe. Während eines ausstehenden Datenbank-Updates wird nicht geprüft.
+
+Die Anwendung kann ihren eigenen Ausfall nicht bemerken: Fällt Ihr Hoster aus, läuft auch der Cronjob nicht.
 
 ## Monitore
 

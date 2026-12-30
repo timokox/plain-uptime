@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. Monitors can be created and checked by hand; there is no automatic monitoring yet.
+Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. HTTP(S) addresses are checked regularly; there are no notifications yet.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ To test outgoing HTTPS, the installer sends one request to `https://example.com`
 
 ### Result page
 
-After a successful installation the page shows two ways to run the checks by cron: a command line and a web address containing a secret token. **Do not set up either of them yet.** The scripts they call come in a later version.
+After a successful installation the page shows two ways to run the checks by cron: a command line and a web address containing a secret token. Set up one of them, see [Cron job](#cron-job).
 
 Once installed, the installer is locked and answers with 403.
 
@@ -68,6 +68,17 @@ Every page needs a login. A session ends after 12 hours without a request, and a
 Failed logins are limited within 15 minutes: 5 for the same user name from the same address, and 20 from one address. A browser that has logged in before has its own counter. Once a lock applies, you can wait, or let the browser solve an ALTCHA check and enter your password again. The check needs JavaScript and HTTPS. It is part of the application; nothing is loaded from elsewhere.
 
 Under your user name at the top you can set the language and the time zone and change the password. Changing the password logs out all other browsers.
+
+## Cron job
+
+Without a cron job nothing is checked automatically. Both ways are ready to copy under “System”. Run one of them **every minute**:
+
+- **Command** (recommended): `php /path/to/plain-uptime/bin/cron.php`. The path to PHP differs between hosts. The command has to run as the same user as the website, because only that user can read the database. This is normally the case with shared hosting; on your own server, use the cron job of the web server user, not that of root.
+- **Web address** with a token, if your host does not allow commands or an external service makes the call. A run then takes 25 seconds at most. Keep the address secret.
+
+“System” shows the latest runs and the detected interval. If the cron job stops, or runs less often than a monitor is meant to be checked, a warning appears there and in the list of monitors. Whatever does not fit into a run comes first in the next one. Nothing is checked while a database update is pending.
+
+The application cannot notice its own failure: if your host is down, the cron job does not run either.
 
 ## Monitors
 

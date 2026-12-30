@@ -4,14 +4,13 @@ Self-hosted uptime monitoring for ordinary shared web hosting. It is written in 
 
 ## Status
 
-Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. HTTP(S) monitors can be created and checked by hand. **Nothing is checked automatically yet**, so do not rely on it to watch anything.
+Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. HTTP(S) monitors are checked by a cron job. **There are no notifications yet**, so do not rely on it to watch anything.
 
 ## Planned features
 
 None of these exist yet.
 
 - Keyword, TLS certificate, TCP port, DNS and heartbeat monitors
-- Scheduled checks run by a single cron job
 - Incident history, uptime figures and response time charts
 - Notifications, for example by e-mail or webhook
 - Public status pages and maintenance windows
@@ -29,6 +28,7 @@ See [docs/installation.md](docs/installation.md) ([Deutsch](docs/installation.de
 
 ```bash
 PHP_CLI_SERVER_WORKERS=4 php -S localhost:8080 -t public   # development server
+php bin/cron.php                    # check all monitors that are due
 php tests/run.php                   # tests
 PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8199 tests/fixtures/target.php   # target for the network tests
 find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 -n1 php -l   # syntax check

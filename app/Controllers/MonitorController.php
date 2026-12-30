@@ -13,6 +13,8 @@ use App\Checks\MonitorForm;
 use App\Checks\MonitorLifecycle;
 use App\Core\HttpException;
 use App\Core\View;
+use App\Notify\ChannelForm;
+use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
@@ -29,6 +31,7 @@ final class MonitorController
         private readonly MonitorRepo $monitors,
         private readonly IncidentRepo $incidents,
         private readonly MonitorLifecycle $lifecycle,
+        private readonly ChannelRepo $channels,
         private readonly CredentialStore $credentials,
         private readonly MonitorForm $form,
         private readonly ManualCheck $manualCheck,
@@ -60,6 +63,7 @@ final class MonitorController
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
             'isUnreadable' => $credentials === null,
+            'channels' => $this->channels->ofMonitor($monitor['id']),
             'incidents' => $this->incidents->ofMonitor($monitor['id'], $this->now, self::SHOWN_INCIDENTS),
             'latest' => $this->monitors->latestResults($monitor['id'], self::SHOWN_RESULTS),
             'notice' => self::notice(),
@@ -70,7 +74,9 @@ final class MonitorController
     /** @param array<string, string> $params */
     public function showNew(array $params): string
     {
-        return $this->formPage(MonitorForm::defaults());
+        $defaults = array_filter($this->channels->all(), static fn (array $channel): bool => $channel['is_default'] === 1);
+
+        return $this->formPage(MonitorForm::defaults(), array_column($defaults, 'id'));
     }
 
     /** @param array<string, string> $params */
@@ -78,13 +84,14 @@ final class MonitorController
     {
         ['input' => $input, 'errors' => $errors, 'credentials' => $credentials] = $this->form->validate($_POST);
         if ($errors !== []) {
-            return $this->formPage($input, $errors);
+            return $this->formPage($input, ChannelForm::ids($_POST['channels'] ?? null), $errors);
         }
 
         $values = MonitorForm::toValues($input, $this->credentials->encrypt($credentials));
         // Spreads the checks, so that not all monitors are due in the same second.
         $nextCheckAt = $this->now + random_int(0, $values['interval_seconds'] - 1);
         $id = $this->monitors->create(MonitorRepo::TYPE_HTTP, $values, $nextCheckAt, $this->now);
+        $this->channels->setForMonitor($id, $this->channelIds());
 
         return redirect(url("/monitors/{$id}", ['notice' => 'created']));
     }
@@ -97,6 +104,7 @@ final class MonitorController
 
         return $this->formPage(
             MonitorForm::fromMonitor($monitor, $stored ?? new Credentials()),
+            array_column($this->channels->ofMonitor($monitor['id']), 'id'),
             [],
             $monitor,
             $stored,
@@ -114,11 +122,12 @@ final class MonitorController
             $monitor['target'],
         );
         if ($errors !== []) {
-            return $this->formPage($input, $errors, $monitor, $stored);
+            return $this->formPage($input, ChannelForm::ids($_POST['channels'] ?? null), $errors, $monitor, $stored);
         }
 
         $values = MonitorForm::toValues($input, $this->credentials->encrypt($credentials));
         $this->lifecycle->update($monitor, $values, $this->now);
+        $this->channels->setForMonitor($monitor['id'], $this->channelIds());
 
         return redirect(url("/monitors/{$monitor['id']}", ['notice' => 'changed']));
     }
@@ -166,12 +175,18 @@ final class MonitorController
 
     /**
      * @param array<string, mixed> $input see MonitorForm
+     * @param list<int> $channelIds selected channels
      * @param array<string, string> $errors field => translation key
      * @param array<string, mixed>|null $monitor null for a new one
      * @param Credentials|null $stored null when there is no monitor yet or they cannot be read
      */
-    private function formPage(array $input, array $errors = [], ?array $monitor = null, ?Credentials $stored = null): string
-    {
+    private function formPage(
+        array $input,
+        array $channelIds,
+        array $errors = [],
+        ?array $monitor = null,
+        ?Credentials $stored = null,
+    ): string {
         if ($errors !== []) {
             http_response_code(422);
         }
@@ -180,6 +195,8 @@ final class MonitorController
             'input' => $input,
             'errors' => $errors,
             'monitor' => $monitor,
+            'channels' => array_column($this->channels->all(), 'name', 'id'),
+            'channelIds' => $channelIds,
             'hasLogin' => $stored?->username !== null,
             'storedHeaders' => array_map(
                 static fn (int|string $name): string => strtolower((string) $name),
@@ -189,6 +206,18 @@ final class MonitorController
             'methods' => HttpSettings::METHODS,
             'intervals' => MonitorForm::INTERVALS,
         ]);
+    }
+
+    /**
+     * Leaves out channels that were deleted while the form was open.
+     *
+     * @return list<int>
+     */
+    private function channelIds(): array
+    {
+        $selected = ChannelForm::ids($_POST['channels'] ?? null);
+
+        return array_values(array_intersect(array_column($this->channels->all(), 'id'), $selected));
     }
 
     /**

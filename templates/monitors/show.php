@@ -15,6 +15,8 @@ $facts = [
     t('monitors.field.expected_statuses') => $settings['expected_statuses'],
     t('monitors.field.redirects') => t($settings['is_following_redirects'] ? 'monitors.yes' : 'monitors.no'),
 ];
+$activeChannels = array_filter($channels, static fn (array $channel): bool => $channel['is_enabled'] === 1);
+$facts[t('channels.title')] = $activeChannels === [] ? t('monitors.none') : implode(', ', array_column($activeChannels, 'name'));
 if (!$isUnreadable) {
     $facts[t('monitors.field.login')] = t($hasLogin ? 'monitors.stored' : 'monitors.none');
     $facts[t('monitors.field.headers')] = $headerNames === [] ? t('monitors.none') : implode(', ', $headerNames);

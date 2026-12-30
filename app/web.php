@@ -12,9 +12,11 @@ use App\Checks\MonitorForm;
 use App\Checks\MonitorLifecycle;
 use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
+use App\Controllers\ChannelController;
 use App\Controllers\HomeController;
 use App\Controllers\IncidentController;
 use App\Controllers\InstallController;
+use App\Controllers\MailController;
 use App\Controllers\MonitorController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
@@ -42,10 +44,19 @@ use App\Install\HttpClient;
 use App\Install\Installer;
 use App\Install\InstallForm;
 use App\Install\SystemCheck;
+use App\Notify\ChannelRegistry;
+use App\Notify\ChannelSender;
+use App\Notify\ChannelStore;
+use App\Notify\MailStore;
+use App\Notify\MessageFactory;
+use App\Notify\TestMessage;
+use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\LoginAttemptRepo;
 use App\Repos\MonitorRepo;
+use App\Repos\OutboxRepo;
+use App\Repos\SettingsRepo;
 use App\Repos\UserRepo;
 
 header('Content-Type: text/html; charset=utf-8');
@@ -124,15 +135,19 @@ if ($isInstalled) {
         $router->post('/profile/password', $profile->changePassword(...));
 
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
-        $credentials = new CredentialStore(new Crypto(Config::get('app_key')));
+        $crypto = new Crypto(Config::get('app_key'));
+        $credentials = new CredentialStore($crypto);
+        $webBudget = TimeBudget::forWeb((int) ini_get('max_execution_time'));
         $monitorRepo = new MonitorRepo($db);
         $incidentRepo = new IncidentRepo($db);
+        $channelRepo = new ChannelRepo($db);
         $cronRuns = new CronRunRepo($db);
         $monitors = new MonitorController(
             $view,
             $monitorRepo,
             $incidentRepo,
             new MonitorLifecycle($db, $monitorRepo, $incidentRepo),
+            $channelRepo,
             $credentials,
             new MonitorForm($guard),
             new ManualCheck(
@@ -140,12 +155,54 @@ if ($isInstalled) {
                 new Lock($root . '/storage/locks', 'manual-check'),
                 new HttpCheckFactory($credentials, Config::get('name') . '/' . Config::get('version')),
                 $guard,
-                TimeBudget::forWeb((int) ini_get('max_execution_time')),
+                $webBudget,
             ),
             $cronRuns,
             $now,
         );
-        $system = new SystemController($view, $cronRuns, $monitorRepo, Request::origin($_SERVER), $now);
+        $system = new SystemController(
+            $view,
+            $cronRuns,
+            $monitorRepo,
+            new OutboxRepo($db),
+            Request::origin($_SERVER),
+            $now,
+        );
+
+        $settings = new SettingsRepo($db);
+        $mailStore = new MailStore($settings, $crypto);
+        $channelStore = new ChannelStore($crypto);
+        $registry = ChannelRegistry::create($mailStore, $guard, Config::get('name'), Config::get('version'));
+        $channels = new ChannelController(
+            $view,
+            $channelRepo,
+            $monitorRepo,
+            $registry,
+            $channelStore,
+            $mailStore,
+            new TestMessage(
+                $session,
+                new Lock($root . '/storage/locks', 'test-message'),
+                new ChannelSender($registry, $channelStore, $channelRepo),
+                new MessageFactory($settings),
+                $webBudget,
+            ),
+            $user,
+            $now,
+        );
+        $suggestedUrl = Request::origin($_SERVER) . encodePath($request->basePath);
+        $mail = new MailController($view, $mailStore, $settings, $suggestedUrl);
+        $router->get('/channels', $channels->index(...));
+        $router->post('/channels', $channels->create(...));
+        $router->get('/channels/new', $channels->showNew(...));
+        $router->get('/channels/{id}', $channels->show(...));
+        $router->post('/channels/{id}', $channels->update(...));
+        $router->post('/channels/{id}/test', $channels->test(...));
+        $router->get('/channels/{id}/delete', $channels->showDelete(...));
+        $router->post('/channels/{id}/delete', $channels->delete(...));
+        $router->get('/mail', $mail->show(...));
+        $router->post('/mail', $mail->save(...));
+        $router->post('/system/messages/{id}/retry', $system->retry(...));
         $router->get('/system', $system->show(...));
         $router->get('/incidents', (new IncidentController($view, $incidentRepo, $now))->index(...));
         $router->get('/monitors', $monitors->index(...));

@@ -92,6 +92,16 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
             <?php endforeach; ?>
         </fieldset>
 
+        <?php if ($channels !== []): ?>
+        <?= $view->partial('checkbox-list', [
+            'name' => 'channels',
+            'options' => $channels,
+            'checked' => $channelIds,
+            'label' => t('channels.title'),
+            'hint' => null,
+        ]) ?>
+        <?php endif; ?>
+
         <div class="actions">
             <button class="button" type="submit"><?= e(t($isNew ? 'monitors.create' : 'monitors.save')) ?></button>
             <a class="button is-secondary" href="<?= e(url($address)) ?>"><?= e(t('monitors.cancel')) ?></a>

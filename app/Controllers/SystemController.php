@@ -7,19 +7,24 @@ namespace App\Controllers;
 use App\Checks\CronStatus;
 use App\Core\Config;
 use App\Core\CronSetup;
+use App\Core\HttpException;
 use App\Core\View;
+use App\Notify\ChannelForm;
 use App\Repos\CronRunRepo;
 use App\Repos\MonitorRepo;
+use App\Repos\OutboxRepo;
 
 /** Shows whether the cron job works and how to set it up. */
 final class SystemController
 {
     private const int SHOWN_RUNS = 20;
+    private const int SHOWN_MESSAGES = 20;
 
     public function __construct(
         private readonly View $view,
         private readonly CronRunRepo $runs,
         private readonly MonitorRepo $monitors,
+        private readonly OutboxRepo $outbox,
         private readonly ?string $origin,
         private readonly int $now,
     ) {}
@@ -37,8 +42,21 @@ final class SystemController
             'cron' => $cron,
             'isCronTooSlow' => $cron->isTooSlowFor($this->monitors->shortestInterval()),
             'runs' => $runs,
+            'messages' => $this->outbox->withErrors(self::SHOWN_MESSAGES),
+            'isRetried' => ($_GET['notice'] ?? null) === 'retried',
             'cronCommand' => CronSetup::command(Config::get('root')),
             'cronUrl' => CronSetup::url((string) $this->origin, Config::get('base_path'), Config::get('cron_token')),
         ]);
+    }
+
+    /** @param array<string, string> $params */
+    public function retry(array $params): string
+    {
+        $ids = ChannelForm::ids([$params['id']]);
+        if ($ids === [] || !$this->outbox->retry($ids[0], $this->now)) {
+            throw new HttpException(404);
+        }
+
+        return redirect(url('/system', ['notice' => 'retried']));
     }
 }

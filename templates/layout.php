@@ -23,6 +23,7 @@ use App\Core\Config;
         <nav class="site-nav site-nav--main" aria-label="<?= e(t('layout.main')) ?>">
             <a href="<?= e(url('/monitors')) ?>"><?= e(t('monitors.title')) ?></a>
             <a href="<?= e(url('/incidents')) ?>"><?= e(t('incidents.title')) ?></a>
+            <a href="<?= e(url('/channels')) ?>"><?= e(t('channels.title')) ?></a>
             <a href="<?= e(url('/system')) ?>"><?= e(t('system.title')) ?></a>
         </nav>
         <nav class="site-nav" aria-label="<?= e(t('layout.account')) ?>">

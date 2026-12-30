@@ -301,6 +301,13 @@
     accent-color: var(--color-link);
 }
 
+/* Many entries scroll by themselves, so that the button below stays near. */
+.checkbox-list {
+    max-height: 22rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
 .fieldset {
     display: grid;
     gap: var(--space-m);

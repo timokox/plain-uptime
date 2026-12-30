@@ -29,6 +29,55 @@ $interval = match ($minutes) {
         <?php endif; ?>
     </section>
 
+    <?php if ($messages !== [] || $isRetried): ?>
+    <section class="page__section" aria-labelledby="messages-title">
+        <h2 id="messages-title"><?= e(t('system.messages.title')) ?></h2>
+        <?php if ($isRetried): ?>
+        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t('system.messages.retried')) ?></span></p>
+        <?php endif; ?>
+        <?php if ($messages !== []): ?>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="messages-title">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col"><?= e(t('monitors.checked_at')) ?></th>
+                        <th scope="col"><?= e(t('system.messages.message')) ?></th>
+                        <th scope="col"><?= e(t('system.messages.channel')) ?></th>
+                        <th scope="col"><?= e(t('check.reason')) ?></th>
+                        <th scope="col"><?= e(t('system.messages.next')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($messages as $message): ?>
+                    <tr>
+                        <td><?= e(formatTime($message['created_at'])) ?></td>
+                        <td><?= e(t('notify.' . ($message['event'] === 'monitor.up' ? 'up' : 'down') . '.name')) ?><span class="table__note"><?= e($message['monitor_name']) ?></span></td>
+                        <td><a href="<?= e(url("/channels/{$message['channel_id']}")) ?>"><?= e($message['channel_name']) ?></a></td>
+                        <td>
+                            <?= e(t("notify.error.{$message['error']}")) ?>
+                            <?php if ($message['error_detail'] !== null): ?>
+                            <span class="table__note"><?= e($message['error_detail']) ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($message['status'] === 'failed'): ?>
+                            <form method="post" action="<?= e(url("/system/messages/{$message['id']}/retry")) ?>">
+                                <?= $view->partial('csrf') ?>
+                                <button class="link-button" type="submit"><?= e(t('system.messages.retry')) ?></button>
+                            </form>
+                            <?php else: ?>
+                            <?= e(formatTime($message['next_attempt_at'])) ?>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
+    </section>
+    <?php endif; ?>
+
     <section class="page__section" aria-labelledby="setup-title">
         <h2 id="setup-title"><?= e(t('system.setup_title')) ?></h2>
         <p><?= e(t('system.setup_text')) ?></p>

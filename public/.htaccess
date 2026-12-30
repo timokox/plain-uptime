@@ -1,0 +1,9 @@
+DirectoryIndex index.php
+
+# Send everything that is not an existing file to the front controller.
+# Without mod_rewrite the application is reachable via index.php?r=/path.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>

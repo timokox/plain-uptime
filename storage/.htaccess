@@ -1,0 +1,2 @@
+# Never serve anything from this directory.
+Require all denied

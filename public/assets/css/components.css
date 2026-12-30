@@ -14,6 +14,11 @@
 }
 
 .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) var(--space-l);
+    align-items: baseline;
+    justify-content: space-between;
     padding: var(--space-m) clamp(1rem, 6vw, 5rem);
     border-bottom: 1px solid var(--color-line);
 }
@@ -26,6 +31,13 @@
 
 .site-header__name:hover {
     text-decoration: underline;
+}
+
+.site-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) 1.25rem;
+    align-items: baseline;
 }
 
 .icon {
@@ -176,4 +188,30 @@
     font: 0.9375rem/1.5 var(--font-mono);
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+}
+
+/* Looks like a link, but sends a form. */
+.link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-link);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    text-decoration-thickness: 2px;
+}
+
+.captcha {
+    display: grid;
+    gap: var(--space-m);
+    max-width: 34rem;
+}
+
+.captcha[hidden] {
+    display: none;
 }

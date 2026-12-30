@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+// Answers one web request. Loaded by public/index.php after the PHP version has been checked.
+
+use App\Controllers\AuthController;
+use App\Controllers\HomeController;
+use App\Controllers\InstallController;
+use App\Core\Auth;
+use App\Core\Captcha;
+use App\Core\ClientIp;
+use App\Core\Config;
+use App\Core\Csrf;
+use App\Core\Db;
+use App\Core\DeviceCookie;
+use App\Core\HttpException;
+use App\Core\LoginThrottle;
+use App\Core\Request;
+use App\Core\Router;
+use App\Core\Session;
+use App\Core\Signer;
+use App\Core\View;
+use App\Install\HttpClient;
+use App\Install\Installer;
+use App\Install\InstallForm;
+use App\Install\SystemCheck;
+use App\Repos\LoginAttemptRepo;
+use App\Repos\UserRepo;
+
+header('Content-Type: text/html; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+header("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+    . "frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+
+$now = time();
+$request = Request::fromGlobals($_SERVER, $_GET);
+$isHttps = Request::isHttps($_SERVER);
+Config::set('base_path', $request->basePath);
+
+$root = Config::get('root');
+$session = new Session($request->basePath, $isHttps, $root . '/storage/sessions');
+$csrf = new Csrf($session);
+$view = new View($root . '/templates');
+$view->share(['tokenField' => Csrf::FIELD]);
+$router = new Router();
+$user = null;
+
+$isInstalled = Config::get('installed');
+if ($isInstalled) {
+    $db = Db::openExisting($root . '/storage/' . Config::get('database'));
+    $signer = new Signer(Config::get('app_key'));
+    $users = new UserRepo($db);
+    $auth = new Auth($session, $users, $signer);
+    $device = new DeviceCookie($signer, $request->basePath, $isHttps);
+    $throttle = new LoginThrottle(new LoginAttemptRepo($db), $signer);
+
+    $user = $auth->user($now);
+    if ($user !== null) {
+        Config::set('locale', $user['locale']);
+        $view->share(['currentUser' => $user, 'token' => $csrf->token()]);
+    }
+
+    $home = new HomeController($view);
+    $login = new AuthController(
+        $view,
+        $csrf,
+        $auth,
+        $users,
+        $throttle,
+        $device,
+        new Captcha($signer, $throttle),
+        ClientIp::find($_SERVER, Config::get('trusted_proxies')),
+        $now,
+    );
+
+    $router->get('/', $home->index(...));
+    $router->get('/login', $login->show(...), isPublic: true);
+    $router->post('/login', $login->submit(...), isPublic: true);
+    $router->post('/logout', $login->logOut(...));
+    $locked = static fn (array $params): string => throw Installer::alreadyInstalled();
+    $router->get('/install', $locked, isPublic: true);
+    $router->post('/install', $locked, isPublic: true);
+} else {
+    Config::set('locale', InstallForm::language(
+        $_GET['lang'] ?? null,
+        (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''),
+    ));
+
+    // The server itself decides which address it calls, not a header of the visitor.
+    $ownOrigin = Request::origin(array_diff_key($_SERVER, ['HTTP_X_FORWARDED_PROTO' => true]));
+    $httpClient = new HttpClient(Request::serverAddress($_SERVER));
+    $checks = new SystemCheck($root, $request->basePath, $ownOrigin, Closure::fromCallable($httpClient));
+    $install = new InstallController($view, $csrf, $checks, new Installer($root), Request::origin($_SERVER));
+
+    $router->get('/install', $install->show(...), isPublic: true);
+    $router->post('/install', $install->submit(...), isPublic: true);
+    $router->get('/install/ping', $install->ping(...), isPublic: true);
+}
+
+try {
+    // Checked here for every POST, so that no controller can forget it.
+    if ($request->method === 'POST' && !$csrf->isValid($_POST, $_SERVER)) {
+        throw new HttpException(403);
+    }
+
+    if ($user === null && !$router->isPublic($request)) {
+        // Missing files, such as a favicon, get a plain 404. A redirect would start a second session
+        // while the login page is still loading and make its form invalid.
+        if (str_contains(basename($request->path), '.')) {
+            throw new HttpException(404);
+        }
+        echo redirect(url($isInstalled ? '/login' : '/install'));
+        exit;
+    }
+
+    echo $router->dispatch($request);
+} catch (HttpException $exception) {
+    http_response_code($exception->status);
+    foreach ($exception->headers as $name => $value) {
+        header($name . ': ' . $value);
+    }
+    echo $view->render('error', [
+        'status' => $exception->status,
+        'textKey' => $exception->textKey ?? "error.{$exception->status}",
+    ]);
+}

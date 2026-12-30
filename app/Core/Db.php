@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use PDO;
 use PDOException;
 use PDOStatement;
+use RuntimeException;
 use Throwable;
 
 /** Thin wrapper around an SQLite connection. Parameters are always named (":id") and passed separately. */
@@ -30,6 +31,16 @@ final class Db
         $pdo->exec('PRAGMA synchronous = NORMAL');
 
         return new self($pdo);
+    }
+
+    /** Opens the database of an installation. Never creates one, which would hide a wrong path. */
+    public static function openExisting(string $file): self
+    {
+        if (!is_file($file)) {
+            throw new RuntimeException("Database file not found: {$file}");
+        }
+
+        return self::open($file);
     }
 
     /**

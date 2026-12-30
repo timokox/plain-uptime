@@ -7,8 +7,21 @@ namespace App\Core;
 /** Renders plain PHP templates. Every template can use $view to include partials. */
 final class View
 {
+    /** @var array<string, mixed> */
+    private array $shared = [];
+
     public function __construct(private readonly string $templateDir)
     {
+    }
+
+    /**
+     * Makes values available to every template, including the layout.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function share(array $data): void
+    {
+        $this->shared = [...$this->shared, ...$data];
     }
 
     /**
@@ -39,7 +52,7 @@ final class View
     {
         $view = $this;
         $__level = ob_get_level();
-        extract($__data, EXTR_SKIP);
+        extract([...$this->shared, ...$__data], EXTR_SKIP);
 
         ob_start();
         try {

@@ -5,19 +5,7 @@ declare(strict_types=1);
 use App\Core\Csrf;
 use App\Core\Session;
 
-/** Runs $test with a new session whose file is stored in a temporary directory. */
-$withSession = static fn (callable $test) => withTempDir(function (string $directory) use ($test): void {
-    ini_set('session.save_path', $directory);
-    session_id(session_create_id());
-    try {
-        $test(new Csrf(new Session('', false)));
-    } finally {
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_destroy();
-        }
-        $_SESSION = [];
-    }
-});
+$withSession = static fn (callable $test) => withSession(fn (Session $session) => $test(new Csrf($session)));
 
 return [
     'the token is random and stays the same within a session' => function () use ($withSession): void {

@@ -70,6 +70,21 @@ return [
         $router->post('/form', static fn (array $params): string => 'save');
         assertSame('save', $dispatch($router, 'POST', '/form'));
     },
+    'only routes marked as public are public' => function () use ($showParams): void {
+        $router = new Router();
+        $router->get('/login', $showParams, isPublic: true);
+        $router->post('/login', $showParams);
+        $router->get('/monitors/{id}', $showParams);
+        $router->get('/{page}', $showParams, isPublic: true);
+        $isPublic = static fn (string $method, string $path): bool => $router->isPublic(new Request($method, $path, ''));
+        assertSame(true, $isPublic('GET', '/login'));
+        assertSame(true, $isPublic('HEAD', '/login'));
+        assertSame(false, $isPublic('POST', '/login'));
+        assertSame(false, $isPublic('GET', '/monitors/1'));
+        assertSame(false, $isPublic('GET', '/no/such/page'));
+        assertSame(false, $isPublic('DELETE', '/login'));
+        assertSame(true, $isPublic('GET', '/other'));
+    },
     'HEAD is handled as GET' => function () use ($dispatch): void {
         $router = new Router();
         $router->get('/', static fn (array $params): string => 'home');

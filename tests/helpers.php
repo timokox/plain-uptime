@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Core\Db;
 use App\Core\Lock;
 use App\Core\Migrator;
+use App\Core\Session;
 
 /** Stands in for app_key. */
 const TEST_KEY = '0123456789abcdef0123456789abcdef';
@@ -29,6 +30,23 @@ function removeTree(string $directory): void
         is_dir($path) ? removeTree($path) : unlink($path);
     }
     rmdir($directory);
+}
+
+/** Calls $test with a new session whose file is stored in a temporary directory. */
+function withSession(callable $test): void
+{
+    withTempDir(function (string $directory) use ($test): void {
+        ini_set('session.save_path', $directory);
+        session_id(session_create_id());
+        try {
+            $test(new Session('', false));
+        } finally {
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_destroy();
+            }
+            $_SESSION = [];
+        }
+    });
 }
 
 /** Calls $test with an in-memory database that has the real schema. */

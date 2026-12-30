@@ -13,11 +13,21 @@ use App\Core\Config;
     <link rel="stylesheet" href="<?= e(asset('css/base.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/components.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/pages.css')) ?>">
+    <script type="module" src="<?= e(asset('js/app.js')) ?>"></script>
 </head>
 <body>
     <a class="skip-link" href="#main"><?= e(t('layout.skip_to_content')) ?></a>
     <header class="site-header">
         <a class="site-header__name" href="<?= e(url('/')) ?>"><?= e(Config::get('name')) ?></a>
+        <?php if (isset($currentUser)): ?>
+        <nav class="site-nav" aria-label="<?= e(t('layout.account')) ?>">
+            <span><?= e($currentUser['username']) ?></span>
+            <form method="post" action="<?= e(url('/logout')) ?>">
+                <?= $view->partial('csrf') ?>
+                <button class="link-button" type="submit"><?= e(t('layout.log_out')) ?></button>
+            </form>
+        </nav>
+        <?php endif; ?>
     </header>
     <main id="main" tabindex="-1">
 <?= $content ?>

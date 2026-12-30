@@ -29,14 +29,9 @@ if (!Config::get('installed')) {
 
 $storage = Config::get('root') . '/storage';
 $database = $storage . '/' . Config::get('database');
-if (!is_file($database)) {
-    // Opening it would silently create an empty database.
-    fwrite(STDERR, "Database file not found: {$database}" . PHP_EOL);
-    exit(1);
-}
 
 $migrator = new Migrator(
-    Db::open($database),
+    Db::openExisting($database),
     Config::get('root') . '/migrations',
     new Lock($storage . '/locks', 'migrate'),
 );

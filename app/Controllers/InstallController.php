@@ -66,12 +66,6 @@ final class InstallController
         return SystemCheck::PING_ANSWER;
     }
 
-    /** @param array<string, string> $params */
-    public function locked(array $params): string
-    {
-        throw Installer::alreadyInstalled();
-    }
-
     /**
      * @param array<string, string> $values
      * @param array<string, string> $errors field => translation key
@@ -90,7 +84,6 @@ final class InstallController
             'isFailed' => $isFailed,
             'values' => ['username' => $values['username'] ?? '', 'email' => $values['email'] ?? ''],
             'errors' => $errors,
-            'tokenField' => Csrf::FIELD,
             'token' => $this->csrf->token(),
         ]);
     }

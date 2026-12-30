@@ -53,7 +53,7 @@ $fields = [
     <section class="page__section" aria-labelledby="form-title">
         <h2 id="form-title"><?= e(t('install.form_title')) ?></h2>
         <form class="form" method="post" action="<?= e(url('/install', ['lang' => $locale])) ?>">
-            <input type="hidden" name="<?= e($tokenField) ?>" value="<?= e($token) ?>">
+            <?= $view->partial('csrf', ['token' => $token]) ?>
             <?php foreach ($fields as $field): ?>
             <?= $view->partial('field', $field + [
                 'label' => t("install.field.{$field['name']}"),

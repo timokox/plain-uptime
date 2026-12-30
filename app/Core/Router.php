@@ -6,19 +6,36 @@ namespace App\Core;
 
 final class Router
 {
-    /** @var list<array{method: string, regex: string, handler: callable}> */
+    /** @var list<array{method: string, regex: string, handler: callable, isPublic: bool}> */
     private array $routes = [];
 
-    /** @param callable(array<string, string>): string $handler */
-    public function get(string $pattern, callable $handler): void
+    /**
+     * Every route needs a login unless it is marked as public.
+     *
+     * @param callable(array<string, string>): string $handler
+     */
+    public function get(string $pattern, callable $handler, bool $isPublic = false): void
     {
-        $this->add('GET', $pattern, $handler);
+        $this->add('GET', $pattern, $handler, $isPublic);
     }
 
     /** @param callable(array<string, string>): string $handler */
-    public function post(string $pattern, callable $handler): void
+    public function post(string $pattern, callable $handler, bool $isPublic = false): void
     {
-        $this->add('POST', $pattern, $handler);
+        $this->add('POST', $pattern, $handler, $isPublic);
+    }
+
+    /** Whether the page that dispatch() would open is public. Unknown paths and methods are not. */
+    public function isPublic(Request $request): bool
+    {
+        $method = $request->method === 'HEAD' ? 'GET' : $request->method;
+        foreach ($this->routes as $route) {
+            if ($route['method'] === $method && preg_match($route['regex'], $request->path) === 1) {
+                return $route['isPublic'];
+            }
+        }
+
+        return false;
     }
 
     /** @throws HttpException 404 for unknown paths, 405 for known paths with another method */
@@ -44,9 +61,14 @@ final class Router
         throw new HttpException(404);
     }
 
-    private function add(string $method, string $pattern, callable $handler): void
+    private function add(string $method, string $pattern, callable $handler, bool $isPublic): void
     {
-        $this->routes[] = ['method' => $method, 'regex' => self::compile($pattern), 'handler' => $handler];
+        $this->routes[] = [
+            'method' => $method,
+            'regex' => self::compile($pattern),
+            'handler' => $handler,
+            'isPublic' => $isPublic,
+        ];
     }
 
     /** Turns "/monitors/{id}" into a regular expression; everything outside the braces is literal. */

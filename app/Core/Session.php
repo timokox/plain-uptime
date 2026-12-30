@@ -7,8 +7,25 @@ namespace App\Core;
 /** PHP session that starts with the first access, so pages without a form set no cookie. */
 final class Session
 {
-    public function __construct(private readonly string $basePath, private readonly bool $isHttps)
+    /** Without any request for this long, the session ends. */
+    public const int IDLE_SECONDS = 12 * 3600;
+
+    private const string COOKIE = 'app_session';
+
+    /**
+     * @param string|null $directory where the session files go, null for the setting of the server.
+     *        Hosts may share that one between customers.
+     */
+    public function __construct(
+        private readonly string $basePath,
+        private readonly bool $isHttps,
+        private readonly ?string $directory = null,
+    ) {}
+
+    /** True when the browser has sent a session, without starting one. */
+    public function exists(): bool
     {
+        return session_status() === PHP_SESSION_ACTIVE || is_string($_COOKIE[self::COOKIE] ?? null);
     }
 
     public function get(string $key): mixed
@@ -24,6 +41,14 @@ final class Session
         $_SESSION[$key] = $value;
     }
 
+    /** Continues with a new ID and no data. The old ID becomes useless, which matters whenever rights change. */
+    public function restart(): void
+    {
+        $this->start();
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+
     private function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -31,7 +56,7 @@ final class Session
         }
 
         session_start([
-            'name' => 'app_session',
+            'name' => self::COOKIE,
             'use_strict_mode' => true,
             'use_only_cookies' => true,
             'cookie_httponly' => true,
@@ -39,6 +64,29 @@ final class Session
             'cookie_secure' => $this->isHttps,
             // Browsers compare the cookie path with the encoded address.
             'cookie_path' => $this->basePath === '' ? '/' : encodePath($this->basePath),
+            ...$this->storage(),
         ]);
+    }
+
+    /** @return array<string, string|int> */
+    private function storage(): array
+    {
+        if ($this->directory === null) {
+            return [];
+        }
+        // The second is_dir() covers another request creating the directory at the same moment.
+        if (!is_dir($this->directory) && !@mkdir($this->directory, 0700) && !is_dir($this->directory)) {
+            // The installer has to be able to say that storage/ is not writable.
+            return [];
+        }
+
+        return [
+            'save_handler' => 'files',
+            'save_path' => $this->directory,
+            // Some systems switch this off and clean up only their own directory.
+            'gc_probability' => 1,
+            'gc_divisor' => 100,
+            'gc_maxlifetime' => self::IDLE_SECONDS,
+        ];
     }
 }

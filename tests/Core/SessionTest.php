@@ -32,6 +32,28 @@ return [
         assertSame('1', $params['strict']);
     },
 
+    'an own directory is created and cleaned up by PHP' => function (): void {
+        withTempDir(function (string $directory): void {
+            (new Session('', false, "{$directory}/sessions"))->set('name', 'value');
+            assertSame(1, count(glob("{$directory}/sessions/sess_*")));
+            assertSame(0700, fileperms("{$directory}/sessions") & 0777);
+            assertSame('1', ini_get('session.gc_probability'));
+            assertSame((string) Session::IDLE_SECONDS, ini_get('session.gc_maxlifetime'));
+            session_destroy();
+            $_SESSION = [];
+        });
+    },
+
+    'a restart changes the ID and forgets everything' => fn () => withSession(function (Session $session): void {
+        assertSame(false, $session->exists());
+        $session->set('name', 'value');
+        assertSame(true, $session->exists());
+        $id = session_id();
+        $session->restart();
+        assertTrue($id !== session_id());
+        assertSame(null, $session->get('name'));
+    }),
+
     'the cookie is limited to the base path and works without HTTPS' => function () use ($cookieParams): void {
         $params = $cookieParams('/my site', false);
         assertSame('/my%20site', $params['path']);

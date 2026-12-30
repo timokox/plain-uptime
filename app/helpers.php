@@ -83,6 +83,14 @@ function url(string $path = '/', array $query = []): string
     return $basePath . '/index.php?r=' . $encodedPath . ($queryString === '' ? '' : '&' . $queryString);
 }
 
+/** Answers with a redirect to an address made by url(). For use as the return value of a controller. */
+function redirect(string $url): string
+{
+    header('Location: ' . $url, true, 303);
+
+    return '';
+}
+
 /** The version parameter makes browsers reload assets after an update. */
 function asset(string $file): string
 {

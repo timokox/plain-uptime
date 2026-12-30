@@ -7,12 +7,15 @@ use App\Core\Config;
 // Wrapped in a function so that no variables leak into the including file.
 (static function (string $root): void {
     spl_autoload_register(static function (string $class) use ($root): void {
-        if (!str_starts_with($class, 'App\\')) {
+        foreach (['App\\' => '/app/', 'AltchaOrg\\Altcha\\' => '/lib/altcha/src/'] as $prefix => $directory) {
+            if (!str_starts_with($class, $prefix)) {
+                continue;
+            }
+            $file = $root . $directory . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+            if (is_file($file)) {
+                require $file;
+            }
             return;
-        }
-        $file = $root . '/app/' . str_replace('\\', '/', substr($class, strlen('App\\'))) . '.php';
-        if (is_file($file)) {
-            require $file;
         }
     });
 

@@ -8,6 +8,8 @@ return [
     ],
     'layout' => [
         'skip_to_content' => 'Zum Inhalt springen',
+        'account' => 'Konto',
+        'log_out' => 'Abmelden',
     ],
     'form' => [
         'error' => [
@@ -18,6 +20,15 @@ return [
             'password_repeat' => 'Die beiden Passwörter stimmen nicht überein.',
             'language' => 'Bitte wählen Sie eine Sprache.',
         ],
+    ],
+    'login' => [
+        'title' => 'Anmelden',
+        'username' => 'Benutzername',
+        'password' => 'Passwort',
+        'submit' => 'Anmelden',
+        'failed' => 'Benutzername oder Passwort ist falsch.',
+        'locked' => 'Zu viele Fehlversuche. Der nächste Versuch ist in :minutes Min. möglich.',
+        'captcha' => 'Oder warten Sie auf die folgende Prüfung und geben Sie Ihr Passwort dann erneut ein. Ihr Browser löst die Aufgabe selbst, das dauert einige Sekunden.',
     ],
     'home' => [
         'title' => 'Es läuft',

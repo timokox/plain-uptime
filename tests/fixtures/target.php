@@ -9,6 +9,7 @@ declare(strict_types=1);
 //   /method/HEAD       200 for this method, otherwise 405
 //   /with-secrets      200 when the test credentials arrive, otherwise 401
 //   /without-secrets   200 when no credentials arrive, otherwise 400
+//   /flaky/name        500 for the first request with this name, then 200
 //   /endless           200 with a body that does not end
 
 if (PHP_SAPI !== 'cli-server') {
@@ -38,6 +39,10 @@ switch ($action) {
         break;
     case 'without-secrets':
         http_response_code($user === null && $header === null ? 200 : 400);
+        break;
+    case 'flaky':
+        // mkdir() succeeds only once.
+        http_response_code(@mkdir(sys_get_temp_dir() . '/flaky-' . basename($value)) ? 500 : 200);
         break;
     case 'endless':
         while (!connection_aborted()) {

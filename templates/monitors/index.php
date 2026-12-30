@@ -21,7 +21,7 @@ $title = t('monitors.title');
         <?php foreach ($monitors as $monitor): ?>
         <li class="monitors__item">
             <a class="monitors__name" href="<?= e(url("/monitors/{$monitor['id']}")) ?>"><?= e($monitor['name']) ?></a>
-            <?= $view->partial('state', ['state' => $monitor['state'], 'outcome' => $outcomes[$monitor['id']] ?? null]) ?>
+            <?= $view->partial('state', ['state' => $monitor['state']]) ?>
             <span class="monitors__target"><?= e($monitor['target']) ?></span>
             <span class="monitors__interval"><?= e(t('monitors.every', ['interval' => t("monitors.interval.{$monitor['interval_seconds']}")])) ?></span>
             <?php if ($monitor['last_checked_at'] !== null): ?>

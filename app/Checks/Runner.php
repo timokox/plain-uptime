@@ -22,16 +22,26 @@ final class Runner
     /** Part of the budget for looking up all hosts in advance. */
     private const float LOOKUP_SHARE = 0.25;
     private const float MAX_WAIT_SECONDS = 0.5;
+    private const float RETRY_DELAY_SECONDS = 3.0;
+    /** Trying again cannot change these. */
+    private const array FINAL_ERRORS = ['blocked_address', 'credentials_unreadable', 'internal'];
 
     private CurlMultiHandle $multi;
-    /** @var array<int, array{monitor: array<string, mixed>, check: HttpCheck}> object ID of the curl handle => check */
+    /**
+     * Object ID of the curl handle => check. replaces: failed result, set only for a retry.
+     *
+     * @var array<int, array{monitor: array<string, mixed>, check: HttpCheck, replaces: ?int}>
+     */
     private array $active = [];
+    /** @var list<array{monitor: array<string, mixed>, replaces: int, isDnsFailure: bool, notBefore: float}> */
+    private array $retries = [];
     private int $checked = 0;
     private int $startedAt = 0;
 
     /** @param Closure(): int $clock current Unix time */
     public function __construct(
         private readonly MonitorRepo $monitors,
+        private readonly MonitorLifecycle $lifecycle,
         private readonly HttpCheckFactory $checks,
         private readonly HostCache $hosts,
         private readonly int $maxParallel,
@@ -47,7 +57,7 @@ final class Runner
         $queue = $this->monitors->due($this->startedAt + self::TOLERANCE_SECONDS, self::MAX_MONITORS);
         $this->lookUpHosts($queue, $start + $budgetSeconds * self::LOOKUP_SHARE);
 
-        while ($queue !== [] || $this->active !== []) {
+        while ($queue !== [] || $this->active !== [] || $this->retries !== []) {
             while ($queue !== [] && count($this->active) < max(1, $this->maxParallel)) {
                 $index = $this->nextIndex($queue, $deadline - self::now());
                 if ($index === null) {
@@ -57,10 +67,14 @@ final class Runner
                 unset($queue[$index]);
                 $this->start($monitor, max(1, (int) ($deadline - self::now())));
             }
-            if ($this->active === []) {
+            $this->startRetries($deadline);
+            if ($this->active !== []) {
+                $this->transfer();
+            } elseif ($this->retries !== []) {
+                usleep(50_000);
+            } else {
                 break;
             }
-            $this->transfer();
         }
 
         return new RunSummary($this->checked, count($queue));
@@ -83,18 +97,40 @@ final class Runner
         return $index ?? ($isFirst && $secondsLeft > 0 ? array_key_first($queue) : null);
     }
 
+    /** Uses only capacity that is left: a monitor that is due matters more than a second look at another one. */
+    private function startRetries(float $deadline): void
+    {
+        $waiting = [];
+        foreach ($this->retries as $retry) {
+            $now = self::now();
+            if (max($now, $retry['notBefore']) + $retry['monitor']['timeout_seconds'] > $deadline) {
+                // No time left. The failure is saved already, and the next run checks again.
+                continue;
+            }
+            if ($now < $retry['notBefore'] || count($this->active) >= max(1, $this->maxParallel)) {
+                $waiting[] = $retry;
+                continue;
+            }
+            if ($retry['isDnsFailure']) {
+                $this->hosts->retry(TargetUrl::parse($retry['monitor']['target'])->host);
+            }
+            $this->start($retry['monitor'], $retry['monitor']['timeout_seconds'], $retry['replaces']);
+        }
+        $this->retries = $waiting;
+    }
+
     /** @param array<string, mixed> $monitor */
-    private function start(array $monitor, int $maxSeconds): void
+    private function start(array $monitor, int $maxSeconds, ?int $replaces = null): void
     {
         try {
             $check = $this->checks->create($monitor, $this->hosts->addresses(...), $maxSeconds);
-            $this->continue($monitor, $check);
+            $this->continue($monitor, $check, $replaces);
         } catch (CheckFailure $failure) {
-            $this->save($monitor, new CheckResult(false, error: $failure->error));
+            $this->save($monitor, new CheckResult(false, error: $failure->error), $replaces);
         } catch (Throwable $exception) {
             // One damaged monitor must not keep the others from being checked.
             error_log("Check of monitor {$monitor['id']} failed: {$exception}");
-            $this->save($monitor, new CheckResult(false, error: 'internal'));
+            $this->save($monitor, new CheckResult(false, error: 'internal'), $replaces);
         }
     }
 
@@ -103,14 +139,14 @@ final class Runner
      *
      * @param array<string, mixed> $monitor
      */
-    private function continue(array $monitor, HttpCheck $check): void
+    private function continue(array $monitor, HttpCheck $check, ?int $replaces): void
     {
         $handle = $check->next();
         if ($handle === null) {
-            $this->save($monitor, $check->result());
+            $this->save($monitor, $check->result(), $replaces);
             return;
         }
-        $this->active[spl_object_id($handle)] = ['monitor' => $monitor, 'check' => $check];
+        $this->active[spl_object_id($handle)] = ['monitor' => $monitor, 'check' => $check, 'replaces' => $replaces];
         curl_multi_add_handle($this->multi, $handle);
     }
 
@@ -130,20 +166,34 @@ final class Runner
 
     private function finish(CurlHandle $handle, int $curlError): void
     {
-        ['monitor' => $monitor, 'check' => $check] = $this->active[spl_object_id($handle)];
+        ['monitor' => $monitor, 'check' => $check, 'replaces' => $replaces] = $this->active[spl_object_id($handle)];
         unset($this->active[spl_object_id($handle)]);
         $check->finish($curlError);
         curl_multi_remove_handle($this->multi, $handle);
-        $this->continue($monitor, $check);
+        $this->continue($monitor, $check, $replaces);
     }
 
     /** @param array<string, mixed> $monitor */
-    private function save(array $monitor, CheckResult $result): void
+    private function save(array $monitor, CheckResult $result, ?int $replaces): void
     {
+        if ($replaces !== null) {
+            // A retry that fails as well says nothing new. Only separate runs count as further failures.
+            if ($result->isOk) {
+                $this->lifecycle->record($monitor, $result, ($this->clock)(), $this->startedAt, $replaces);
+            }
+            return;
+        }
+
         $this->checked++;
-        // Counted from the start of the run, so that slow checks do not shift the following ones.
-        $nextCheckAt = $this->startedAt + $monitor['interval_seconds'];
-        $this->monitors->saveResult($monitor['id'], $result, ($this->clock)(), $nextCheckAt);
+        $recorded = $this->lifecycle->record($monitor, $result, ($this->clock)(), $this->startedAt);
+        if ($recorded?->state->needsRetry() && !in_array($result->error, self::FINAL_ERRORS, true)) {
+            $this->retries[] = [
+                'monitor' => $monitor,
+                'replaces' => $recorded->checkId,
+                'isDnsFailure' => $result->error === 'dns',
+                'notBefore' => self::now() + self::RETRY_DELAY_SECONDS,
+            ];
+        }
     }
 
     /** @param list<array<string, mixed>> $monitors */

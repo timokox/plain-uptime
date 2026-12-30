@@ -33,7 +33,7 @@ $results = $check === null ? [] : array_filter([
     <header class="page__intro">
         <p><a href="<?= e(url('/monitors')) ?>"><?= e(t('monitors.back')) ?></a></p>
         <h1><?= e($title) ?></h1>
-        <p><?= $view->partial('state', ['state' => $monitor['state'], 'outcome' => $outcome]) ?></p>
+        <p><?= $view->partial('state', ['state' => $monitor['state']]) ?></p>
         <?php if ($notice !== null): ?>
         <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t("monitors.notice.$notice")) ?></span></p>
         <?php endif; ?>
@@ -69,6 +69,15 @@ $results = $check === null ? [] : array_filter([
         <p class="page__hint"><?= e(t('check.hint')) ?></p>
     </section>
 
+    <section class="page__section" aria-labelledby="incidents-title">
+        <h2 id="incidents-title"><?= e(t('incidents.latest_title')) ?></h2>
+        <?php if ($incidents === []): ?>
+        <p class="page__hint"><?= e(t('incidents.empty')) ?></p>
+        <?php else: ?>
+        <?= $view->partial('incident-table', ['incidents' => $incidents, 'hasMonitor' => false, 'labelledBy' => 'incidents-title']) ?>
+        <?php endif; ?>
+    </section>
+
     <section class="page__section" aria-labelledby="results-title">
         <h2 id="results-title"><?= e(t('monitors.results_title')) ?></h2>
         <?php if ($latest === []): ?>
@@ -89,7 +98,7 @@ $results = $check === null ? [] : array_filter([
                     <tr>
                         <td><?= e(formatTime($row['checked_at'])) ?></td>
                         <td>
-                            <?= $view->partial('state', ['state' => 'pending', 'outcome' => $row['is_ok'] === 1]) ?>
+                            <?= $view->partial('outcome', ['isOk' => $row['is_ok'] === 1]) ?>
                             <?php if ($row['error'] !== null): ?>
                             <span class="table__note"><?= e(t("check.error.{$row['error']}")) ?></span>
                             <?php endif; ?>

@@ -10,20 +10,25 @@ use App\Checks\CronStatus;
 use App\Checks\HttpSettings;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
+use App\Checks\MonitorLifecycle;
 use App\Core\HttpException;
 use App\Core\View;
 use App\Repos\CronRunRepo;
+use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 
 /** Pages to list, create, change, pause and delete monitors. */
 final class MonitorController
 {
     private const int SHOWN_RESULTS = 20;
+    private const int SHOWN_INCIDENTS = 10;
     private const array NOTICES = ['created', 'changed', 'deleted', 'paused', 'resumed'];
 
     public function __construct(
         private readonly View $view,
         private readonly MonitorRepo $monitors,
+        private readonly IncidentRepo $incidents,
+        private readonly MonitorLifecycle $lifecycle,
         private readonly CredentialStore $credentials,
         private readonly MonitorForm $form,
         private readonly ManualCheck $manualCheck,
@@ -38,7 +43,6 @@ final class MonitorController
 
         return $this->view->render('monitors/index', [
             'monitors' => $this->monitors->all(),
-            'outcomes' => $this->monitors->latestOutcomes(),
             'cron' => $cron,
             'isCronTooSlow' => $cron->isTooSlowFor($this->monitors->shortestInterval()),
             'notice' => self::notice(),
@@ -50,15 +54,14 @@ final class MonitorController
     {
         $monitor = $this->monitor($params);
         $credentials = $this->credentials->read($monitor);
-        $latest = $this->monitors->latestResults($monitor['id'], self::SHOWN_RESULTS);
 
         return $this->view->render('monitors/show', [
             'monitor' => $monitor,
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
             'isUnreadable' => $credentials === null,
-            'latest' => $latest,
-            'outcome' => $latest === [] ? null : $latest[0]['is_ok'] === 1,
+            'incidents' => $this->incidents->ofMonitor($monitor['id'], $this->now, self::SHOWN_INCIDENTS),
+            'latest' => $this->monitors->latestResults($monitor['id'], self::SHOWN_RESULTS),
             'notice' => self::notice(),
             'check' => $this->manualCheck->takeResult($monitor['id']),
         ]);
@@ -115,7 +118,7 @@ final class MonitorController
         }
 
         $values = MonitorForm::toValues($input, $this->credentials->encrypt($credentials));
-        $this->monitors->update($monitor['id'], $values, $this->now);
+        $this->lifecycle->update($monitor, $values, $this->now);
 
         return redirect(url("/monitors/{$monitor['id']}", ['notice' => 'changed']));
     }
@@ -124,7 +127,7 @@ final class MonitorController
     public function pause(array $params): string
     {
         $id = $this->monitor($params)['id'];
-        $this->monitors->pause($id, $this->now);
+        $this->lifecycle->pause($id, $this->now);
 
         return redirect(url("/monitors/{$id}", ['notice' => 'paused']));
     }

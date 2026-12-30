@@ -3,16 +3,17 @@
 declare(strict_types=1);
 
 use App\Checks\AddressGuard;
-use App\Checks\CheckResult;
 use App\Checks\CredentialStore;
 use App\Checks\CronJob;
 use App\Checks\HostCache;
 use App\Checks\HttpCheckFactory;
+use App\Checks\MonitorLifecycle;
 use App\Checks\Runner;
 use App\Core\Crypto;
 use App\Core\Db;
 use App\Core\Lock;
 use App\Repos\CronRunRepo;
+use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 
 const RUN_AT = 100_000;
@@ -31,8 +32,9 @@ $add = static fn (MonitorRepo $monitors, string $url, int $timeout = 5, int $due
     $dueAt,
     1,
 );
-$runner = static fn (MonitorRepo $monitors, int $parallel = 10, ?AddressGuard $guard = null): Runner => new Runner(
-    $monitors,
+$runner = static fn (Db $db, int $parallel = 10, ?AddressGuard $guard = null): Runner => new Runner(
+    new MonitorRepo($db),
+    new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db)),
     new HttpCheckFactory(new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
     new HostCache($guard ?? new AddressGuard(true)),
     $parallel,
@@ -49,9 +51,9 @@ return [
         $paused = $add($monitors, testTarget('/status/200'));
         $monitors->pause($paused, 1);
 
-        $summary = $runner($monitors)->run(20);
+        $summary = $runner($db)->run(20);
         assertSame([3, 0], [$summary->checked, $summary->remaining]);
-        assertSame([$ok => true, $redirected => false, $early => true], $monitors->latestOutcomes());
+        assertSame(['up', 'pending', 'up', 'pending'], array_map(fn (int $id): string => $monitors->find($id)['state'], [$ok, $redirected, $early, $later]));
         assertSame(['status', 404], [$monitors->latestResults($redirected, 1)[0]['error'], $monitors->latestResults($redirected, 1)[0]['status_code']]);
         assertSame([RUN_AT + 60, RUN_AT], [$monitors->find($ok)['next_check_at'], $monitors->find($ok)['last_checked_at']]);
         assertSame(RUN_AT + 16, $monitors->find($later)['next_check_at']);
@@ -64,9 +66,9 @@ return [
             $add($monitors, testTarget('/slow/600'));
         }
         $start = microtime(true);
-        assertSame(3, $runner($monitors)->run(20)->checked);
+        assertSame(3, $runner($db)->run(20)->checked);
         assertTrue(microtime(true) - $start < 1.5);
-        assertSame([true, true, true], array_values($monitors->latestOutcomes()));
+        assertSame(['up', 'up', 'up'], array_column($monitors->all(), 'state'));
     }),
 
     'the budget holds, and what does not fit stays due' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
@@ -75,7 +77,7 @@ return [
             $add($monitors, testTarget('/slow/3000'), timeout: 1, dueAt: RUN_AT - 10 + $number);
         }
         $start = microtime(true);
-        $summary = $runner($monitors, parallel: 2)->run(5);
+        $summary = $runner($db, parallel: 2)->run(5);
         assertTrue(microtime(true) - $start < 5);
         assertTrue($summary->checked >= 2 && $summary->remaining >= 1);
         assertSame(6, $summary->checked + $summary->remaining);
@@ -86,7 +88,7 @@ return [
         $monitors = new MonitorRepo($db);
         $add($monitors, testTarget('/slow/9000'), timeout: 20);
         $start = microtime(true);
-        assertSame(1, $runner($monitors)->run(3)->checked);
+        assertSame(1, $runner($db)->run(3)->checked);
         assertTrue(microtime(true) - $start < 3);
         assertSame('timeout', $monitors->latestResults(1, 1)[0]['error']);
     }),
@@ -99,7 +101,7 @@ return [
         $db->run("UPDATE monitors SET settings = '{}' WHERE id = :id", ['id' => $broken]);
         $db->run("UPDATE monitors SET settings = '{\"credentials\":\"x\"}' WHERE id = :id", ['id' => $unreadable]);
         $log = ini_set('error_log', '/dev/null');
-        assertSame(3, $runner($monitors, guard: new AddressGuard(false))->run(10)->checked);
+        assertSame(3, $runner($db, guard: new AddressGuard(false))->run(10)->checked);
         ini_set('error_log', $log);
         assertSame(['internal', 'credentials_unreadable', 'blocked_address'], array_map(
             fn (int $id): string => $monitors->latestResults($id, 1)[0]['error'],
@@ -107,7 +109,7 @@ return [
         ));
     }),
 
-    'every host is looked up once per run' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
+    'every host is looked up once per run, and once more for all retries together' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
         $monitors = new MonitorRepo($db);
         $add($monitors, 'http://a.invalid/1');
         $add($monitors, 'http://a.invalid/2');
@@ -117,24 +119,34 @@ return [
             $asked[] = $host;
             return [];
         });
-        $runner($monitors, guard: $guard)->run(10);
-        assertSame(['a.invalid', 'b.invalid'], $asked);
+        $runner($db, guard: $guard)->run(20);
+        assertSame(['a.invalid', 'b.invalid', 'a.invalid', 'b.invalid'], $asked);
         assertSame('dns', $monitors->latestResults(2, 1)[0]['error']);
     }),
 
-    'the result of a monitor deleted or paused meanwhile is dropped' => fn () => withMigratedDb(function (Db $db) use ($add): void {
+    'a short disturbance disappears with the retry' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
         $monitors = new MonitorRepo($db);
-        $id = $add($monitors, 'http://a.invalid/');
-        assertSame(false, $monitors->saveResult(99, new CheckResult(true), 1, 2));
-        $monitors->pause($id, 1);
-        assertSame(false, $monitors->saveResult($id, new CheckResult(true), 1, 2));
-        assertSame(0, $db->value('SELECT COUNT(*) FROM checks'));
+        $name = bin2hex(random_bytes(4));
+        $id = $add($monitors, testTarget("/flaky/{$name}"), timeout: 1);
+        assertSame(1, $runner($db)->run(10)->checked);
+        assertSame(['up', 0], [$monitors->find($id)['state'], $monitors->find($id)['consecutive_failures']]);
+        assertSame([1], array_column($monitors->latestResults($id, 5), 'is_ok'));
+    }),
+
+    'a failed retry does not count as a second failure' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
+        $monitors = new MonitorRepo($db);
+        $id = $add($monitors, testTarget('/status/500'), timeout: 1);
+        $start = microtime(true);
+        $runner($db)->run(10);
+        assertTrue(microtime(true) - $start >= 3, 'no retry');
+        assertSame(['pending', 1], [$monitors->find($id)['state'], $monitors->find($id)['consecutive_failures']]);
+        assertSame(1, count($monitors->latestResults($id, 5)));
     }),
 
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(
         fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner): void {
             $runs = new CronRunRepo($db);
-            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner(new MonitorRepo($db)), fn (): int => RUN_AT);
+            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), fn (): int => RUN_AT);
             $other = new Lock($directory, 'cron');
             $other->acquire();
             assertSame(null, $job->run('cli', 5));

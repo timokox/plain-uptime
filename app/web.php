@@ -9,6 +9,7 @@ use App\Checks\CredentialStore;
 use App\Checks\HttpCheckFactory;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
+use App\Checks\MonitorLifecycle;
 use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
 use App\Controllers\HomeController;
@@ -41,6 +42,7 @@ use App\Install\Installer;
 use App\Install\InstallForm;
 use App\Install\SystemCheck;
 use App\Repos\CronRunRepo;
+use App\Repos\IncidentRepo;
 use App\Repos\LoginAttemptRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\UserRepo;
@@ -123,10 +125,13 @@ if ($isInstalled) {
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
         $credentials = new CredentialStore(new Crypto(Config::get('app_key')));
         $monitorRepo = new MonitorRepo($db);
+        $incidentRepo = new IncidentRepo($db);
         $cronRuns = new CronRunRepo($db);
         $monitors = new MonitorController(
             $view,
             $monitorRepo,
+            $incidentRepo,
+            new MonitorLifecycle($db, $monitorRepo, $incidentRepo),
             $credentials,
             new MonitorForm($guard),
             new ManualCheck(

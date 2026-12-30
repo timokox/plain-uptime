@@ -1,0 +1,130 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Checks\CheckResult;
+use App\Checks\MonitorEvent;
+use App\Checks\MonitorLifecycle;
+use App\Core\Db;
+use App\Repos\IncidentRepo;
+use App\Repos\MonitorRepo;
+
+$values = [
+    'name' => 'Shop',
+    'target' => 'https://example.org/',
+    'interval_seconds' => 300,
+    'timeout_seconds' => 10,
+    'confirm_failures' => 2,
+    'settings' => ['method' => 'GET'],
+];
+/** Calls $test with a monitor and $check, which records a result (null for success, otherwise the error). */
+$with = static fn (callable $test) => withMigratedDb(static function (Db $db) use ($test, $values): void {
+    $monitors = new MonitorRepo($db);
+    $events = new ArrayObject();
+    $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), static function (MonitorEvent $event) use ($events): void {
+        $events[] = [$event->type, $event->incidentId, $event->occurredAt];
+    });
+    $id = $monitors->create(MonitorRepo::TYPE_HTTP, $values, 0, 0);
+    $check = static fn (int $at, ?string $error = null, ?int $status = null) => $lifecycle->record(
+        $monitors->find($id),
+        new CheckResult($error === null, statusCode: $status, error: $error),
+        $at,
+        $at,
+    );
+    $test($db, $lifecycle, $check, $events, $id);
+});
+
+return [
+    'a single failure creates no incident' => fn () => $with(function (Db $db, $lifecycle, $check, $events): void {
+        $check(100);
+        $check(400, 'timeout');
+        $check(460);
+        assertSame([[], 0], [(array) $events, $db->value('SELECT COUNT(*) FROM incidents')]);
+    }),
+
+    'a lasting outage creates exactly one incident with the right duration and first cause' => fn () => $with(
+        function (Db $db, $lifecycle, $check, $events): void {
+            $check(100);
+            $check(400, 'status', 503);
+            $check(460, 'timeout');
+            $check(760, 'dns');
+            $check(1_060);
+            $check(1_360);
+            assertSame(
+                [['started_at' => 400, 'ended_at' => 1_060, 'end_reason' => 'recovered', 'cause' => 'status', 'detail' => 'HTTP 503']],
+                $db->all('SELECT started_at, ended_at, end_reason, cause, detail FROM incidents'),
+            );
+            assertSame([['monitor.down', 1, 460], ['monitor.up', 1, 1_060]], (array) $events);
+        },
+    ),
+
+    'a second outage gets its own incident' => fn () => $with(function (Db $db, $lifecycle, $check): void {
+        foreach ([[1, 'dns'], [2, 'dns'], [3, null], [4, 'dns'], [5, 'dns']] as [$at, $error]) {
+            $check($at, $error);
+        }
+        assertSame([3, null], array_column($db->all('SELECT ended_at FROM incidents ORDER BY id'), 'ended_at'));
+    }),
+
+    'pausing ends the incident without reporting a recovery' => fn () => $with(function (Db $db, $lifecycle, $check, $events, int $id): void {
+        $check(1, 'dns');
+        $check(2, 'dns');
+        $lifecycle->pause($id, 50);
+        assertSame([50, 'paused'], array_values($db->one('SELECT ended_at, end_reason FROM incidents')));
+        assertSame(1, count($events));
+        assertSame(null, $check(60), 'result for a paused monitor');
+        (new MonitorRepo($db))->resume($id, 70);
+        $check(80);
+        assertSame(1, count($events));
+    }),
+
+    'a new address starts over, other changes do not' => fn () => $with(
+        function (Db $db, $lifecycle, $check, $events, int $id) use ($values): void {
+            $monitors = new MonitorRepo($db);
+            $check(1, 'dns');
+            $check(2, 'dns');
+            $lifecycle->update($monitors->find($id), [...$values, 'name' => 'New'], 40);
+            assertSame('down', $monitors->find($id)['state']);
+            $lifecycle->update($monitors->find($id), [...$values, 'target' => 'https://example.net/'], 50);
+            $monitor = $monitors->find($id);
+            assertSame(['pending', 0, null, 50], [
+                $monitor['state'], $monitor['consecutive_failures'], $monitor['first_failed_at'], $monitor['next_check_at'],
+            ]);
+            assertSame([50, 'changed'], array_values($db->one('SELECT ended_at, end_reason FROM incidents')));
+            assertSame(1, count($events));
+        },
+    ),
+
+    'a paused monitor stays paused with a new address' => fn () => $with(
+        function (Db $db, $lifecycle, $check, $events, int $id) use ($values): void {
+            $monitors = new MonitorRepo($db);
+            $lifecycle->pause($id, 1);
+            $lifecycle->update($monitors->find($id), [...$values, 'target' => 'https://example.net/'], 2);
+            assertSame('paused', $monitors->find($id)['state']);
+        },
+    ),
+
+    'the result of a check is dropped when the monitor changed or disappeared meanwhile' => fn () => $with(
+        function (Db $db, $lifecycle, $check, $events, int $id) use ($values): void {
+            $monitors = new MonitorRepo($db);
+            $before = $monitors->find($id);
+            $lifecycle->update($before, [...$values, 'target' => 'https://example.net/'], 5);
+            assertSame(null, $lifecycle->record($before, new CheckResult(true), 6, 6));
+            $before = $monitors->find($id);
+            $monitors->delete($id);
+            assertSame(null, $lifecycle->record($before, new CheckResult(true), 7, 7));
+            assertSame(0, $db->value('SELECT COUNT(*) FROM checks'));
+        },
+    ),
+
+    'state, incident and event are saved together or not at all' => fn () => withMigratedDb(function (Db $db) use ($values): void {
+        $monitors = new MonitorRepo($db);
+        $id = $monitors->create(MonitorRepo::TYPE_HTTP, [...$values, 'confirm_failures' => 1], 0, 0);
+        $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), fn () => throw new RuntimeException('full'));
+        assertThrows(RuntimeException::class, fn () => $lifecycle->record($monitors->find($id), new CheckResult(false, error: 'dns'), 1, 1));
+        assertSame(['pending', 0, 0], [
+            $monitors->find($id)['state'],
+            $db->value('SELECT COUNT(*) FROM incidents'),
+            $db->value('SELECT COUNT(*) FROM checks'),
+        ]);
+    }),
+];

@@ -13,6 +13,9 @@ final class HostCache
     /** @var array<string, list<string>|CheckFailure> */
     private array $entries = [];
 
+    /** @var array<string, true> hosts that were looked up a second time */
+    private array $retried = [];
+
     public function __construct(private readonly AddressGuard $guard)
     {
     }
@@ -27,6 +30,15 @@ final class HostCache
         $entry = $this->entries[$host];
 
         return $entry instanceof CheckFailure ? throw $entry : $entry;
+    }
+
+    /** For retries: a host that was not found is looked up again, but only once however many monitors use it. */
+    public function retry(string $host): void
+    {
+        if (($this->entries[$host] ?? null) instanceof CheckFailure && !isset($this->retried[$host])) {
+            $this->retried[$host] = true;
+            unset($this->entries[$host]);
+        }
     }
 
     public function load(string $host): void

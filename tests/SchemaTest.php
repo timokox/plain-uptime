@@ -19,7 +19,7 @@ return [
         assertSame(['checks', 'cron_runs', 'incidents', 'login_attempts', 'migrations', 'monitors', 'settings', 'users'], $names('table'));
         assertSame(
             [
-                'checks_monitor_id_checked_at', 'incidents_monitor_id_started_at',
+                'checks_monitor_id_checked_at', 'incidents_monitor_id_started_at', 'incidents_open', 'incidents_started_at',
                 'login_attempts_attempted_at', 'login_attempts_bucket_attempted_at', 'monitors_next_check_at',
             ],
             $names('index'),

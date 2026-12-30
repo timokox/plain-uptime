@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repos;
 
 use App\Checks\CheckResult;
+use App\Checks\MonitorState;
 use App\Core\Db;
 
 /** A monitor is an array of its columns, with settings as an array instead of JSON. */
@@ -13,10 +14,13 @@ final class MonitorRepo
     public const string TYPE_HTTP = 'http';
 
     public const string STATE_PENDING = 'pending';
+    public const string STATE_UP = 'up';
+    public const string STATE_DOWN = 'down';
     public const string STATE_PAUSED = 'paused';
 
     private const string COLUMNS = 'id, name, type, target, settings, interval_seconds, timeout_seconds,
-        confirm_failures, state, last_checked_at, next_check_at, created_at';
+        confirm_failures, state, state_changed_at, consecutive_failures, first_failed_at,
+        last_checked_at, next_check_at, created_at';
 
     public function __construct(private readonly Db $db)
     {
@@ -82,18 +86,13 @@ final class MonitorRepo
     /** Starts over: the last known state may be long out of date. */
     public function resume(int $id, int $now): void
     {
-        $this->db->run(
-            'UPDATE monitors SET state = :pending, state_changed_at = :changed_at, next_check_at = :next_check_at,
-                consecutive_failures = 0, first_failed_at = NULL
-            WHERE id = :id AND state = :paused',
-            [
-                'pending' => self::STATE_PENDING,
-                'paused' => self::STATE_PAUSED,
-                'changed_at' => $now,
-                'next_check_at' => $now,
-                'id' => $id,
-            ],
-        );
+        $this->reset($id, $now, 'state = :paused');
+    }
+
+    /** Forgets the state, but leaves a paused monitor alone. */
+    public function startOver(int $id, int $now): void
+    {
+        $this->reset($id, $now, 'state <> :paused');
     }
 
     /**
@@ -119,36 +118,53 @@ final class MonitorRepo
         );
     }
 
-    /** @return bool false when the monitor was deleted or paused during the check, whose result is then dropped */
-    public function saveResult(int $id, CheckResult $result, int $checkedAt, int $nextCheckAt): bool
+    /** @return int ID of the result */
+    public function addResult(int $id, CheckResult $result, int $checkedAt): int
     {
-        return $this->db->transaction(function () use ($id, $result, $checkedAt, $nextCheckAt): bool {
-            $isActive = $this->db->run(
-                'UPDATE monitors SET last_checked_at = :checked_at, next_check_at = :next_check_at
-                WHERE id = :id AND state <> :paused',
-                [
-                    'checked_at' => $checkedAt,
-                    'next_check_at' => $nextCheckAt,
-                    'id' => $id,
-                    'paused' => self::STATE_PAUSED,
-                ],
-            ) > 0;
-            if ($isActive) {
-                $this->db->insert('checks', [
-                    'monitor_id' => $id,
-                    'checked_at' => $checkedAt,
-                    'is_ok' => (int) $result->isOk,
-                    'response_ms' => $result->responseMs,
-                    'connect_ms' => $result->connectMs,
-                    'tls_ms' => $result->tlsMs,
-                    'status_code' => $result->statusCode,
-                    'error' => $result->error,
-                    'detail' => $result->detail,
-                ]);
-            }
+        return $this->db->insert('checks', [
+            'monitor_id' => $id,
+            'checked_at' => $checkedAt,
+            'is_ok' => (int) $result->isOk,
+            'response_ms' => $result->responseMs,
+            'connect_ms' => $result->connectMs,
+            'tls_ms' => $result->tlsMs,
+            'status_code' => $result->statusCode,
+            'error' => $result->error,
+            'detail' => $result->detail,
+        ]);
+    }
 
-            return $isActive;
-        });
+    public function deleteResult(int $checkId): void
+    {
+        $this->db->run('DELETE FROM checks WHERE id = :id', ['id' => $checkId]);
+    }
+
+    public function setState(int $id, MonitorState $state, ?int $changedAt, int $checkedAt, int $nextCheckAt): void
+    {
+        $this->db->run(
+            'UPDATE monitors SET state = :state, state_changed_at = :changed_at, consecutive_failures = :failures,
+                first_failed_at = :first_failed_at, last_checked_at = :checked_at, next_check_at = :next_check_at
+            WHERE id = :id',
+            [
+                'state' => $state->state,
+                'changed_at' => $changedAt,
+                'failures' => $state->failures,
+                'first_failed_at' => $state->firstFailedAt,
+                'checked_at' => $checkedAt,
+                'next_check_at' => $nextCheckAt,
+                'id' => $id,
+            ],
+        );
+    }
+
+    /** @return array<string, mixed>|null */
+    public function firstFailureSince(int $id, int $since): ?array
+    {
+        return $this->db->one(
+            'SELECT error, detail, status_code FROM checks
+            WHERE monitor_id = :id AND checked_at >= :since AND is_ok = 0 ORDER BY checked_at, id LIMIT 1',
+            ['id' => $id, 'since' => $since],
+        );
     }
 
     /** @return list<array<string, mixed>> newest first */
@@ -161,24 +177,27 @@ final class MonitorRepo
         );
     }
 
-    /** @return array<int, bool> monitor ID => whether its latest check succeeded; without those never checked */
-    public function latestOutcomes(): array
-    {
-        $rows = $this->db->all(
-            'SELECT id, (SELECT is_ok FROM checks WHERE monitor_id = monitors.id
-                ORDER BY checked_at DESC, checks.id DESC LIMIT 1) AS is_ok FROM monitors',
-        );
-
-        return array_map(boolval(...), array_filter(
-            array_column($rows, 'is_ok', 'id'),
-            static fn (?int $isOk): bool => $isOk !== null,
-        ));
-    }
-
     /** Results and incidents go with it. */
     public function delete(int $id): void
     {
         $this->db->run('DELETE FROM monitors WHERE id = :id', ['id' => $id]);
+    }
+
+    /** @param string $condition fixed SQL that uses :paused */
+    private function reset(int $id, int $now, string $condition): void
+    {
+        $this->db->run(
+            "UPDATE monitors SET state = :pending, state_changed_at = :changed_at, next_check_at = :next_check_at,
+                consecutive_failures = 0, first_failed_at = NULL
+            WHERE id = :id AND {$condition}",
+            [
+                'pending' => self::STATE_PENDING,
+                'paused' => self::STATE_PAUSED,
+                'changed_at' => $now,
+                'next_check_at' => $now,
+                'id' => $id,
+            ],
+        );
     }
 
     /**

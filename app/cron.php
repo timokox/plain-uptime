@@ -9,6 +9,7 @@ use App\Checks\CredentialStore;
 use App\Checks\CronJob;
 use App\Checks\HostCache;
 use App\Checks\HttpCheckFactory;
+use App\Checks\MonitorLifecycle;
 use App\Checks\Runner;
 use App\Checks\RunSummary;
 use App\Core\Config;
@@ -18,6 +19,7 @@ use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\Migrator;
 use App\Repos\CronRunRepo;
+use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 
 /**
@@ -35,8 +37,10 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
         throw new HttpException(503, message: 'The database needs an update. Log in to the website to run it.');
     }
 
+    $monitors = new MonitorRepo($db);
     $runner = new Runner(
-        new MonitorRepo($db),
+        $monitors,
+        new MonitorLifecycle($db, $monitors, new IncidentRepo($db)),
         new HttpCheckFactory(
             new CredentialStore(new Crypto(Config::get('app_key'))),
             Config::get('name') . '/' . Config::get('version'),

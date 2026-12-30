@@ -48,6 +48,7 @@ return [
             'http://ex%61mple.org/' => 'url_host',
             'http://example.org:80:80/' => 'url_host',
             'http://example.org/' . str_repeat('a', 2048) => 'url_invalid',
+            'http://example.org/' . str_repeat('ü', 400) => 'url_invalid',
         ] as $url => $error) {
             assertSame($error, assertThrows(CheckFailure::class, fn () => TargetUrl::parse($url))->error, $url);
         }

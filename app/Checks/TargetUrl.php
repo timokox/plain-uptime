@@ -44,12 +44,18 @@ final readonly class TargetUrl
             throw new CheckFailure('url_invalid');
         }
 
-        return new self(
+        $target = new self(
             $scheme,
             self::host($parts[1]),
             $port,
             (str_starts_with($pathAndQuery, '/') ? '' : '/') . self::encode($pathAndQuery),
         );
+        // Encoding makes the address longer, and the result has to pass this check again later.
+        if (strlen((string) $target) > self::MAX_LENGTH) {
+            throw new CheckFailure('url_invalid');
+        }
+
+        return $target;
     }
 
     /**

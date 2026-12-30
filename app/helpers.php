@@ -66,6 +66,27 @@ function formatTime(int $timestamp): string
         ->format(t('format.date_time'));
 }
 
+/** Length of time in its two largest units, such as "2 h 5 min". */
+function formatDuration(int $seconds): string
+{
+    $days = intdiv($seconds, 86_400);
+    $parts = [
+        [$days, $days === 1 ? 'format.day_one' : 'format.day_other'],
+        [intdiv($seconds, 3600) % 24, 'format.hours'],
+        [intdiv($seconds, 60) % 60, 'format.minutes'],
+        [$seconds % 60, 'format.seconds'],
+    ];
+    $first = array_find_key($parts, static fn (array $part): bool => $part[0] > 0) ?? array_key_last($parts);
+    $texts = [];
+    foreach (array_slice($parts, $first, 2) as $index => [$count, $key]) {
+        if ($index === 0 || $count > 0) {
+            $texts[] = t($key, ['count' => $count]);
+        }
+    }
+
+    return implode(' ', $texts);
+}
+
 /** Number with the decimal separator of the current language. */
 function formatNumber(float $number, int $decimals): string
 {

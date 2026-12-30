@@ -12,6 +12,15 @@ return [
         assertSame('1 Jul 2026, 12:00', formatTime(1_782_900_000));
     },
 
+    'a duration has at most two units and no empty ones' => function (): void {
+        Config::set('locale', 'en');
+        $expected = [
+            0 => '0 s', 59 => '59 s', 60 => '1 min', 61 => '1 min 1 s', 3599 => '59 min 59 s', 3600 => '1 h',
+            3659 => '1 h', 7500 => '2 h 5 min', 86_400 => '1 day', 90_060 => '1 day 1 h', 864_000 => '10 days',
+        ];
+        assertSame($expected, array_combine(array_keys($expected), array_map(formatDuration(...), array_keys($expected))));
+    },
+
     'e escapes HTML, quotes and invalid UTF-8' => function (): void {
         assertSame('&lt;a href=&quot;x&quot;&gt;&#039;&amp;', e('<a href="x">\'&'));
         assertSame("\u{FFFD}", e("\xff"));

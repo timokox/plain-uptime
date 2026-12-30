@@ -96,4 +96,38 @@ return [
         assertSame('GET', $actual->method);
         $assertRoute('', '/', $actual);
     },
+
+    'isHttps' => function (): void {
+        assertSame(false, Request::isHttps([]));
+        assertSame(false, Request::isHttps(['HTTPS' => 'off']));
+        assertSame(true, Request::isHttps(['HTTPS' => 'on']));
+        assertSame(true, Request::isHttps(['HTTP_X_FORWARDED_PROTO' => 'https, http']));
+        assertSame(false, Request::isHttps(['HTTP_X_FORWARDED_PROTO' => 'http']));
+    },
+
+    'origin keeps scheme, host and port' => function (): void {
+        $hosts = ['example.org', 'localhost:8080', '192.0.2.1', '[2001:db8::1]:8443', 'xn--bcher-kva.example'];
+        foreach ($hosts as $host) {
+            assertSame('http://' . $host, Request::origin(['HTTP_HOST' => $host]));
+        }
+        assertSame('https://example.org', Request::origin(['HTTP_HOST' => 'example.org', 'HTTPS' => 'on']));
+    },
+
+    'server address comes from the server, not from the Host header' => function (): void {
+        $server = ['HTTP_HOST' => 'example.org:81', 'SERVER_PORT' => '443'];
+        assertSame('192.0.2.1:443', Request::serverAddress(['SERVER_ADDR' => '192.0.2.1'] + $server));
+        assertSame('[2001:db8::1]:443', Request::serverAddress(['SERVER_ADDR' => '2001:db8::1'] + $server));
+        assertSame('localhost:443', Request::serverAddress($server));
+    },
+
+    'origin rejects anything else in the Host header' => function (): void {
+        $hosts = [
+            '', 'example.org/path', 'user@example.org', 'example.org:', 'example.org:0', 'example.org:65536',
+            'example.org:80:80', 'a b', "example.org\n", 'example..org', '-a.org', '[::1', '[zz]', '::1', 'a?b', 'a#b',
+        ];
+        foreach ($hosts as $host) {
+            assertSame(null, Request::origin(['HTTP_HOST' => $host]), $host);
+        }
+        assertSame(null, Request::origin([]));
+    },
 ];

@@ -62,4 +62,8 @@ return [
         Config::set('version', '1.2.3');
         assertSame('/sub/assets/css/base.css?v=1.2.3', asset('css/base.css'));
     },
+
+    'encodePath keeps slashes only' => function (): void {
+        assertSame('/my%20site/a%3Fb', encodePath('/my site/a?b'));
+    },
 ];

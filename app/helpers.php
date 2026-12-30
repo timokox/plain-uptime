@@ -58,6 +58,12 @@ function translation(string $locale, string $key): ?string
     return is_string($value) ? $value : null;
 }
 
+/** Encodes a path for use in an address, but keeps the slashes. */
+function encodePath(string $path): string
+{
+    return str_replace('%2F', '/', rawurlencode($path));
+}
+
 /**
  * Builds an internal address from an unencoded path. The result is not HTML-escaped.
  *
@@ -66,7 +72,7 @@ function translation(string $locale, string $key): ?string
 function url(string $path = '/', array $query = []): string
 {
     $path = '/' . ltrim($path, '/');
-    $encodedPath = str_replace('%2F', '/', rawurlencode($path));
+    $encodedPath = encodePath($path);
     $queryString = http_build_query($query);
     $basePath = Config::get('base_path');
 

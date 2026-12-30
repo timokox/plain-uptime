@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Checks;
 
+use App\Core\PinnedAddress;
 use Closure;
 use CurlHandle;
 
@@ -157,9 +158,7 @@ final class HttpCheck
         if ($this->isSendingCredentials) {
             $this->addCredentials($curl);
         }
-        if ($addresses !== []) {
-            $this->pin($curl, $addresses);
-        }
+        PinnedAddress::apply($curl, $this->url->host, $this->url->port, $addresses);
 
         return $curl;
     }
@@ -180,32 +179,6 @@ final class HttpCheck
                 array_map(strval(...), array_keys($credentials->headers)),
                 $credentials->headers,
             ));
-        }
-    }
-
-    /**
-     * Allows a connection to these addresses only.
-     *
-     * @param list<string> $addresses
-     */
-    private function pin(CurlHandle $curl, array $addresses): void
-    {
-        if (!$this->url->isIpAddress()) {
-            $list = array_map(static fn (string $ip): string => str_contains($ip, ':') ? "[{$ip}]" : $ip, $addresses);
-            curl_setopt($curl, CURLOPT_RESOLVE, ["{$this->url->host}:{$this->url->port}:" . implode(',', $list)]);
-        }
-
-        // Second line of defence: looks at the real connection before the request is sent.
-        // Missing in libcurl before 7.80.
-        if (defined('CURLOPT_PREREQFUNCTION')) {
-            $allowed = array_map(inet_pton(...), $addresses);
-            curl_setopt(
-                $curl,
-                CURLOPT_PREREQFUNCTION,
-                static fn (CurlHandle $curl, string $ip): int => in_array(@inet_pton($ip), $allowed, true)
-                    ? CURL_PREREQFUNC_OK
-                    : CURL_PREREQFUNC_ABORT,
-            );
         }
     }
 

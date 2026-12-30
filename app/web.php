@@ -13,6 +13,7 @@ use App\Checks\MonitorLifecycle;
 use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
 use App\Controllers\HomeController;
+use App\Controllers\IncidentController;
 use App\Controllers\InstallController;
 use App\Controllers\MonitorController;
 use App\Controllers\ProfileController;
@@ -146,6 +147,7 @@ if ($isInstalled) {
         );
         $system = new SystemController($view, $cronRuns, $monitorRepo, Request::origin($_SERVER), $now);
         $router->get('/system', $system->show(...));
+        $router->get('/incidents', (new IncidentController($view, $incidentRepo, $now))->index(...));
         $router->get('/monitors', $monitors->index(...));
         $router->post('/monitors', $monitors->create(...));
         $router->get('/monitors/new', $monitors->showNew(...));

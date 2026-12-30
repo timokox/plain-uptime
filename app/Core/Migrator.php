@@ -20,26 +20,39 @@ final class Migrator
      * the ones before it stay applied.
      *
      * @return list<string> names of the migrations applied now
+     * @throws HttpException 409 while another run is in progress
      */
     public function run(int $now): array
     {
         if (!$this->lock->acquire()) {
-            throw new RuntimeException('Another migration is already running.');
+            throw new HttpException(409, message: 'Another migration is already running.', textKey: 'update.busy');
         }
 
         try {
             $this->db->run(
                 'CREATE TABLE IF NOT EXISTS migrations (version TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)'
             );
-            $pending = array_diff($this->available(), array_column($this->db->all('SELECT version FROM migrations'), 'version'));
+            $pending = $this->pending();
             foreach ($pending as $version) {
                 $this->apply($version, $now);
             }
 
-            return array_values($pending);
+            return $pending;
         } finally {
             $this->lock->release();
         }
+    }
+
+    /**
+     * Needs the table that run() creates, so it is only for existing installations.
+     *
+     * @return list<string> names of the migrations that have not been applied yet, in order
+     */
+    public function pending(): array
+    {
+        $applied = array_column($this->db->all('SELECT version FROM migrations'), 'version');
+
+        return array_values(array_diff($this->available(), $applied));
     }
 
     private function apply(string $version, int $now): void

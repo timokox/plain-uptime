@@ -58,6 +58,20 @@ return [
             'locked' => 'Too many failed attempts. Please try again in 15 minutes.',
         ],
     ],
+    'update' => [
+        'title' => 'Update the database',
+        'text' => 'The uploaded files are newer than the database. All other pages are locked until it has been updated.',
+        'pending_title' => 'Pending steps',
+        'backup' => 'First back up the database file in storage/ and the file config/config.php, for example by FTP.',
+        'submit' => 'Update now',
+        'failed' => 'The update has failed. The faulty step has been undone completely. The reason is in the log file in storage/logs/.',
+        'done_title' => 'The database is up to date',
+        'done_text' => 'There is nothing to do.',
+        'busy' => [
+            'title' => 'Update already running',
+            'text' => 'Another request is updating the database right now. Wait a moment, then open the start page.',
+        ],
+    ],
     'home' => [
         'title' => 'It works',
         'intro' => 'The skeleton of :name is installed. It does not monitor anything yet; that follows in a later version.',

@@ -32,6 +32,18 @@ return [
         );
     }),
 
+    'pending migrations are listed without applying them' => fn () => $withMigrations([
+        '002_second.php' => '',
+        '001_first.php' => '',
+    ], function (Db $db, Migrator $migrator, string $directory): void {
+        $migrator->run(1);
+        assertSame([], $migrator->pending());
+        file_put_contents("{$directory}/004_fourth.php", '');
+        file_put_contents("{$directory}/003_third.php", '');
+        assertSame(['003_third', '004_fourth'], $migrator->pending());
+        assertSame(['003_third', '004_fourth'], $migrator->pending());
+    }),
+
     'a repeated run applies only what is new' => fn () => $withMigrations([
         '001_first.php' => '$db->run("CREATE TABLE a (id INTEGER)");',
     ], function (Db $db, Migrator $migrator, string $directory): void {

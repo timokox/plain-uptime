@@ -8,6 +8,7 @@ use App\Controllers\AuthController;
 use App\Controllers\HomeController;
 use App\Controllers\InstallController;
 use App\Controllers\ProfileController;
+use App\Controllers\UpdateController;
 use App\Core\Auth;
 use App\Core\Captcha;
 use App\Core\ClientIp;
@@ -16,7 +17,9 @@ use App\Core\Csrf;
 use App\Core\Db;
 use App\Core\DeviceCookie;
 use App\Core\HttpException;
+use App\Core\Lock;
 use App\Core\LoginThrottle;
+use App\Core\Migrator;
 use App\Core\Request;
 use App\Core\Router;
 use App\Core\Session;
@@ -48,6 +51,7 @@ $view = new View($root . '/templates');
 $view->share(['tokenField' => Csrf::FIELD]);
 $router = new Router();
 $user = null;
+$isUpdatePending = false;
 
 $isInstalled = Config::get('installed');
 if ($isInstalled) {
@@ -90,6 +94,12 @@ if ($isInstalled) {
         $router->get('/profile', $profile->show(...));
         $router->post('/profile', $profile->save(...));
         $router->post('/profile/password', $profile->changePassword(...));
+
+        $migrator = new Migrator($db, $root . '/migrations', new Lock($root . '/storage/locks', 'migrate'));
+        $isUpdatePending = $migrator->pending() !== [];
+        $update = new UpdateController($view, $migrator, $now);
+        $router->get('/update', $update->show(...));
+        $router->post('/update', $update->run(...));
     }
     $locked = static fn (array $params): string => throw Installer::alreadyInstalled();
     $router->get('/install', $locked, isPublic: true);
@@ -124,6 +134,12 @@ try {
             throw new HttpException(404);
         }
         echo redirect(url($isInstalled ? '/login' : '/install'));
+        exit;
+    }
+
+    // The other pages may already need the new tables.
+    if ($isUpdatePending && !in_array($request->path, ['/update', '/logout'], true) && !$router->isPublic($request)) {
+        echo redirect(url('/update'));
         exit;
     }
 

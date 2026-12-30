@@ -182,6 +182,11 @@
     font: inherit;
 }
 
+textarea.field__input {
+    line-height: 1.5;
+    resize: vertical;
+}
+
 .field__input::placeholder {
     color: var(--color-muted);
     opacity: 1;

@@ -281,6 +281,7 @@ return [
             'changed' => 'The changes have been saved.',
             'deleted' => 'The channel has been deleted.',
             'mail' => 'The mail settings have been saved.',
+            'templates' => 'The texts have been saved.',
         ],
         'test' => [
             'title' => 'Test',
@@ -326,6 +327,29 @@ return [
             'ntfy_topic' => 'At most 64 unaccented letters, digits, hyphens and underscores are allowed.',
             'ntfy_token' => 'The token contains characters that are not allowed.',
             'enter_again' => 'The messages now go to another server. Please enter the value again or remove it.',
+        ],
+    ],
+    'templates' => [
+        'title' => 'Change texts',
+        'intro' => 'Empty fields use the standard text in the language of the channel. The test message always has the standard text.',
+        'invalid' => 'Please check the marked fields.',
+        'placeholders' => 'These placeholders are replaced',
+        'placeholder' => [
+            'monitor' => 'Name of the monitor',
+            'target' => 'Checked address',
+            'state' => 'State',
+            'error' => 'Cause of the outage',
+            'start' => 'Start of the outage',
+            'time' => 'Time of the message',
+            'duration' => 'Length of the outage up to that time',
+            'url' => 'Link to the monitor. Without the placeholder it is at the end or behind the title.',
+        ],
+        'subject' => 'Subject',
+        'body' => 'Text',
+        'default' => 'Standard text',
+        'error' => [
+            'subject' => 'The subject may have at most 200 characters and no control characters.',
+            'body' => 'The text may have at most 2000 characters and no control characters except line breaks.',
         ],
     ],
     'mail' => [

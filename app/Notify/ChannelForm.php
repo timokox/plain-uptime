@@ -84,7 +84,7 @@ final class ChannelForm
         return array_values(array_unique(array_map(intval(...), array_filter(is_array($values) ? $values : [], $isId))));
     }
 
-    private static function isPlainText(#[SensitiveParameter] string $value): bool
+    public static function isPlainText(#[SensitiveParameter] string $value): bool
     {
         return mb_check_encoding($value, 'UTF-8') && preg_match('/[\x00-\x1f\x7f]/', $value) !== 1;
     }

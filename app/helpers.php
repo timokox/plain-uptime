@@ -27,6 +27,16 @@ function t(string $key, array $params = []): string
         $text = translation('en', $key) ?? $key;
     }
 
+    return fillIn($text, $params);
+}
+
+/**
+ * Replaces placeholders such as ":name" in a text. Unknown ones stay as they are.
+ *
+ * @param array<string, string|int|float> $params
+ */
+function fillIn(string $text, array $params): string
+{
     $replacements = [];
     foreach ($params as $name => $value) {
         $replacements[':' . $name] = (string) $value;

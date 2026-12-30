@@ -6,11 +6,11 @@ namespace App\Repos;
 
 use App\Core\Db;
 
-/** Notification channels and which monitors use them. */
+/** Notification channels and which monitors use them. templates is an array here and JSON in the database. */
 final class ChannelRepo
 {
     private const string COLUMNS = 'id, type, name, settings_enc, locale, timezone, is_enabled, is_default,
-        last_success_at, error, error_detail';
+        templates, last_success_at, error, error_detail';
 
     public function __construct(private readonly Db $db)
     {
@@ -19,15 +19,18 @@ final class ChannelRepo
     /** @return list<array<string, mixed>> */
     public function all(): array
     {
-        return $this->db->all(
-            'SELECT ' . self::COLUMNS . ' FROM notification_channels ORDER BY name COLLATE NOCASE, id',
+        return array_map(
+            self::decode(...),
+            $this->db->all('SELECT ' . self::COLUMNS . ' FROM notification_channels ORDER BY name COLLATE NOCASE, id'),
         );
     }
 
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {
-        return $this->db->one('SELECT ' . self::COLUMNS . ' FROM notification_channels WHERE id = :id', ['id' => $id]);
+        $row = $this->db->one('SELECT ' . self::COLUMNS . ' FROM notification_channels WHERE id = :id', ['id' => $id]);
+
+        return $row === null ? null : self::decode($row);
     }
 
     /**
@@ -69,6 +72,16 @@ final class ChannelRepo
             $this->db->run('DELETE FROM monitor_channels WHERE channel_id = :id', ['id' => $id]);
             $this->link($monitorIds, [$id]);
         });
+    }
+
+    /** @param array<string, array<string, string>> $templates see TemplateForm */
+    public function setTemplates(int $id, array $templates): void
+    {
+        $this->db->run(
+            'UPDATE notification_channels SET templates = :templates WHERE id = :id',
+            // As an object even when it is empty, like the default of the column.
+            ['templates' => json_encode((object) $templates, JSON_THROW_ON_ERROR), 'id' => $id],
+        );
     }
 
     public function delete(int $id): void
@@ -131,5 +144,14 @@ final class ChannelRepo
                 $this->db->insert('monitor_channels', ['monitor_id' => $monitorId, 'channel_id' => $channelId]);
             }
         }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @return array<string, mixed>
+     */
+    private static function decode(array $row): array
+    {
+        return [...$row, 'templates' => json_decode($row['templates'], true, flags: JSON_THROW_ON_ERROR)];
     }
 }

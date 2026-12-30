@@ -21,6 +21,7 @@ use App\Controllers\MonitorController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
 use App\Controllers\SystemController;
+use App\Controllers\TemplateController;
 use App\Controllers\UpdateController;
 use App\Core\Auth;
 use App\Core\Captcha;
@@ -198,6 +199,9 @@ if ($isInstalled) {
         $router->get('/channels/{id}', $channels->show(...));
         $router->post('/channels/{id}', $channels->update(...));
         $router->post('/channels/{id}/test', $channels->test(...));
+        $templates = new TemplateController($view, $channelRepo);
+        $router->get('/channels/{id}/templates', $templates->show(...));
+        $router->post('/channels/{id}/templates', $templates->save(...));
         $router->get('/channels/{id}/delete', $channels->showDelete(...));
         $router->post('/channels/{id}/delete', $channels->delete(...));
         $router->get('/mail', $mail->show(...));

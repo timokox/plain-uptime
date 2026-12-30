@@ -33,7 +33,9 @@ return [
         assertSame(['New', 60, 1_060], [
             $monitors->find($id)['name'], $monitors->find($id)['interval_seconds'], $monitors->find($id)['next_check_at'],
         ]);
-        $monitors->update($id, [...$values, 'interval_seconds' => 3600], 1_000);
+        assertSame(3_600, $monitors->find($id)['reminder_seconds']);
+        $monitors->update($id, [...$values, 'interval_seconds' => 3600, 'reminder_seconds' => null], 1_000);
+        assertSame(null, $monitors->find($id)['reminder_seconds']);
         assertSame(1_060, $monitors->find($id)['next_check_at']);
     }),
 

@@ -281,6 +281,7 @@ return [
             'changed' => 'Die Änderungen sind gespeichert.',
             'deleted' => 'Der Kanal ist gelöscht.',
             'mail' => 'Die Mail-Einstellungen sind gespeichert.',
+            'templates' => 'Die Texte sind gespeichert.',
         ],
         'test' => [
             'title' => 'Test',
@@ -326,6 +327,29 @@ return [
             'ntfy_topic' => 'Erlaubt sind höchstens 64 Buchstaben ohne Umlaute, Ziffern, Bindestriche und Unterstriche.',
             'ntfy_token' => 'Das Token enthält Zeichen, die nicht erlaubt sind.',
             'enter_again' => 'Die Nachrichten gehen jetzt an einen anderen Server. Bitte geben Sie den Wert erneut ein oder entfernen Sie ihn.',
+        ],
+    ],
+    'templates' => [
+        'title' => 'Texte anpassen',
+        'intro' => 'Leere Felder verwenden den Standardtext in der Sprache des Kanals. Die Testnachricht hat immer den Standardtext.',
+        'invalid' => 'Bitte prüfen Sie die markierten Felder.',
+        'placeholders' => 'Diese Platzhalter werden ersetzt',
+        'placeholder' => [
+            'monitor' => 'Name des Monitors',
+            'target' => 'Geprüfte Adresse',
+            'state' => 'Zustand',
+            'error' => 'Ursache des Ausfalls',
+            'start' => 'Beginn des Ausfalls',
+            'time' => 'Zeitpunkt der Nachricht',
+            'duration' => 'Dauer des Ausfalls bis zu diesem Zeitpunkt',
+            'url' => 'Link zum Monitor. Ohne Platzhalter steht er am Ende oder hinter dem Titel.',
+        ],
+        'subject' => 'Betreff',
+        'body' => 'Text',
+        'default' => 'Standardtext',
+        'error' => [
+            'subject' => 'Der Betreff darf höchstens 200 Zeichen lang sein und keine Steuerzeichen enthalten.',
+            'body' => 'Der Text darf höchstens 2000 Zeichen lang sein und außer Zeilenumbrüchen keine Steuerzeichen enthalten.',
         ],
     ],
     'mail' => [

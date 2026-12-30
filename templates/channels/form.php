@@ -51,6 +51,7 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
                 <?= $view->partial('csrf') ?>
                 <button class="button" type="submit"><?= e(t('channels.test.send')) ?></button>
             </form>
+            <a class="button is-secondary" href="<?= e(url("$address/templates")) ?>"><?= e(t('templates.title')) ?></a>
             <a class="button is-secondary" href="<?= e(url("$address/delete")) ?>"><?= e(t('monitors.delete')) ?></a>
         </div>
         <p class="page__hint"><?= e(t('channels.test.hint')) ?></p>

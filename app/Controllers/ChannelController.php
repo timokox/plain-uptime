@@ -19,7 +19,7 @@ use DateTimeZone;
 /** Pages to list, create, change, test and delete notification channels. */
 final class ChannelController
 {
-    private const array NOTICES = ['created', 'changed', 'deleted', 'mail'];
+    private const array NOTICES = ['created', 'changed', 'deleted', 'mail', 'templates'];
 
     /** @param array<string, mixed> $user the logged-in user */
     public function __construct(

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Notify;
 
+use App\Checks\MonitorEvent;
+
 /** What a channel has to say, before it is put into the format of the channel. */
 final readonly class Message
 {
@@ -23,4 +25,27 @@ final readonly class Message
         /** @var array<string, mixed>|null see Notifier */
         public ?array $incident = null,
     ) {}
+
+    public function isOutage(): bool
+    {
+        return in_array($this->event, [MonitorEvent::DOWN, MonitorEvent::REMINDER], true);
+    }
+
+    /** Six hexadecimal digits, for services that mark messages with a colour. */
+    public function colour(): string
+    {
+        return match (true) {
+            $this->isOutage() => 'c62828',
+            $this->event === MonitorEvent::UP => '2e7d32',
+            default => '607d8b',
+        };
+    }
+
+    /** For services without a place of their own for the link. A template may have it in the text already. */
+    public function textWithLink(): string
+    {
+        return $this->url === null || str_contains($this->text, $this->url)
+            ? $this->text
+            : "{$this->text}\n\n{$this->url}";
+    }
 }

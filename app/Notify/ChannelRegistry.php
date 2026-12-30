@@ -19,9 +19,15 @@ final readonly class ChannelRegistry
     {
         $http = new CurlHttpSender($guard, "{$productName}/{$version}");
 
+        $rules = new EndpointRules($guard);
+
         return new self([
             'email' => new EmailChannel($mail, new Mailer($productName)),
-            'webhook' => new WebhookChannel($http, $guard),
+            'webhook' => new WebhookChannel($http, $rules),
+            'telegram' => new TelegramChannel($http),
+            'discord' => new DiscordChannel($http, $rules),
+            'slack' => new SlackChannel($http, $rules),
+            'ntfy' => new NtfyChannel($http, $rules),
         ]);
     }
 

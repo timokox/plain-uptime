@@ -9,6 +9,8 @@ final readonly class MonitorEvent
 {
     public const string DOWN = 'monitor.down';
     public const string UP = 'monitor.up';
+    /** The outage goes on. */
+    public const string REMINDER = 'monitor.reminder';
 
     public function __construct(
         public string $type,

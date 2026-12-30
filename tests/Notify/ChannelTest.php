@@ -7,6 +7,7 @@ use App\Checks\TargetUrl;
 use App\Notify\ChannelException;
 use App\Notify\ChannelForm;
 use App\Notify\CurlHttpSender;
+use App\Notify\EndpointRules;
 use App\Notify\HttpSender;
 use App\Notify\Message;
 use App\Notify\WebhookChannel;
@@ -22,7 +23,7 @@ final class FakeHttpSender implements HttpSender
     }
 }
 
-$webhook = static fn (HttpSender $http = new FakeHttpSender()): WebhookChannel => new WebhookChannel($http, new AddressGuard(false));
+$webhook = static fn (HttpSender $http = new FakeHttpSender()): WebhookChannel => new WebhookChannel($http, new EndpointRules(new AddressGuard(false)));
 $settings = ['url' => 'https://example.org/hook?token=abc', 'header' => 'Authorization: Bearer abcdefgh', 'signing_key' => 'signing'];
 $post = [
     'name' => 'Hook', 'locale' => 'en', 'timezone' => 'UTC', 'is_enabled' => '1', 'monitors' => ['3', 'x', '3', '7'],

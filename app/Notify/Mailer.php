@@ -68,7 +68,7 @@ final readonly class Mailer
         $mail->Subject = $message->subject;
         $mail->isHTML();
         $mail->Body = self::html($message);
-        $mail->AltBody = self::text($message);
+        $mail->AltBody = $message->textWithLink();
 
         if ($settings->host === '') {
             $mail->isMail();
@@ -92,15 +92,13 @@ final readonly class Mailer
         return $mail;
     }
 
-    private static function text(Message $message): string
-    {
-        return $message->text . ($message->url === null ? '' : "\n\n{$message->url}");
-    }
-
     private static function html(Message $message): string
     {
-        $link = $message->url === null ? '' : '<p><a href="' . e($message->url) . '">' . e($message->url) . '</a></p>';
+        $text = nl2br(e($message->textWithLink()));
+        if ($message->url !== null) {
+            $text = str_replace(e($message->url), '<a href="' . e($message->url) . '">' . e($message->url) . '</a>', $text);
+        }
 
-        return '<h1 style="font-size:1.25em">' . e($message->subject) . '</h1><p>' . nl2br(e($message->text)) . '</p>' . $link;
+        return '<h1 style="font-size:1.25em">' . e($message->subject) . '</h1><p>' . $text . '</p>';
     }
 }

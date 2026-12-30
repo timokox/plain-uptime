@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. HTTP(S) addresses are checked regularly; there are no notifications yet.
+Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. HTTP(S) addresses are checked regularly, and you are notified of outages by e-mail or webhook.
 
 ## Requirements
 
@@ -101,6 +101,37 @@ Addresses that are not public, such as `127.0.0.1` or `192.168.0.10`, are blocke
 ```
 
 Leave the protection on with shared hosting. Monitors could otherwise reach internal services of the host.
+
+## Notifications
+
+Under “Notifications” you set up channels. A channel sends one message when an outage is confirmed and one when the target is up again. New channels apply to all existing monitors and are preselected for new ones; both can be changed in the form. “Send test message” shows at once whether a channel works.
+
+Messages are sent at the end of a cron run, so a slow mail server does not hold up any checks. If sending fails, it is tried again after 1, 5, 15 and 60 minutes. After five failed attempts the message is listed under “System”, where you can send it again. If a run is cut off at the very moment of sending, a message can arrive twice.
+
+### E-mail
+
+Enter the sender address and the SMTP server under “Mail settings”; they apply to all e-mail channels. Without a server, PHP's `mail()` function is used, whose messages end up as spam more often. The address of this installation is needed for the links in messages.
+
+### Webhook
+
+Every message is a POST request with JSON. Any status from 200 to 299 counts as received; redirects are not followed.
+
+```json
+{
+  "id": 42,
+  "event": "monitor.down",
+  "occurred_at": 1782900060,
+  "subject": "Down: Shop",
+  "text": "Shop is down. …",
+  "url": "https://status.example.org/monitors/7",
+  "monitor": {"id": 7, "name": "Shop", "target": "https://shop.example.org/"},
+  "incident": {"id": 12, "started_at": 1782900000, "ended_at": null, "cause": "status", "detail": "HTTP 503"}
+}
+```
+
+`event` is `monitor.down`, `monitor.up` or `channel.test`. For a test, `id`, `monitor` and `incident` are `null`. Times are Unix seconds in UTC. A message that arrives twice has the same `id`.
+
+With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC-SHA256 of the request body as a hexadecimal number. Calculate it over the unchanged body and compare the two in constant time, in PHP with `hash_equals()`.
 
 ## Behind a proxy
 

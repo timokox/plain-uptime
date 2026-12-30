@@ -4,7 +4,7 @@ Self-hosted uptime monitoring for ordinary shared web hosting. It is written in 
 
 ## Status
 
-Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. HTTP(S) monitors are checked by a cron job, and confirmed failures are recorded as outages with their duration and cause. **There are no notifications yet**, so do not rely on it to watch anything.
+Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. HTTP(S) monitors are checked by a cron job, and confirmed failures are recorded as outages with their duration and cause. Outages and recoveries are reported by e-mail or webhook. Do not rely on it as your only monitoring yet.
 
 ## Planned features
 
@@ -12,7 +12,7 @@ None of these exist yet.
 
 - Keyword, TLS certificate, TCP port, DNS and heartbeat monitors
 - Uptime figures and response time charts
-- Notifications, for example by e-mail or webhook
+- More notification channels, such as Telegram, Discord, Slack and ntfy
 - Public status pages and maintenance windows
 
 ## Requirements

@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. HTTP(S)-Adressen werden regelmäßig geprüft, Benachrichtigungen gibt es noch nicht.
+Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. HTTP(S)-Adressen werden regelmäßig geprüft, bei einem Ausfall werden Sie per E-Mail oder Webhook benachrichtigt.
 
 ## Voraussetzungen
 
@@ -101,6 +101,37 @@ Adressen, die nicht öffentlich sind, zum Beispiel `127.0.0.1` oder `192.168.0.1
 ```
 
 Lassen Sie die Sperre auf Shared Hosting eingeschaltet. Monitore könnten sonst interne Dienste des Hosters erreichen.
+
+## Benachrichtigungen
+
+Unter „Benachrichtigungen“ richten Sie Kanäle ein. Ein Kanal sendet eine Nachricht, sobald ein Ausfall bestätigt ist, und eine, wenn das Ziel wieder erreichbar ist. Neue Kanäle gelten für alle vorhandenen Monitore und sind bei neuen vorausgewählt; beides lässt sich im Formular ändern. „Testnachricht senden“ zeigt sofort, ob ein Kanal funktioniert.
+
+Nachrichten werden am Ende eines Cron-Laufs gesendet, ein langsamer Mailserver hält deshalb keine Prüfung auf. Schlägt der Versand fehl, wird er nach 1, 5, 15 und 60 Minuten wiederholt. Nach fünf Fehlversuchen steht die Nachricht unter „System“ und lässt sich dort erneut senden. Bricht ein Lauf genau im Moment des Versands ab, kann eine Nachricht doppelt ankommen.
+
+### E-Mail
+
+Tragen Sie unter „Mail-Einstellungen“ die Absenderadresse und den SMTP-Server ein, sie gelten für alle E-Mail-Kanäle. Ohne Server wird die PHP-Funktion `mail()` verwendet, deren Nachrichten häufiger im Spam landen. Die Adresse dieser Installation wird für die Links in Nachrichten gebraucht.
+
+### Webhook
+
+Jede Nachricht ist eine POST-Anfrage mit JSON. Jeder Status von 200 bis 299 gilt als empfangen, Weiterleitungen werden nicht verfolgt.
+
+```json
+{
+  "id": 42,
+  "event": "monitor.down",
+  "occurred_at": 1782900060,
+  "subject": "Ausfall: Shop",
+  "text": "Shop ist nicht erreichbar. …",
+  "url": "https://status.example.org/monitors/7",
+  "monitor": {"id": 7, "name": "Shop", "target": "https://shop.example.org/"},
+  "incident": {"id": 12, "started_at": 1782900000, "ended_at": null, "cause": "status", "detail": "HTTP 503"}
+}
+```
+
+`event` ist `monitor.down`, `monitor.up` oder `channel.test`. Bei einem Test sind `id`, `monitor` und `incident` `null`. Zeiten sind Unix-Sekunden in UTC. Eine doppelt zugestellte Nachricht hat dieselbe `id`.
+
+Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den Wert `sha256=` und den HMAC-SHA256 des Inhalts als Hexadezimalzahl. Berechnen Sie ihn über den unveränderten Inhalt und vergleichen Sie beide in konstanter Zeit, in PHP mit `hash_equals()`.
 
 ## Hinter einem Proxy
 

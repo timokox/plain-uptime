@@ -20,6 +20,9 @@ use App\Core\Config;
     <header class="site-header">
         <a class="site-header__name" href="<?= e(url('/')) ?>"><?= e(Config::get('name')) ?></a>
         <?php if (isset($currentUser)): ?>
+        <nav class="site-nav site-nav--main" aria-label="<?= e(t('layout.main')) ?>">
+            <a href="<?= e(url('/monitors')) ?>"><?= e(t('monitors.title')) ?></a>
+        </nav>
         <nav class="site-nav" aria-label="<?= e(t('layout.account')) ?>">
             <a href="<?= e(url('/profile')) ?>"><?= e($currentUser['username']) ?></a>
             <form method="post" action="<?= e(url('/logout')) ?>">

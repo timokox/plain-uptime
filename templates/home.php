@@ -17,4 +17,5 @@ $title = t('home.title');
             <dd class="facts__code"><?= e($version) ?></dd>
         </div>
     </dl>
+    <p><a class="button" href="<?= e(url('/monitors')) ?>"><?= e(t('home.to_monitors')) ?></a></p>
 </article>

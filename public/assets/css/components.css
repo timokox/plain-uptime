@@ -13,6 +13,16 @@
     transform: translateY(-200%);
 }
 
+/* Read out, but not shown. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .site-header {
     display: flex;
     flex-wrap: wrap;
@@ -172,6 +182,11 @@
     font: inherit;
 }
 
+.field__input::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+}
+
 .field__input[aria-invalid="true"] {
     border-color: var(--color-down);
     border-width: 2px;
@@ -218,4 +233,97 @@
 
 .captcha[hidden] {
     display: none;
+}
+
+.site-nav--main {
+    margin-right: auto;
+}
+
+.state.is-pending,
+.state.is-paused {
+    color: var(--color-muted);
+}
+
+.facts.is-wide .facts__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 var(--space-m);
+}
+
+@media (min-width: 36rem) {
+    .facts.is-wide .facts__row {
+        grid-template-columns: 14rem minmax(0, 1fr);
+    }
+}
+
+.facts dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.button.is-secondary {
+    border-color: var(--color-field-line);
+    background: none;
+    color: inherit;
+}
+
+.button.is-secondary:hover {
+    border-color: currentColor;
+    color: var(--color-link);
+}
+
+.button.is-danger {
+    background: var(--color-down);
+}
+
+.button.is-danger:hover {
+    background: var(--color-text);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.checkbox {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    min-height: 2rem;
+    cursor: pointer;
+}
+
+.checkbox input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: var(--color-link);
+}
+
+.fieldset {
+    display: grid;
+    gap: var(--space-m);
+    width: 100%;
+    min-width: 0;
+    margin: var(--space-m) 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.fieldset__title {
+    padding: 0 0 var(--space-s);
+    font-size: 1.25rem;
+    font-weight: 650;
+}
+
+/* Name and value of a request header side by side, where there is room. */
+.header-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-s);
+}
+
+.header-row .field__error {
+    grid-column: 1 / -1;
 }

@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 // Answers one web request. Loaded by public/index.php after the PHP version has been checked.
 
+use App\Checks\AddressGuard;
+use App\Checks\CredentialStore;
+use App\Checks\ManualCheck;
+use App\Checks\MonitorForm;
+use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
 use App\Controllers\HomeController;
 use App\Controllers\InstallController;
+use App\Controllers\MonitorController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
 use App\Controllers\UpdateController;
@@ -14,6 +20,7 @@ use App\Core\Auth;
 use App\Core\Captcha;
 use App\Core\ClientIp;
 use App\Core\Config;
+use App\Core\Crypto;
 use App\Core\Csrf;
 use App\Core\Db;
 use App\Core\DeviceCookie;
@@ -32,6 +39,7 @@ use App\Install\Installer;
 use App\Install\InstallForm;
 use App\Install\SystemCheck;
 use App\Repos\LoginAttemptRepo;
+use App\Repos\MonitorRepo;
 use App\Repos\UserRepo;
 
 header('Content-Type: text/html; charset=utf-8');
@@ -108,6 +116,35 @@ if ($isInstalled) {
         $router->get('/profile', $profile->show(...));
         $router->post('/profile', $profile->save(...));
         $router->post('/profile/password', $profile->changePassword(...));
+
+        $guard = new AddressGuard(Config::get('allow_private_targets') === true);
+        $credentials = new CredentialStore(new Crypto(Config::get('app_key')));
+        $monitors = new MonitorController(
+            $view,
+            new MonitorRepo($db),
+            $credentials,
+            new MonitorForm($guard),
+            new ManualCheck(
+                $session,
+                new Lock($root . '/storage/locks', 'manual-check'),
+                $credentials,
+                $guard,
+                Config::get('name') . '/' . Config::get('version'),
+                TimeBudget::forWeb((int) ini_get('max_execution_time')),
+            ),
+            $now,
+        );
+        $router->get('/monitors', $monitors->index(...));
+        $router->post('/monitors', $monitors->create(...));
+        $router->get('/monitors/new', $monitors->showNew(...));
+        $router->get('/monitors/{id}', $monitors->show(...));
+        $router->post('/monitors/{id}', $monitors->update(...));
+        $router->get('/monitors/{id}/edit', $monitors->showEdit(...));
+        $router->get('/monitors/{id}/delete', $monitors->showDelete(...));
+        $router->post('/monitors/{id}/delete', $monitors->delete(...));
+        $router->post('/monitors/{id}/pause', $monitors->pause(...));
+        $router->post('/monitors/{id}/resume', $monitors->resume(...));
+        $router->post('/monitors/{id}/check', $monitors->check(...));
 
         $migrator = new Migrator($db, $root . '/migrations', new Lock($root . '/storage/locks', 'migrate'));
         $isUpdatePending = $migrator->pending() !== [];

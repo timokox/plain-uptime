@@ -86,3 +86,44 @@
 .steps .code {
     margin-block: var(--space-s);
 }
+
+.monitors {
+    padding: 0;
+    border-top: 1px solid var(--color-line);
+    list-style: none;
+}
+
+/* With enough room, name and state share a line, and address and interval the next one. */
+.monitors__item {
+    display: grid;
+    gap: 0.1rem var(--space-m);
+    align-items: baseline;
+    padding-block: 0.8rem;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.monitors__name {
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.monitors__target,
+.monitors__interval {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+}
+
+.monitors__target {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 36rem) {
+    .monitors__item {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .monitors__item .state,
+    .monitors__interval {
+        justify-self: end;
+    }
+}

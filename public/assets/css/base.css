@@ -1,0 +1,86 @@
+/* Custom properties, reset and typography. */
+
+/*
+ * light-dark() follows the system setting through color-scheme.
+ * The classes on <html> force one scheme.
+ */
+:root {
+    color-scheme: light dark;
+
+    --color-background: light-dark(#f3f6f5, #121816);
+    --color-text: light-dark(#17211d, #e4ebe7);
+    --color-muted: light-dark(#50605a, #9dada6);
+    --color-line: light-dark(#c6d0cc, #33403b);
+    --color-link: light-dark(#1b4f7c, #8fbfe8);
+    --color-up: light-dark(#17663f, #6cc997);
+    --color-warning: light-dark(#7a4a00, #e0ae55);
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+    --space-s: 0.5rem;
+    --space-m: 1rem;
+    --space-l: 2rem;
+    --space-xl: clamp(3rem, 12vh, 7rem);
+}
+
+.theme-light {
+    color-scheme: light;
+}
+
+.theme-dark {
+    color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body,
+h1,
+p,
+dl,
+dd {
+    margin: 0;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    background: var(--color-background);
+    color: var(--color-text);
+    font: 1rem/1.55 var(--font-sans);
+    overflow-wrap: break-word;
+}
+
+h1 {
+    font-size: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
+    font-weight: 650;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    text-wrap: balance;
+}
+
+a {
+    color: var(--color-link);
+    text-underline-offset: 0.2em;
+}
+
+a:hover {
+    text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-link);
+    outline-offset: 3px;
+}
+
+/* Target of the skip link, focused by script or fragment only. */
+main:focus {
+    outline: none;
+}

@@ -1,0 +1,78 @@
+/* Building blocks shared by several pages. */
+
+.skip-link {
+    position: absolute;
+    top: var(--space-s);
+    left: var(--space-s);
+    padding: var(--space-s) var(--space-m);
+    background: var(--color-text);
+    color: var(--color-background);
+}
+
+.skip-link:not(:focus) {
+    transform: translateY(-200%);
+}
+
+.site-header {
+    padding: var(--space-m) clamp(1rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--color-line);
+}
+
+.site-header__name {
+    color: inherit;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.site-header__name:hover {
+    text-decoration: underline;
+}
+
+.icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+}
+
+/* An icon and a word; the colour only supports them. */
+.state {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4em;
+    font-weight: 600;
+}
+
+.state .icon {
+    align-self: center;
+}
+
+.state.is-up {
+    color: var(--color-up);
+}
+
+.state.is-warning {
+    color: var(--color-warning);
+}
+
+/* Label and value pairs, one ruled line each. */
+.facts {
+    border-top: 1px solid var(--color-line);
+}
+
+.facts__row {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-m);
+    align-items: baseline;
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.facts dt {
+    color: var(--color-muted);
+}
+
+.facts__code {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+}

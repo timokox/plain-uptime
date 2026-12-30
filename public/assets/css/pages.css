@@ -1,0 +1,15 @@
+/* Layout of individual pages. */
+
+/* Start page and error pages: one short message, aligned with the header. */
+.notice {
+    display: grid;
+    gap: var(--space-l);
+    max-width: 48rem;
+    padding: var(--space-xl) clamp(1rem, 6vw, 5rem);
+}
+
+.notice__text {
+    max-width: 34rem;
+    margin-top: calc(-1 * var(--space-m));
+    font-size: 1.1875rem;
+}

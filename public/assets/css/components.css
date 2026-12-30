@@ -93,7 +93,7 @@
     font-size: 0.9375rem;
 }
 
-/* A message above the content it is about: an error unless marked as a warning. */
+/* A message above the content it is about: an error unless marked otherwise. */
 .alert {
     display: flex;
     gap: 0.75em;
@@ -102,6 +102,10 @@
     border-left-width: 6px;
     color: var(--color-down);
     font-weight: 600;
+}
+
+.alert.is-up {
+    color: var(--color-up);
 }
 
 .alert.is-warning {

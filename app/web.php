@@ -7,6 +7,7 @@ declare(strict_types=1);
 use App\Controllers\AuthController;
 use App\Controllers\HomeController;
 use App\Controllers\InstallController;
+use App\Controllers\ProfileController;
 use App\Core\Auth;
 use App\Core\Captcha;
 use App\Core\ClientIp;
@@ -60,6 +61,10 @@ if ($isInstalled) {
     $user = $auth->user($now);
     if ($user !== null) {
         Config::set('locale', $user['locale']);
+        // PHP updates may drop old names.
+        if (in_array($user['timezone'], DateTimeZone::listIdentifiers(), true)) {
+            Config::set('timezone', $user['timezone']);
+        }
         $view->share(['currentUser' => $user, 'token' => $csrf->token()]);
     }
 
@@ -80,6 +85,12 @@ if ($isInstalled) {
     $router->get('/login', $login->show(...), isPublic: true);
     $router->post('/login', $login->submit(...), isPublic: true);
     $router->post('/logout', $login->logOut(...));
+    if ($user !== null) {
+        $profile = new ProfileController($view, $auth, $users, $throttle, $device, $user, $now);
+        $router->get('/profile', $profile->show(...));
+        $router->post('/profile', $profile->save(...));
+        $router->post('/profile/password', $profile->changePassword(...));
+    }
     $locked = static fn (array $params): string => throw Installer::alreadyInstalled();
     $router->get('/install', $locked, isPublic: true);
     $router->post('/install', $locked, isPublic: true);

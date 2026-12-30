@@ -12,6 +12,10 @@ return [
         'log_out' => 'Log out',
     ],
     'form' => [
+        'current_password' => 'Current password',
+        'password' => 'New password',
+        'password_hint' => 'At least 12 characters',
+        'password_repeat' => 'Repeat new password',
         'error' => [
             'required' => 'Please fill in this field.',
             'password_short' => 'The password needs at least 12 characters.',
@@ -19,6 +23,7 @@ return [
             'password_characters' => 'The password contains characters that cannot be processed.',
             'password_repeat' => 'The two passwords do not match.',
             'language' => 'Please choose a language.',
+            'timezone' => 'Please choose a time zone.',
         ],
     ],
     'login' => [
@@ -29,6 +34,29 @@ return [
         'failed' => 'The user name or password is wrong.',
         'locked' => 'Too many failed attempts. You can try again in :minutes min.',
         'captcha' => 'Or wait for the check below and enter your password again. Your browser solves the task by itself, which takes a few seconds.',
+    ],
+    'format' => [
+        'date_time' => 'j M Y, H:i',
+    ],
+    'profile' => [
+        'title' => 'Profile',
+        'email' => 'E-mail',
+        'local_time' => 'Local time',
+        'settings_title' => 'Language and time zone',
+        'language' => 'Language of the interface',
+        'timezone' => 'Time zone',
+        'save' => 'Save',
+        'password_title' => 'Change password',
+        'password_text' => 'This logs out all other browsers.',
+        'change_password' => 'Change password',
+        'saved' => [
+            'settings' => 'Language and time zone have been saved.',
+            'password' => 'The password has been changed. All other browsers have been logged out.',
+        ],
+        'error' => [
+            'current_password' => 'This is not your current password.',
+            'locked' => 'Too many failed attempts. Please try again in 15 minutes.',
+        ],
     ],
     'home' => [
         'title' => 'It works',

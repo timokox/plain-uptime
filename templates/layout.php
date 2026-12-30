@@ -21,7 +21,7 @@ use App\Core\Config;
         <a class="site-header__name" href="<?= e(url('/')) ?>"><?= e(Config::get('name')) ?></a>
         <?php if (isset($currentUser)): ?>
         <nav class="site-nav" aria-label="<?= e(t('layout.account')) ?>">
-            <span><?= e($currentUser['username']) ?></span>
+            <a href="<?= e(url('/profile')) ?>"><?= e($currentUser['username']) ?></a>
             <form method="post" action="<?= e(url('/logout')) ?>">
                 <?= $view->partial('csrf') ?>
                 <button class="link-button" type="submit"><?= e(t('layout.log_out')) ?></button>

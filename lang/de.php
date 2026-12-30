@@ -12,6 +12,10 @@ return [
         'log_out' => 'Abmelden',
     ],
     'form' => [
+        'current_password' => 'Aktuelles Passwort',
+        'password' => 'Neues Passwort',
+        'password_hint' => 'Mindestens 12 Zeichen',
+        'password_repeat' => 'Neues Passwort wiederholen',
         'error' => [
             'required' => 'Bitte füllen Sie dieses Feld aus.',
             'password_short' => 'Das Passwort braucht mindestens 12 Zeichen.',
@@ -19,6 +23,7 @@ return [
             'password_characters' => 'Das Passwort enthält Zeichen, die nicht verarbeitet werden können.',
             'password_repeat' => 'Die beiden Passwörter stimmen nicht überein.',
             'language' => 'Bitte wählen Sie eine Sprache.',
+            'timezone' => 'Bitte wählen Sie eine Zeitzone.',
         ],
     ],
     'login' => [
@@ -29,6 +34,29 @@ return [
         'failed' => 'Benutzername oder Passwort ist falsch.',
         'locked' => 'Zu viele Fehlversuche. Der nächste Versuch ist in :minutes Min. möglich.',
         'captcha' => 'Oder warten Sie auf die folgende Prüfung und geben Sie Ihr Passwort dann erneut ein. Ihr Browser löst die Aufgabe selbst, das dauert einige Sekunden.',
+    ],
+    'format' => [
+        'date_time' => 'd.m.Y, H:i',
+    ],
+    'profile' => [
+        'title' => 'Profil',
+        'email' => 'E-Mail',
+        'local_time' => 'Ortszeit',
+        'settings_title' => 'Sprache und Zeitzone',
+        'language' => 'Sprache der Oberfläche',
+        'timezone' => 'Zeitzone',
+        'save' => 'Speichern',
+        'password_title' => 'Passwort ändern',
+        'password_text' => 'Alle anderen Browser werden dabei abgemeldet.',
+        'change_password' => 'Passwort ändern',
+        'saved' => [
+            'settings' => 'Sprache und Zeitzone sind gespeichert.',
+            'password' => 'Das Passwort ist geändert. Alle anderen Browser sind abgemeldet.',
+        ],
+        'error' => [
+            'current_password' => 'Das ist nicht Ihr aktuelles Passwort.',
+            'locked' => 'Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten noch einmal.',
+        ],
     ],
     'home' => [
         'title' => 'Es läuft',

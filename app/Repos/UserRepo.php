@@ -59,6 +59,14 @@ final class UserRepo
         return (string) $this->db->value('SELECT password_hash FROM users ORDER BY id LIMIT 1');
     }
 
+    public function setPreferences(int $id, string $locale, string $timezone): void
+    {
+        $this->db->run(
+            'UPDATE users SET locale = :locale, timezone = :timezone WHERE id = :id',
+            ['locale' => $locale, 'timezone' => $timezone, 'id' => $id],
+        );
+    }
+
     public function setPasswordHash(int $id, string $passwordHash): void
     {
         $this->db->run(

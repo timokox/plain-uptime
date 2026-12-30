@@ -58,6 +58,14 @@ function translation(string $locale, string $key): ?string
     return is_string($value) ? $value : null;
 }
 
+/** Date and time in the language and time zone of the user. */
+function formatTime(int $timestamp): string
+{
+    return (new DateTimeImmutable("@{$timestamp}"))
+        ->setTimezone(new DateTimeZone(Config::get('timezone')))
+        ->format(t('format.date_time'));
+}
+
 /** Encodes a path for use in an address, but keeps the slashes. */
 function encodePath(string $path): string
 {

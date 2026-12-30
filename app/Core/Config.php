@@ -13,6 +13,7 @@ final class Config
     private const array DEFAULTS = [
         'debug' => false,
         'locale' => 'de',
+        'timezone' => 'UTC',
         'pretty_urls' => false,
         'base_path' => '',
         'trusted_proxies' => [],

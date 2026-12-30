@@ -5,6 +5,13 @@ declare(strict_types=1);
 use App\Core\Config;
 
 return [
+    'local time follows the time zone and language' => function (): void {
+        assertSame('01.07.2026, 10:00', formatTime(1_782_900_000));
+        Config::set('timezone', 'Europe/Berlin');
+        Config::set('locale', 'en');
+        assertSame('1 Jul 2026, 12:00', formatTime(1_782_900_000));
+    },
+
     'e escapes HTML, quotes and invalid UTF-8' => function (): void {
         assertSame('&lt;a href=&quot;x&quot;&gt;&#039;&amp;', e('<a href="x">\'&'));
         assertSame("\u{FFFD}", e("\xff"));

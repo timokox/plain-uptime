@@ -22,4 +22,17 @@ return [
             $db->one('SELECT * FROM users'),
         );
     }),
+
+    'a user is found and changed' => fn () => withMigratedDb(function (Db $db): void {
+        $users = new UserRepo($db);
+        $users->create('admin', 'a@example.org', 'hash', UserRepo::ROLE_ADMIN, 'en', 5);
+        assertSame(1, $users->findByUsername('Admin')['id']);
+        assertSame(null, $users->findByUsername('nobody'));
+        assertSame(null, $users->find(2));
+        assertSame('hash', $users->anyPasswordHash());
+        $users->setPreferences(1, 'de', 'Europe/Berlin');
+        $users->setPasswordHash(1, 'new');
+        $user = $users->find(1);
+        assertSame(['de', 'Europe/Berlin', 'new'], [$user['locale'], $user['timezone'], $user['password_hash']]);
+    }),
 ];

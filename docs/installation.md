@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. There is no monitoring yet.
+Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. Monitors can be created and checked by hand; there is no automatic monitoring yet.
 
 ## Requirements
 
@@ -68,6 +68,22 @@ Every page needs a login. A session ends after 12 hours without a request, and a
 Failed logins are limited within 15 minutes: 5 for the same user name from the same address, and 20 from one address. A browser that has logged in before has its own counter. Once a lock applies, you can wait, or let the browser solve an ALTCHA check and enter your password again. The check needs JavaScript and HTTPS. It is part of the application; nothing is loaded from elsewhere.
 
 Under your user name at the top you can set the language and the time zone and change the password. Changing the password logs out all other browsers.
+
+## Monitors
+
+Under “Monitors” you choose which HTTP or HTTPS addresses are checked. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause.
+
+Credentials and header values are stored encrypted with the `app_key` from `config/config.php` and are not shown again. Without this key they are lost. Do not put secret tokens into the address: it is stored and shown unencrypted.
+
+### Checking internal addresses
+
+Addresses that are not public, such as `127.0.0.1` or `192.168.0.10`, are blocked, also as the target of a redirect. If you run the application on your own server and want to check internal services, add this to `config/config.php`:
+
+```php
+'allow_private_targets' => true,
+```
+
+Leave the protection on with shared hosting. Monitors could otherwise reach internal services of the host.
 
 ## Behind a proxy
 

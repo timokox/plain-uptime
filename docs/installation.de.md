@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. Eine Überwachung gibt es noch nicht.
+Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. Monitore lassen sich anlegen und von Hand prüfen, eine automatische Überwachung gibt es noch nicht.
 
 ## Voraussetzungen
 
@@ -68,6 +68,22 @@ Jede Seite erfordert eine Anmeldung. Eine Sitzung endet nach 12 Stunden ohne Anf
 Fehlgeschlagene Anmeldungen sind innerhalb von 15 Minuten begrenzt: 5 für denselben Benutzernamen von derselben Adresse und 20 von einer Adresse. Ein Browser, der schon einmal angemeldet war, hat einen eigenen Zähler. Greift eine Sperre, können Sie warten oder den Browser eine ALTCHA-Prüfung lösen lassen und Ihr Passwort dann erneut eingeben. Die Prüfung braucht JavaScript und HTTPS. Sie ist Teil der Anwendung; es wird nichts von anderen Servern geladen.
 
 Unter Ihrem Benutzernamen oben können Sie Sprache und Zeitzone einstellen und das Passwort ändern. Eine Passwortänderung meldet alle anderen Browser ab.
+
+## Monitore
+
+Unter „Monitore“ legen Sie fest, welche HTTP- oder HTTPS-Adressen geprüft werden. „Jetzt prüfen“ startet eine einzelne Prüfung und zeigt Ergebnis, Antwortzeit und gegebenenfalls die Fehlerursache an.
+
+Zugangsdaten und Header-Werte werden mit dem `app_key` aus `config/config.php` verschlüsselt gespeichert und nicht wieder angezeigt. Ohne diesen Schlüssel sind sie verloren. Tragen Sie geheime Tokens nicht in die Adresse ein: Sie wird unverschlüsselt gespeichert und angezeigt.
+
+### Interne Adressen prüfen
+
+Adressen, die nicht öffentlich sind, zum Beispiel `127.0.0.1` oder `192.168.0.10`, sind gesperrt, auch als Ziel einer Weiterleitung. Betreiben Sie die Anwendung auf einem eigenen Server und möchten interne Dienste prüfen, ergänzen Sie in `config/config.php`:
+
+```php
+'allow_private_targets' => true,
+```
+
+Lassen Sie die Sperre auf Shared Hosting eingeschaltet. Monitore könnten sonst interne Dienste des Hosters erreichen.
 
 ## Hinter einem Proxy
 

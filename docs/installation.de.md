@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. HTTP(S)-Adressen werden regelmäßig geprüft, bei einem Ausfall werden Sie per E-Mail oder Webhook benachrichtigt.
+Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. HTTP(S)-Adressen werden regelmäßig geprüft, bei einem Ausfall werden Sie benachrichtigt, zum Beispiel per E-Mail oder Telegram.
 
 ## Voraussetzungen
 
@@ -106,11 +106,28 @@ Lassen Sie die Sperre auf Shared Hosting eingeschaltet. Monitore könnten sonst 
 
 Unter „Benachrichtigungen“ richten Sie Kanäle ein. Ein Kanal sendet eine Nachricht, sobald ein Ausfall bestätigt ist, und eine, wenn das Ziel wieder erreichbar ist. Neue Kanäle gelten für alle vorhandenen Monitore und sind bei neuen vorausgewählt; beides lässt sich im Formular ändern. „Testnachricht senden“ zeigt sofort, ob ein Kanal funktioniert.
 
+Im Formular eines Monitors können Sie außerdem eine **Erinnerung bei anhaltendem Ausfall** einschalten, alle 15 Minuten bis alle 24 Stunden, gerechnet ab Beginn des Ausfalls. Solange eine frühere Nachricht zu diesem Ausfall noch auf den Versand wartet, kommt keine weitere hinzu.
+
 Nachrichten werden am Ende eines Cron-Laufs gesendet, ein langsamer Mailserver hält deshalb keine Prüfung auf. Schlägt der Versand fehl, wird er nach 1, 5, 15 und 60 Minuten wiederholt. Nach fünf Fehlversuchen steht die Nachricht unter „System“ und lässt sich dort erneut senden. Bricht ein Lauf genau im Moment des Versands ab, kann eine Nachricht doppelt ankommen.
 
 ### E-Mail
 
 Tragen Sie unter „Mail-Einstellungen“ die Absenderadresse und den SMTP-Server ein, sie gelten für alle E-Mail-Kanäle. Ohne Server wird die PHP-Funktion `mail()` verwendet, deren Nachrichten häufiger im Spam landen. Die Adresse dieser Installation wird für die Links in Nachrichten gebraucht.
+
+### Telegram, Discord, Slack und ntfy
+
+Tokens, Webhook-Adressen und ntfy-Themen werden verschlüsselt gespeichert und nicht wieder angezeigt.
+
+| Dienst | Das brauchen Sie |
+|---|---|
+| Telegram | Legen Sie bei `@BotFather` einen Bot an und kopieren Sie sein Token. Schreiben Sie dem Bot eine Nachricht oder nehmen Sie ihn in eine Gruppe auf. Die Chat-ID steht danach als `chat.id` in der Antwort von `https://api.telegram.org/bot<Token>/getUpdates`. |
+| Discord | Kanal bearbeiten → Integrationen → Webhooks. Kopieren Sie die Webhook-Adresse. |
+| Slack | Eine Slack-App mit eingeschalteten „Incoming Webhooks“. Kopieren Sie die Adresse für den gewünschten Kanal. |
+| ntfy | Die Adresse des Servers, zum Beispiel `https://ntfy.sh`, und ein Thema. Wer das Thema kennt, kann auf öffentlichen Servern mitlesen; wählen Sie also einen langen, zufälligen Namen. Ein Zugangstoken ist nur nötig, wenn der Server eine Anmeldung verlangt. |
+
+### Eigene Texte
+
+„Texte anpassen“ auf der Seite eines Kanals ändert Betreff und Text für Ausfall, Erinnerung und Erholung. Leere Felder verwenden den Standardtext. Platzhalter wie `:monitor` oder `:duration` werden ersetzt, die Seite listet alle auf.
 
 ### Webhook
 
@@ -129,7 +146,7 @@ Jede Nachricht ist eine POST-Anfrage mit JSON. Jeder Status von 200 bis 299 gilt
 }
 ```
 
-`event` ist `monitor.down`, `monitor.up` oder `channel.test`. Bei einem Test sind `id`, `monitor` und `incident` `null`. Zeiten sind Unix-Sekunden in UTC. Eine doppelt zugestellte Nachricht hat dieselbe `id`.
+`event` ist `monitor.down`, `monitor.reminder`, `monitor.up` oder `channel.test`. Bei einem Test sind `id`, `monitor` und `incident` `null`. Zeiten sind Unix-Sekunden in UTC. Eine doppelt zugestellte Nachricht hat dieselbe `id`.
 
 Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den Wert `sha256=` und den HMAC-SHA256 des Inhalts als Hexadezimalzahl. Berechnen Sie ihn über den unveränderten Inhalt und vergleichen Sie beide in konstanter Zeit, in PHP mit `hash_equals()`.
 
@@ -145,9 +162,13 @@ Tragen Sie nur Proxys ein, die Sie oder Ihr Hoster betreiben. Wer sich von einer
 
 ## Passwort vergessen
 
-Das funktioniert ohne E-Mail und setzt ein neues Passwort für den Administrator.
+Wählen Sie auf der Anmeldeseite „Passwort vergessen?“.
 
-1. Wählen Sie auf der Anmeldeseite „Passwort vergessen?“ (Adresse `/recover`).
+**Per E-Mail:** Sind die Mail-Einstellungen eingetragen, geben Sie die E-Mail-Adresse Ihres Kontos ein. Der Cronjob sendet dann einen Link. Er gilt 60 Minuten und nur einmal, und er wird ungültig, sobald das Passwort geändert wird. Ob es ein Konto mit der Adresse gibt, verrät die Seite nicht. Je E-Mail-Adresse sind 3 Anfragen in 15 Minuten möglich, von einem Netz aus 5.
+
+**Ohne E-Mail:** Dieser Weg funktioniert immer und setzt ein neues Passwort für den Administrator. Er erscheint von selbst, wenn die Mail-Einstellungen fehlen oder ein Datenbank-Update aussteht.
+
+1. Öffnen Sie die Adresse `/recover`.
 2. Legen Sie eine Datei mit dem dort angezeigten Namen an oder laden Sie sie herunter, und laden Sie sie nach `storage/` hoch.
 3. Kehren Sie innerhalb einer Stunde in denselben Browser zurück, klicken Sie auf „Weiter“ und legen Sie das neue Passwort fest.
 

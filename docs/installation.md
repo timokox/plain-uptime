@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. HTTP(S) addresses are checked regularly, and you are notified of outages by e-mail or webhook.
+Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. HTTP(S) addresses are checked regularly, and you are notified of outages, for example by e-mail or Telegram.
 
 ## Requirements
 
@@ -106,11 +106,28 @@ Leave the protection on with shared hosting. Monitors could otherwise reach inte
 
 Under “Notifications” you set up channels. A channel sends one message when an outage is confirmed and one when the target is up again. New channels apply to all existing monitors and are preselected for new ones; both can be changed in the form. “Send test message” shows at once whether a channel works.
 
+In the form of a monitor you can also switch on a **reminder during a lasting outage**, from every 15 minutes to every 24 hours, counted from the start of the outage. As long as an earlier message about the outage is still waiting to be sent, no further one is added.
+
 Messages are sent at the end of a cron run, so a slow mail server does not hold up any checks. If sending fails, it is tried again after 1, 5, 15 and 60 minutes. After five failed attempts the message is listed under “System”, where you can send it again. If a run is cut off at the very moment of sending, a message can arrive twice.
 
 ### E-mail
 
 Enter the sender address and the SMTP server under “Mail settings”; they apply to all e-mail channels. Without a server, PHP's `mail()` function is used, whose messages end up as spam more often. The address of this installation is needed for the links in messages.
+
+### Telegram, Discord, Slack and ntfy
+
+Tokens, webhook addresses and ntfy topics are stored encrypted and not shown again.
+
+| Service | What you need |
+|---|---|
+| Telegram | Create a bot with `@BotFather` and copy its token. Send the bot a message or add it to a group. The chat ID is then listed as `chat.id` in the answer from `https://api.telegram.org/bot<token>/getUpdates`. |
+| Discord | Edit Channel → Integrations → Webhooks. Copy the webhook address. |
+| Slack | A Slack app with “Incoming Webhooks” switched on. Copy the address for the channel you want. |
+| ntfy | The address of the server, for example `https://ntfy.sh`, and a topic. On public servers, whoever knows the topic can read along, so choose a long, random name. An access token is only needed if the server asks for a login. |
+
+### Your own texts
+
+“Change texts” on the page of a channel changes the subject and text for outages, reminders and recoveries. Empty fields use the standard text. Placeholders such as `:monitor` or `:duration` are replaced; the page lists them all.
 
 ### Webhook
 
@@ -129,7 +146,7 @@ Every message is a POST request with JSON. Any status from 200 to 299 counts as 
 }
 ```
 
-`event` is `monitor.down`, `monitor.up` or `channel.test`. For a test, `id`, `monitor` and `incident` are `null`. Times are Unix seconds in UTC. A message that arrives twice has the same `id`.
+`event` is `monitor.down`, `monitor.reminder`, `monitor.up` or `channel.test`. For a test, `id`, `monitor` and `incident` are `null`. Times are Unix seconds in UTC. A message that arrives twice has the same `id`.
 
 With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC-SHA256 of the request body as a hexadecimal number. Calculate it over the unchanged body and compare the two in constant time, in PHP with `hash_equals()`.
 
@@ -145,9 +162,13 @@ List only proxies that you or your host run. Anyone connecting from a listed add
 
 ## Forgotten password
 
-This works without e-mail and sets a new password for the administrator.
+On the login page, choose “Forgotten your password?”.
 
-1. On the login page, choose “Forgotten your password?” (address `/recover`).
+**By e-mail:** If the mail settings are filled in, enter the e-mail address of your account. The cron job then sends a link. It is valid for 60 minutes and only once, and it stops working as soon as the password changes. The page does not reveal whether there is an account with that address. There can be 3 requests in 15 minutes per e-mail address, and 5 from one network.
+
+**Without e-mail:** This always works and sets a new password for the administrator. It appears by itself if the mail settings are missing or a database update is pending.
+
+1. Open the address `/recover`.
 2. Create a file with the name shown there, or download it, and upload it to `storage/`.
 3. Within an hour, return to the same browser, click “Continue” and set the new password.
 

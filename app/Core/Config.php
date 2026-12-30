@@ -17,6 +17,7 @@ final class Config
         'pretty_urls' => false,
         'base_path' => '',
         'trusted_proxies' => [],
+        'allow_private_targets' => false,
         // File name inside storage/ and two secrets, all written by the installer.
         'database' => '',
         'app_key' => '',

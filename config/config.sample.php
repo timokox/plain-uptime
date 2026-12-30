@@ -24,4 +24,8 @@ return [
     // Failed logins are counted per visitor address. Behind a proxy that is not listed here, all
     // visitors share one. List only proxies that you or your host run: they can claim any address.
     'trusted_proxies' => [],
+
+    // true: monitors may also check addresses that are not public, such as 127.0.0.1 or 192.168.0.10.
+    // Leave this off on shared hosting: monitors could then reach internal services of the host.
+    'allow_private_targets' => false,
 ];

@@ -93,6 +93,17 @@ return [
         'submit' => 'Save password and log in',
         'back' => 'Back to the login',
     ],
+    'reset' => [
+        'text' => 'Enter the e-mail address of your account. You will receive a link for setting a new password.',
+        'submit' => 'Request link',
+        'sent' => 'If there is an account with this address, an e-mail is on its way.',
+        'sent_hint' => 'The cron job sends it with its next run, usually within a few minutes. The link is valid for an hour.',
+        'locked' => 'Too many requests. The next one is possible in :minutes min.',
+        'without_mail' => 'Reset without e-mail, with a file on your web space',
+        'password_text' => 'Set a new password for :username. This logs out all other browsers.',
+        'invalid' => 'This link is not valid, has expired or was used already.',
+        'again' => 'Request a new link',
+    ],
     'cron' => [
         'command' => 'As a command (recommended)',
         'command_hint' => 'The path to PHP differs between hosts, for example /usr/bin/php8.4. Your host names it in its help on cron jobs. The command has to run as the same user as the website.',
@@ -399,6 +410,10 @@ return [
         'test' => [
             'subject' => 'Test message',
             'body' => "The channel “:channel” works.\n\nSent: :time",
+        ],
+        'reset' => [
+            'subject' => 'Set a new password',
+            'body' => "A new password was requested for the account “:username” at :address.\n\nUse the following link to set it. It is valid for :minutes minutes and only once. If you did not request anything, ignore this e-mail; your password then stays the same.",
         ],
         'error' => [
             'mail_missing' => 'The mail settings are missing or cannot be read.',

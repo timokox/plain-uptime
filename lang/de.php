@@ -93,6 +93,17 @@ return [
         'submit' => 'Passwort speichern und anmelden',
         'back' => 'Zurück zur Anmeldung',
     ],
+    'reset' => [
+        'text' => 'Geben Sie die E-Mail-Adresse Ihres Kontos ein. Sie erhalten einen Link, mit dem Sie ein neues Passwort festlegen.',
+        'submit' => 'Link anfordern',
+        'sent' => 'Gibt es ein Konto mit dieser Adresse, ist eine E-Mail unterwegs.',
+        'sent_hint' => 'Der Cronjob versendet sie bei seinem nächsten Lauf, meist innerhalb weniger Minuten. Der Link gilt eine Stunde.',
+        'locked' => 'Zu viele Anfragen. Die nächste ist in :minutes Min. möglich.',
+        'without_mail' => 'Ohne E-Mail zurücksetzen, mit einer Datei auf dem Webspace',
+        'password_text' => 'Legen Sie ein neues Passwort für :username fest. Alle anderen Browser werden dabei abgemeldet.',
+        'invalid' => 'Dieser Link ist ungültig, abgelaufen oder wurde schon benutzt.',
+        'again' => 'Neuen Link anfordern',
+    ],
     'cron' => [
         'command' => 'Als Befehl (empfohlen)',
         'command_hint' => 'Der Pfad zu PHP ist je nach Hoster verschieden, zum Beispiel /usr/bin/php8.4. Ihr Hoster nennt ihn in seiner Hilfe zu Cronjobs. Der Befehl muss unter demselben Benutzer laufen wie die Website.',
@@ -399,6 +410,10 @@ return [
         'test' => [
             'subject' => 'Testnachricht',
             'body' => "Der Kanal „:channel“ funktioniert.\n\nGesendet: :time",
+        ],
+        'reset' => [
+            'subject' => 'Neues Passwort festlegen',
+            'body' => "Für das Konto „:username“ auf :address wurde ein neues Passwort angefordert.\n\nMit dem folgenden Link legen Sie es fest. Er gilt :minutes Minuten und nur einmal. Haben Sie nichts angefordert, ignorieren Sie diese E-Mail; Ihr Passwort bleibt dann unverändert.",
         ],
         'error' => [
             'mail_missing' => 'Die Mail-Einstellungen fehlen oder sind nicht lesbar.',

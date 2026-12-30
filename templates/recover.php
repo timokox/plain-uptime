@@ -16,18 +16,7 @@ $title = t('recover.title');
     <form class="form" method="post" action="<?= e(url('/recover')) ?>">
         <?= $view->partial('csrf', ['token' => $token]) ?>
         <?php if ($isProven): ?>
-        <?php foreach (['password', 'password_repeat'] as $field): ?>
-        <?= $view->partial('field', [
-            'name' => $field,
-            'type' => 'password',
-            'label' => t("form.$field"),
-            'value' => '',
-            'hint' => $field === 'password' ? t('form.password_hint') : null,
-            'error' => isset($errors[$field]) ? t($errors[$field]) : null,
-            'autocomplete' => 'new-password',
-            'isFocused' => $field === (array_key_first($errors) ?? 'password'),
-        ]) ?>
-        <?php endforeach; ?>
+        <?= $view->partial('new-password', ['errors' => $errors]) ?>
         <button class="button" type="submit"><?= e(t('recover.submit')) ?></button>
         <?php else: ?>
         <ol class="steps">

@@ -18,19 +18,25 @@ use App\Core\Db;
 use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\Migrator;
+use App\Core\PasswordReset;
+use App\Core\Signer;
 use App\Notify\ChannelRegistry;
 use App\Notify\ChannelSender;
 use App\Notify\ChannelStore;
 use App\Notify\Dispatcher;
+use App\Notify\Mailer;
 use App\Notify\MailStore;
 use App\Notify\MessageFactory;
 use App\Notify\Notifier;
+use App\Notify\ResetMailer;
 use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
+use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
+use App\Repos\UserRepo;
 
 /**
  * @param string $source see CronRunRepo
@@ -67,8 +73,9 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
 
     $settings = new SettingsRepo($db);
     $channels = new ChannelRepo($db);
+    $mailStore = new MailStore($settings, $crypto);
     $registry = ChannelRegistry::create(
-        new MailStore($settings, $crypto),
+        $mailStore,
         $guard,
         Config::get('name'),
         Config::get('version'),
@@ -76,12 +83,14 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
     $sender = new ChannelSender($registry, new ChannelStore($crypto), $channels);
     $dispatcher = new Dispatcher($outbox, $channels, new MessageFactory($settings), $sender);
 
+    $reset = new PasswordReset(new PasswordResetRepo($db), new UserRepo($db), new Signer(Config::get('app_key')));
     $job = new CronJob(
         new Lock($storage . '/locks', 'cron'),
         new CronRunRepo($db),
         $runner,
         $notifier,
         $dispatcher,
+        new ResetMailer($reset, $mailStore, new Mailer(Config::get('name')), $settings),
         time(...),
     );
 

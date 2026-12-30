@@ -18,9 +18,9 @@ final readonly class Dispatcher
     private const array DELAYS = [60, 300, 900, 3600];
     private const int KEPT_SECONDS = 30 * 86_400;
     /** Kept free from checks while messages wait: one slow channel and a little more. */
-    private const int RESERVE_SECONDS = 12;
+    public const int RESERVE_SECONDS = 12;
     /** With less time left, an attempt would only waste one of the few. */
-    private const int MIN_SECONDS = 3;
+    public const int MIN_SECONDS = 3;
 
     public function __construct(
         private OutboxRepo $outbox,

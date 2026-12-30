@@ -6,7 +6,9 @@ use App\Core\Crypto;
 use App\Core\Db;
 use App\Core\Lock;
 use App\Core\Migrator;
+use App\Core\PasswordReset;
 use App\Core\Session;
+use App\Core\Signer;
 use App\Notify\Channel;
 use App\Notify\ChannelException;
 use App\Notify\ChannelRegistry;
@@ -14,11 +16,16 @@ use App\Notify\ChannelSender;
 use App\Notify\ChannelStore;
 use App\Notify\Dispatcher;
 use App\Notify\Field;
+use App\Notify\Mailer;
+use App\Notify\MailStore;
 use App\Notify\Message;
 use App\Notify\MessageFactory;
+use App\Notify\ResetMailer;
 use App\Repos\ChannelRepo;
 use App\Repos\OutboxRepo;
+use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
+use App\Repos\UserRepo;
 
 /** Stands in for app_key. */
 const TEST_KEY = '0123456789abcdef0123456789abcdef';
@@ -128,6 +135,14 @@ function testDispatcher(Db $db, Channel $channel): Dispatcher
     $sender = new ChannelSender(new ChannelRegistry(['test' => $channel]), new ChannelStore(new Crypto(TEST_KEY)), $channels);
 
     return new Dispatcher(new OutboxRepo($db), $channels, new MessageFactory(new SettingsRepo($db)), $sender);
+}
+
+function testResetMailer(Db $db): ResetMailer
+{
+    $settings = new SettingsRepo($db);
+    $reset = new PasswordReset(new PasswordResetRepo($db), new UserRepo($db), new Signer(TEST_KEY));
+
+    return new ResetMailer($reset, new MailStore($settings, new Crypto(TEST_KEY)), new Mailer('Test'), $settings);
 }
 
 /** @param list<int> $monitorIds */

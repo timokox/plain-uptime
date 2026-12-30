@@ -19,6 +19,8 @@ final class LoginThrottle
     private const int MAX_PER_DEVICE = 10;
     private const int MAX_SOLVED_PER_NETWORK = 100;
     private const int MAX_PASSWORD_CHANGES = 10;
+    private const int MAX_RESETS_PER_NETWORK = 5;
+    private const int MAX_RESETS_PER_EMAIL = 3;
 
     public function __construct(private readonly LoginAttemptRepo $attempts, private readonly Signer $signer)
     {
@@ -52,6 +54,20 @@ final class LoginThrottle
     public function passwordChangeLimits(int $userId): array
     {
         return [$this->bucket('password', (string) $userId) => self::MAX_PASSWORD_CHANGES];
+    }
+
+    /**
+     * Requests for a link to set a new password. The limit per address keeps mailboxes from being flooded. It
+     * locks nobody out, because every request that counts has sent a link to that mailbox.
+     *
+     * @return array<string, int> bucket => limit
+     */
+    public function resetLimits(string $email, string $address): array
+    {
+        return [
+            $this->bucket('reset-network', ClientIp::network($address)) => self::MAX_RESETS_PER_NETWORK,
+            $this->bucket('reset-email', strtolower($email)) => self::MAX_RESETS_PER_EMAIL,
+        ];
     }
 
     /**

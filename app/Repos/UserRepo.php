@@ -54,6 +54,15 @@ final class UserRepo
         );
     }
 
+    /** @return array<string, mixed>|null */
+    public function findByEmail(string $email): ?array
+    {
+        return $this->db->one(
+            'SELECT ' . self::COLUMNS . ' FROM users WHERE email = :email COLLATE NOCASE ORDER BY id LIMIT 1',
+            ['email' => $email],
+        );
+    }
+
     /** @return array<string, mixed>|null the administrator who was created first */
     public function firstAdmin(): ?array
     {

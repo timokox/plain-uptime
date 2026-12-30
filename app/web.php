@@ -20,6 +20,7 @@ use App\Controllers\MailController;
 use App\Controllers\MonitorController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
+use App\Controllers\ResetController;
 use App\Controllers\SystemController;
 use App\Controllers\TemplateController;
 use App\Controllers\UpdateController;
@@ -35,6 +36,7 @@ use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\LoginThrottle;
 use App\Core\Migrator;
+use App\Core\PasswordReset;
 use App\Core\RecoveryCode;
 use App\Core\Request;
 use App\Core\Router;
@@ -57,6 +59,7 @@ use App\Repos\IncidentRepo;
 use App\Repos\LoginAttemptRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
+use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
 use App\Repos\UserRepo;
 
@@ -100,6 +103,12 @@ if ($isInstalled) {
         $view->share(['currentUser' => $user, 'token' => $csrf->token()]);
     }
 
+    $clientIp = ClientIp::find($_SERVER, Config::get('trusted_proxies'));
+    $crypto = new Crypto(Config::get('app_key'));
+    $settings = new SettingsRepo($db);
+    $mailStore = new MailStore($settings, $crypto);
+    $migrator = new Migrator($db, $root . '/migrations', new Lock($root . '/storage/locks', 'migrate'));
+
     $home = new HomeController($view);
     $login = new AuthController(
         $view,
@@ -109,7 +118,7 @@ if ($isInstalled) {
         $throttle,
         $device,
         new Captcha($signer, $throttle),
-        ClientIp::find($_SERVER, Config::get('trusted_proxies')),
+        $clientIp,
         $now,
     );
 
@@ -123,11 +132,30 @@ if ($isInstalled) {
         $now,
     );
 
+    $reset = new ResetController(
+        $view,
+        $csrf,
+        $auth,
+        new PasswordReset(new PasswordResetRepo($db), $users, $signer),
+        $throttle,
+        $device,
+        // The table for it may still be missing.
+        static fn (): bool => $migrator->pending() === []
+            && $mailStore->read() !== null
+            && $settings->get(MessageFactory::BASE_URL) !== null,
+        $clientIp,
+        $now,
+    );
+
     $router->get('/', $home->index(...));
     $router->get('/login', $login->show(...), isPublic: true);
     $router->post('/login', $login->submit(...), isPublic: true);
     $router->get('/recover', $recover->show(...), isPublic: true);
     $router->post('/recover', $recover->submit(...), isPublic: true);
+    $router->get('/reset', $reset->show(...), isPublic: true);
+    $router->post('/reset', $reset->request(...), isPublic: true);
+    $router->get('/reset/{token}', $reset->showPassword(...), isPublic: true);
+    $router->post('/reset/{token}', $reset->savePassword(...), isPublic: true);
     $router->post('/logout', $login->logOut(...));
     if ($user !== null) {
         $profile = new ProfileController($view, $auth, $users, $throttle, $device, $user, $now);
@@ -136,7 +164,6 @@ if ($isInstalled) {
         $router->post('/profile/password', $profile->changePassword(...));
 
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
-        $crypto = new Crypto(Config::get('app_key'));
         $credentials = new CredentialStore($crypto);
         $webBudget = TimeBudget::forWeb((int) ini_get('max_execution_time'));
         $monitorRepo = new MonitorRepo($db);
@@ -170,8 +197,6 @@ if ($isInstalled) {
             $now,
         );
 
-        $settings = new SettingsRepo($db);
-        $mailStore = new MailStore($settings, $crypto);
         $channelStore = new ChannelStore($crypto);
         $registry = ChannelRegistry::create($mailStore, $guard, Config::get('name'), Config::get('version'));
         $channels = new ChannelController(
@@ -221,7 +246,6 @@ if ($isInstalled) {
         $router->post('/monitors/{id}/resume', $monitors->resume(...));
         $router->post('/monitors/{id}/check', $monitors->check(...));
 
-        $migrator = new Migrator($db, $root . '/migrations', new Lock($root . '/storage/locks', 'migrate'));
         $isUpdatePending = $migrator->pending() !== [];
         $update = new UpdateController($view, $migrator, $now);
         $router->get('/update', $update->show(...));

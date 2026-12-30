@@ -1,6 +1,6 @@
 # nginx
 
-**Warning:** nginx ignores `.htaccess` files. The web root must be the `public/` directory. Never use the project folder itself as the web root: configuration, data and logs could then be downloaded by anyone.
+**Warning:** nginx ignores `.htaccess` files. The web root must be the `public/` directory. Never use the project folder itself as the web root: configuration, data and logs could then be downloaded by anyone. The installer refuses to install if it finds that `storage/` is reachable from outside.
 
 Example server block with PHP-FPM. Adjust the server name, the paths and the FPM socket to your system, and add your TLS settings.
 

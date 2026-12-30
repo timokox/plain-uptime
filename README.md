@@ -4,7 +4,7 @@ Self-hosted uptime monitoring for ordinary shared web hosting. It is written in 
 
 ## Status
 
-Early development. Only the application skeleton exists. **There is no monitoring yet**, so do not rely on it to watch anything.
+Early development. A browser installer sets up the database and the administrator account. **There is no login and no monitoring yet**, so do not rely on it to watch anything.
 
 ## Planned features
 
@@ -15,7 +15,6 @@ None of these exist yet.
 - Incident history, uptime figures and response time charts
 - Notifications, for example by e-mail or webhook
 - Public status pages and maintenance windows
-- Installation in the browser
 - User interface in German and English
 
 ## Requirements
@@ -30,10 +29,12 @@ See [docs/installation.md](docs/installation.md) ([Deutsch](docs/installation.de
 ## Local development
 
 ```bash
-php -S localhost:8080 -t public     # development server
+PHP_CLI_SERVER_WORKERS=4 php -S localhost:8080 -t public   # development server
 php tests/run.php                   # tests
 find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 -n1 php -l   # syntax check
 ```
+
+The development server needs several workers because the installer calls its own address.
 
 ## Directory overview
 

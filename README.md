@@ -1,0 +1,58 @@
+# Plain Uptime
+
+Self-hosted uptime monitoring for ordinary shared web hosting. It is written in plain PHP with SQLite and needs no Docker, no Composer and no build step.
+
+## Status
+
+Early development. Only the application skeleton exists. **There is no monitoring yet**, so do not rely on it to watch anything.
+
+## Planned features
+
+None of these exist yet.
+
+- HTTP(S), keyword, TLS certificate, TCP port, DNS and heartbeat monitors
+- Scheduled checks run by a single cron job
+- Incident history, uptime figures and response time charts
+- Notifications, for example by e-mail or webhook
+- Public status pages and maintenance windows
+- Installation in the browser
+- User interface in German and English
+
+## Requirements
+
+- PHP 8.4 or newer
+- PHP extensions `pdo_sqlite`, `curl`, `openssl`, `mbstring`
+
+## Installation
+
+See [docs/installation.md](docs/installation.md) ([Deutsch](docs/installation.de.md)). For nginx, see [docs/nginx.md](docs/nginx.md).
+
+## Local development
+
+```bash
+php -S localhost:8080 -t public     # development server
+php tests/run.php                   # tests
+find . -name '*.php' -not -path './lib/*' -print0 | xargs -0 -n1 php -l   # syntax check
+```
+
+## Directory overview
+
+| Directory | Contents |
+|---|---|
+| `public/` | Web root: front controller and assets |
+| `app/` | Application code (namespace `App\`) |
+| `templates/` | PHP templates |
+| `lang/` | German and English texts |
+| `config/` | Configuration |
+| `storage/` | Runtime data such as logs; must be writable |
+| `migrations/` | Database migrations |
+| `bin/` | Command line scripts |
+| `lib/` | Third-party PHP code |
+| `tests/` | Test runner and tests |
+| `docs/` | Documentation |
+
+## Licence
+
+Copyright (C) 2026 Timo Kox
+
+Plain Uptime is free software, licensed under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). It comes without any warranty. See [LICENSE](LICENSE).

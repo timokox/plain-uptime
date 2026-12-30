@@ -6,16 +6,19 @@ namespace App\Controllers;
 
 use App\Checks\Credentials;
 use App\Checks\CredentialStore;
+use App\Checks\CronStatus;
 use App\Checks\HttpSettings;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
 use App\Core\HttpException;
 use App\Core\View;
+use App\Repos\CronRunRepo;
 use App\Repos\MonitorRepo;
 
 /** Pages to list, create, change, pause and delete monitors. */
 final class MonitorController
 {
+    private const int SHOWN_RESULTS = 20;
     private const array NOTICES = ['created', 'changed', 'deleted', 'paused', 'resumed'];
 
     public function __construct(
@@ -24,14 +27,20 @@ final class MonitorController
         private readonly CredentialStore $credentials,
         private readonly MonitorForm $form,
         private readonly ManualCheck $manualCheck,
+        private readonly CronRunRepo $runs,
         private readonly int $now,
     ) {}
 
     /** @param array<string, string> $params */
     public function index(array $params): string
     {
+        $cron = CronStatus::fromRuns($this->runs->latest(CronStatus::RUNS), $this->now);
+
         return $this->view->render('monitors/index', [
             'monitors' => $this->monitors->all(),
+            'outcomes' => $this->monitors->latestOutcomes(),
+            'cron' => $cron,
+            'isCronTooSlow' => $cron->isTooSlowFor($this->monitors->shortestInterval()),
             'notice' => self::notice(),
         ]);
     }
@@ -41,12 +50,15 @@ final class MonitorController
     {
         $monitor = $this->monitor($params);
         $credentials = $this->credentials->read($monitor);
+        $latest = $this->monitors->latestResults($monitor['id'], self::SHOWN_RESULTS);
 
         return $this->view->render('monitors/show', [
             'monitor' => $monitor,
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
             'isUnreadable' => $credentials === null,
+            'latest' => $latest,
+            'outcome' => $latest === [] ? null : $latest[0]['is_ok'] === 1,
             'notice' => self::notice(),
             'check' => $this->manualCheck->takeResult($monitor['id']),
         ]);

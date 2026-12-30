@@ -33,7 +33,7 @@ $results = $check === null ? [] : array_filter([
     <header class="page__intro">
         <p><a href="<?= e(url('/monitors')) ?>"><?= e(t('monitors.back')) ?></a></p>
         <h1><?= e($title) ?></h1>
-        <p><?= $view->partial('state', ['state' => $monitor['state']]) ?></p>
+        <p><?= $view->partial('state', ['state' => $monitor['state'], 'outcome' => $outcome]) ?></p>
         <?php if ($notice !== null): ?>
         <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t("monitors.notice.$notice")) ?></span></p>
         <?php endif; ?>
@@ -67,6 +67,41 @@ $results = $check === null ? [] : array_filter([
             <a class="button is-secondary" href="<?= e(url("$address/delete")) ?>"><?= e(t('monitors.delete')) ?></a>
         </div>
         <p class="page__hint"><?= e(t('check.hint')) ?></p>
+    </section>
+
+    <section class="page__section" aria-labelledby="results-title">
+        <h2 id="results-title"><?= e(t('monitors.results_title')) ?></h2>
+        <?php if ($latest === []): ?>
+        <p class="page__hint"><?= e(t('monitors.no_results')) ?></p>
+        <?php else: ?>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="results-title">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col"><?= e(t('monitors.checked_at')) ?></th>
+                        <th scope="col"><?= e(t('monitors.result')) ?></th>
+                        <th scope="col"><?= e(t('check.status_code')) ?></th>
+                        <th scope="col"><?= e(t('check.response_time')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($latest as $row): ?>
+                    <tr>
+                        <td><?= e(formatTime($row['checked_at'])) ?></td>
+                        <td>
+                            <?= $view->partial('state', ['state' => 'pending', 'outcome' => $row['is_ok'] === 1]) ?>
+                            <?php if ($row['error'] !== null): ?>
+                            <span class="table__note"><?= e(t("check.error.{$row['error']}")) ?></span>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= e($row['status_code'] ?? '–') ?></td>
+                        <td><?= e($milliseconds($row['response_ms']) ?? '–') ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
     </section>
 
     <section class="page__section" aria-labelledby="settings-title">

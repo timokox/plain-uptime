@@ -13,15 +13,8 @@ $title = t('install.done.title');
 
     <section class="page__section" aria-labelledby="cron-title">
         <h2 id="cron-title"><?= e(t('install.done.cron_title')) ?></h2>
-        <p class="alert is-warning"><?= $view->partial('icons/warning') ?><span><?= e(t('install.done.cron_not_yet')) ?></span></p>
         <p><?= e(t('install.done.cron_intro')) ?></p>
 
-        <h3><?= e(t('install.done.cron_command')) ?></h3>
-        <pre class="code"><code><?= e($cronCommand) ?></code></pre>
-        <p class="page__hint"><?= e(t('install.done.cron_command_hint')) ?></p>
-
-        <h3><?= e(t('install.done.cron_url')) ?></h3>
-        <pre class="code"><code><?= e($cronUrl) ?></code></pre>
-        <p class="page__hint"><?= e(t('install.done.cron_url_hint')) ?></p>
+        <?= $view->partial('cron-setup', ['cronCommand' => $cronCommand, 'cronUrl' => $cronUrl]) ?>
     </section>
 </div>

@@ -22,6 +22,7 @@ use App\Core\Config;
         <?php if (isset($currentUser)): ?>
         <nav class="site-nav site-nav--main" aria-label="<?= e(t('layout.main')) ?>">
             <a href="<?= e(url('/monitors')) ?>"><?= e(t('monitors.title')) ?></a>
+            <a href="<?= e(url('/system')) ?>"><?= e(t('system.title')) ?></a>
         </nav>
         <nav class="site-nav" aria-label="<?= e(t('layout.account')) ?>">
             <a href="<?= e(url('/profile')) ?>"><?= e($currentUser['username']) ?></a>

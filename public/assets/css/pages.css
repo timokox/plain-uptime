@@ -108,7 +108,8 @@
 }
 
 .monitors__target,
-.monitors__interval {
+.monitors__interval,
+.monitors__last {
     color: var(--color-muted);
     font-size: 0.9375rem;
 }

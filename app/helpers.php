@@ -66,6 +66,12 @@ function formatTime(int $timestamp): string
         ->format(t('format.date_time'));
 }
 
+/** Number with the decimal separator of the current language. */
+function formatNumber(float $number, int $decimals): string
+{
+    return number_format($number, $decimals, t('format.decimal_separator'), '');
+}
+
 /** Encodes a path for use in an address, but keeps the slashes. */
 function encodePath(string $path): string
 {

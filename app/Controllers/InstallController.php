@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Config;
+use App\Core\CronSetup;
 use App\Core\Csrf;
 use App\Core\HttpException;
 use App\Core\View;
@@ -54,8 +55,8 @@ final class InstallController
         header('Cache-Control: no-store');
         return $this->view->render('install/done', [
             'name' => Config::get('name'),
-            'cronCommand' => '* * * * * php ' . self::shellPath(Config::get('root') . '/bin/cron.php'),
-            'cronUrl' => $this->origin . encodePath(Config::get('base_path')) . '/cron.php?token=' . $cronToken,
+            'cronCommand' => CronSetup::command(Config::get('root')),
+            'cronUrl' => CronSetup::url((string) $this->origin, Config::get('base_path'), $cronToken),
         ]);
     }
 
@@ -86,11 +87,5 @@ final class InstallController
             'errors' => $errors,
             'token' => $this->csrf->token(),
         ]);
-    }
-
-    /** Quotes a path for the cron line, only if it needs it. */
-    private static function shellPath(string $path): string
-    {
-        return preg_match('#\A[\w/.-]+\z#', $path) === 1 ? $path : "'" . str_replace("'", "'\\''", $path) . "'";
     }
 }

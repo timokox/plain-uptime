@@ -16,6 +16,7 @@ use App\Controllers\InstallController;
 use App\Controllers\MonitorController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
+use App\Controllers\SystemController;
 use App\Controllers\UpdateController;
 use App\Core\Auth;
 use App\Core\Captcha;
@@ -39,6 +40,7 @@ use App\Install\HttpClient;
 use App\Install\Installer;
 use App\Install\InstallForm;
 use App\Install\SystemCheck;
+use App\Repos\CronRunRepo;
 use App\Repos\LoginAttemptRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\UserRepo;
@@ -120,9 +122,11 @@ if ($isInstalled) {
 
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
         $credentials = new CredentialStore(new Crypto(Config::get('app_key')));
+        $monitorRepo = new MonitorRepo($db);
+        $cronRuns = new CronRunRepo($db);
         $monitors = new MonitorController(
             $view,
-            new MonitorRepo($db),
+            $monitorRepo,
             $credentials,
             new MonitorForm($guard),
             new ManualCheck(
@@ -132,8 +136,11 @@ if ($isInstalled) {
                 $guard,
                 TimeBudget::forWeb((int) ini_get('max_execution_time')),
             ),
+            $cronRuns,
             $now,
         );
+        $system = new SystemController($view, $cronRuns, $monitorRepo, Request::origin($_SERVER), $now);
+        $router->get('/system', $system->show(...));
         $router->get('/monitors', $monitors->index(...));
         $router->post('/monitors', $monitors->create(...));
         $router->get('/monitors/new', $monitors->showNew(...));

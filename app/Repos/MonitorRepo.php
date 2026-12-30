@@ -110,6 +110,15 @@ final class MonitorRepo
         ));
     }
 
+    /** @return int|null in seconds, of the monitors that are not paused; null when there are none */
+    public function shortestInterval(): ?int
+    {
+        return $this->db->value(
+            'SELECT MIN(interval_seconds) FROM monitors WHERE state <> :paused',
+            ['paused' => self::STATE_PAUSED],
+        );
+    }
+
     /** @return bool false when the monitor was deleted or paused during the check, whose result is then dropped */
     public function saveResult(int $id, CheckResult $result, int $checkedAt, int $nextCheckAt): bool
     {

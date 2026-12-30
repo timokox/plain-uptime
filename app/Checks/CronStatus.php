@@ -51,8 +51,9 @@ final readonly class CronStatus
     }
 
     /** Whether the cron job runs too rarely for a monitor with this interval. */
-    public function isTooSlowFor(int $monitorSeconds): bool
+    public function isTooSlowFor(?int $monitorSeconds): bool
     {
-        return $this->intervalSeconds !== null && $this->intervalSeconds > $monitorSeconds + self::TOLERANCE_SECONDS;
+        return $this->intervalSeconds !== null && $monitorSeconds !== null
+            && $this->intervalSeconds > $monitorSeconds + self::TOLERANCE_SECONDS;
     }
 }

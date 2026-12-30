@@ -41,6 +41,14 @@ final class Session
         $_SESSION[$key] = $value;
     }
 
+    /** Saves the data and lets other requests of the same browser continue. The next access opens it again. */
+    public function close(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     /** Continues with a new ID and no data. The old ID becomes useless, which matters whenever rights change. */
     public function restart(): void
     {

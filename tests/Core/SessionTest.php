@@ -32,6 +32,14 @@ return [
         assertSame('1', $params['strict']);
     },
 
+    'a closed session keeps its data and opens again' => fn () => withSession(function (Session $session): void {
+        $session->close();
+        $session->set('name', 'value');
+        $session->close();
+        assertSame(PHP_SESSION_NONE, session_status());
+        assertSame('value', $session->get('name'));
+    }),
+
     'an own directory is created and cleaned up by PHP' => function (): void {
         withTempDir(function (string $directory): void {
             (new Session('', false, "{$directory}/sessions"))->set('name', 'value');

@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
+use App\Checks\HttpCheckFactory;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
 use App\Checks\TimeBudget;
@@ -127,9 +128,8 @@ if ($isInstalled) {
             new ManualCheck(
                 $session,
                 new Lock($root . '/storage/locks', 'manual-check'),
-                $credentials,
+                new HttpCheckFactory($credentials, Config::get('name') . '/' . Config::get('version')),
                 $guard,
-                Config::get('name') . '/' . Config::get('version'),
                 TimeBudget::forWeb((int) ini_get('max_execution_time')),
             ),
             $now,

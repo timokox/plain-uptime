@@ -81,10 +81,21 @@ final readonly class AddressGuard
             return gethostbynamel($host) ?: [];
         }
 
-        // Two queries, so that a name server that fails for one type does not hide the other.
+        // A name server that does not answer would block for 10 seconds or more. glibc reads this setting
+        // with every query; other systems ignore it.
+        if (function_exists('putenv') && getenv('RES_OPTIONS') === false) {
+            putenv('RES_OPTIONS=timeout:2 attempts:1');
+        }
+
         // The final dot keeps the search domain of the server out of it.
+        $ipv4 = @dns_get_record($host . '.', DNS_A);
+        if ($ipv4 === false) {
+            // The name server has failed, so do not wait for it a second time.
+            return [];
+        }
+
         return [
-            ...array_column(@dns_get_record($host . '.', DNS_A) ?: [], 'ip'),
+            ...array_column($ipv4, 'ip'),
             ...array_column(@dns_get_record($host . '.', DNS_AAAA) ?: [], 'ipv6'),
         ];
     }

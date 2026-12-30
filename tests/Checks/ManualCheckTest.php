@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
+use App\Checks\HttpCheckFactory;
 use App\Checks\ManualCheck;
 use App\Core\Crypto;
 use App\Core\Lock;
@@ -17,9 +18,9 @@ $monitor = [
 ];
 $with = static fn (callable $test) => withSession(static fn (Session $session) => withTempDir(
     static function (string $directory) use ($session, $test): void {
-        $store = new CredentialStore(new Crypto(TEST_KEY));
+        $checks = new HttpCheckFactory(new CredentialStore(new Crypto(TEST_KEY)), 'Test');
         $lock = new Lock($directory, 'manual-check');
-        $test(new ManualCheck($session, $lock, $store, new AddressGuard(false), 'Test', 5), $directory);
+        $test(new ManualCheck($session, $lock, $checks, new AddressGuard(false), 5), $directory);
     },
 ));
 

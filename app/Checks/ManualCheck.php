@@ -18,9 +18,8 @@ final readonly class ManualCheck
     public function __construct(
         private Session $session,
         private Lock $lock,
-        private CredentialStore $credentials,
+        private HttpCheckFactory $checks,
         private AddressGuard $guard,
-        private string $userAgent,
         private int $maxSeconds,
     ) {}
 
@@ -61,20 +60,10 @@ final readonly class ManualCheck
     /** @param array<string, mixed> $monitor */
     private function check(array $monitor): CheckResult
     {
-        $credentials = $this->credentials->read($monitor);
-        if ($credentials === null) {
-            return new CheckResult(false, error: 'credentials_unreadable');
+        try {
+            return $this->checks->create($monitor, $this->guard->addresses(...), $this->maxSeconds)->run();
+        } catch (CheckFailure $failure) {
+            return new CheckResult(false, error: $failure->error);
         }
-
-        $settings = new HttpSettings(
-            TargetUrl::parse($monitor['target']),
-            $monitor['settings']['method'],
-            $monitor['timeout_seconds'],
-            $monitor['settings']['expected_statuses'],
-            $monitor['settings']['is_following_redirects'],
-            $credentials,
-        );
-
-        return (new HttpCheck($settings, $this->guard->addresses(...), $this->userAgent, $this->maxSeconds))->run();
     }
 }

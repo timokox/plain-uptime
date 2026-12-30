@@ -39,4 +39,5 @@ $title = t('login.title');
         ]) ?>
         <button class="button" type="submit"><?= e(t('login.submit')) ?></button>
     </form>
+    <p><a href="<?= e(url('/recover')) ?>"><?= e(t('login.forgotten')) ?></a></p>
 </div>

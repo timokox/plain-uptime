@@ -54,6 +54,15 @@ final class UserRepo
         );
     }
 
+    /** @return array<string, mixed>|null the administrator who was created first */
+    public function firstAdmin(): ?array
+    {
+        return $this->db->one(
+            'SELECT ' . self::COLUMNS . ' FROM users WHERE role = :role ORDER BY id LIMIT 1',
+            ['role' => self::ROLE_ADMIN],
+        );
+    }
+
     public function anyPasswordHash(): string
     {
         return (string) $this->db->value('SELECT password_hash FROM users ORDER BY id LIMIT 1');

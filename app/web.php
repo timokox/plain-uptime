@@ -8,6 +8,7 @@ use App\Controllers\AuthController;
 use App\Controllers\HomeController;
 use App\Controllers\InstallController;
 use App\Controllers\ProfileController;
+use App\Controllers\RecoverController;
 use App\Controllers\UpdateController;
 use App\Core\Auth;
 use App\Core\Captcha;
@@ -20,6 +21,7 @@ use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\LoginThrottle;
 use App\Core\Migrator;
+use App\Core\RecoveryCode;
 use App\Core\Request;
 use App\Core\Router;
 use App\Core\Session;
@@ -85,9 +87,21 @@ if ($isInstalled) {
         $now,
     );
 
+    $recover = new RecoverController(
+        $view,
+        $csrf,
+        $auth,
+        $users,
+        $device,
+        new RecoveryCode($session, $root . '/storage'),
+        $now,
+    );
+
     $router->get('/', $home->index(...));
     $router->get('/login', $login->show(...), isPublic: true);
     $router->post('/login', $login->submit(...), isPublic: true);
+    $router->get('/recover', $recover->show(...), isPublic: true);
+    $router->post('/recover', $recover->submit(...), isPublic: true);
     $router->post('/logout', $login->logOut(...));
     if ($user !== null) {
         $profile = new ProfileController($view, $auth, $users, $throttle, $device, $user, $now);

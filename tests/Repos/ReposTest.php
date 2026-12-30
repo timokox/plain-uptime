@@ -30,6 +30,7 @@ return [
         assertSame(null, $users->findByUsername('nobody'));
         assertSame(null, $users->find(2));
         assertSame('hash', $users->anyPasswordHash());
+        assertSame(1, $users->firstAdmin()['id']);
         $users->setPreferences(1, 'de', 'Europe/Berlin');
         $users->setPasswordHash(1, 'new');
         $user = $users->find(1);

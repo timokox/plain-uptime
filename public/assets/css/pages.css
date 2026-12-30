@@ -75,3 +75,14 @@
     grid-column: 1 / -1;
     color: var(--color-muted);
 }
+
+.steps {
+    display: grid;
+    gap: var(--space-m);
+    margin: 0;
+    padding-left: 1.5rem;
+}
+
+.steps .code {
+    margin-block: var(--space-s);
+}

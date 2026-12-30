@@ -14,6 +14,9 @@
     --color-link: light-dark(#1b4f7c, #8fbfe8);
     --color-up: light-dark(#17663f, #6cc997);
     --color-warning: light-dark(#7a4a00, #e0ae55);
+    --color-down: light-dark(#a3241c, #f29a8e);
+    --color-field: light-dark(#ffffff, #0c110f);
+    --color-field-line: light-dark(#74857e, #72857c);
 
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -40,9 +43,13 @@
 
 body,
 h1,
+h2,
+h3,
 p,
 dl,
-dd {
+dd,
+ul,
+pre {
     margin: 0;
 }
 
@@ -64,6 +71,18 @@ h1 {
     letter-spacing: -0.025em;
     line-height: 1.08;
     text-wrap: balance;
+}
+
+h2 {
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+}
+
+h3 {
+    font-size: 1rem;
+    font-weight: 650;
 }
 
 a {

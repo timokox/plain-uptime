@@ -54,6 +54,10 @@
     color: var(--color-warning);
 }
 
+.state.is-down {
+    color: var(--color-down);
+}
+
 /* Label and value pairs, one ruled line each. */
 .facts {
     border-top: 1px solid var(--color-line);
@@ -75,4 +79,101 @@
 .facts__code {
     font-family: var(--font-mono);
     font-size: 0.9375rem;
+}
+
+/* A message above the content it is about: an error unless marked as a warning. */
+.alert {
+    display: flex;
+    gap: 0.75em;
+    padding: 0.8rem var(--space-m);
+    border: 1px solid currentColor;
+    border-left-width: 6px;
+    color: var(--color-down);
+    font-weight: 600;
+}
+
+.alert.is-warning {
+    color: var(--color-warning);
+}
+
+.alert .icon,
+.field__error .icon {
+    margin-top: 0.275em;
+}
+
+/* Works for <button> and for links that act like one. */
+.button {
+    display: inline-block;
+    padding: 0.65rem 1.4rem;
+    border: 1px solid transparent;
+    background: var(--color-text);
+    color: var(--color-background);
+    font: inherit;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: var(--color-link);
+}
+
+.button:active {
+    transform: translateY(1px);
+}
+
+.form {
+    display: grid;
+    gap: 1.5rem;
+    justify-items: start;
+}
+
+.field {
+    display: grid;
+    gap: 0.3rem;
+    width: 100%;
+    max-width: 28rem;
+}
+
+.field__label {
+    font-weight: 600;
+}
+
+.field__hint {
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+}
+
+/* 1rem or larger keeps phones from zooming in on focus. */
+.field__input {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-field-line);
+    border-radius: 0;
+    background: var(--color-field);
+    color: inherit;
+    font: inherit;
+}
+
+.field__input[aria-invalid="true"] {
+    border-color: var(--color-down);
+    border-width: 2px;
+}
+
+.field__error {
+    display: flex;
+    gap: 0.5em;
+    color: var(--color-down);
+    font-weight: 600;
+}
+
+/* Text to copy. Long lines wrap, so that nothing is hidden on small screens. */
+.code {
+    padding: 0.8rem var(--space-m);
+    border: 1px solid var(--color-line);
+    background: var(--color-field);
+    font: 0.9375rem/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }

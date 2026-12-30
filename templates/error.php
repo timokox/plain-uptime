@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-$title = t("error.$status.title");
+$title = t("$textKey.title");
 ?>
 <article class="notice">
     <h1><?= e($title) ?></h1>
-    <p class="notice__text"><?= e(t("error.$status.text")) ?></p>
+    <p class="notice__text"><?= e(t("$textKey.text")) ?></p>
     <dl class="facts">
         <div class="facts__row">
             <dt><?= e(t('error.code_label')) ?></dt>

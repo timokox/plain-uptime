@@ -28,4 +28,11 @@ return [
     // true: monitors may also check addresses that are not public, such as 127.0.0.1 or 192.168.0.10.
     // Leave this off on shared hosting: monitors could then reach internal services of the host.
     'allow_private_targets' => false,
+
+    // How long one run of bin/cron.php may take. Less than the interval of the cron job.
+    // Runs started by web address are limited to 25 seconds or less by themselves.
+    'cron_seconds' => 50,
+
+    // How many checks run at the same time.
+    'parallel_checks' => 10,
 ];

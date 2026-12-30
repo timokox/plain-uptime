@@ -18,6 +18,8 @@ final class Config
         'base_path' => '',
         'trusted_proxies' => [],
         'allow_private_targets' => false,
+        'cron_seconds' => 50,
+        'parallel_checks' => 10,
         // File name inside storage/ and two secrets, all written by the installer.
         'database' => '',
         'app_key' => '',

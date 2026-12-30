@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repos;
 
+use App\Checks\CheckResult;
 use App\Core\Db;
 
 /** A monitor is an array of its columns, with settings as an array instead of JSON. */
@@ -93,6 +94,76 @@ final class MonitorRepo
                 'id' => $id,
             ],
         );
+    }
+
+    /**
+     * Monitors to check, the longest overdue first.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function due(int $until, int $limit): array
+    {
+        return array_map(self::decode(...), $this->db->all(
+            'SELECT ' . self::COLUMNS . ' FROM monitors
+            WHERE next_check_at <= :until AND state <> :paused ORDER BY next_check_at, id LIMIT :limit',
+            ['until' => $until, 'paused' => self::STATE_PAUSED, 'limit' => $limit],
+        ));
+    }
+
+    /** @return bool false when the monitor was deleted or paused during the check, whose result is then dropped */
+    public function saveResult(int $id, CheckResult $result, int $checkedAt, int $nextCheckAt): bool
+    {
+        return $this->db->transaction(function () use ($id, $result, $checkedAt, $nextCheckAt): bool {
+            $isActive = $this->db->run(
+                'UPDATE monitors SET last_checked_at = :checked_at, next_check_at = :next_check_at
+                WHERE id = :id AND state <> :paused',
+                [
+                    'checked_at' => $checkedAt,
+                    'next_check_at' => $nextCheckAt,
+                    'id' => $id,
+                    'paused' => self::STATE_PAUSED,
+                ],
+            ) > 0;
+            if ($isActive) {
+                $this->db->insert('checks', [
+                    'monitor_id' => $id,
+                    'checked_at' => $checkedAt,
+                    'is_ok' => (int) $result->isOk,
+                    'response_ms' => $result->responseMs,
+                    'connect_ms' => $result->connectMs,
+                    'tls_ms' => $result->tlsMs,
+                    'status_code' => $result->statusCode,
+                    'error' => $result->error,
+                    'detail' => $result->detail,
+                ]);
+            }
+
+            return $isActive;
+        });
+    }
+
+    /** @return list<array<string, mixed>> newest first */
+    public function latestResults(int $id, int $limit): array
+    {
+        return $this->db->all(
+            'SELECT checked_at, is_ok, response_ms, status_code, error FROM checks
+            WHERE monitor_id = :id ORDER BY checked_at DESC, id DESC LIMIT :limit',
+            ['id' => $id, 'limit' => $limit],
+        );
+    }
+
+    /** @return array<int, bool> monitor ID => whether its latest check succeeded; without those never checked */
+    public function latestOutcomes(): array
+    {
+        $rows = $this->db->all(
+            'SELECT id, (SELECT is_ok FROM checks WHERE monitor_id = monitors.id
+                ORDER BY checked_at DESC, checks.id DESC LIMIT 1) AS is_ok FROM monitors',
+        );
+
+        return array_map(boolval(...), array_filter(
+            array_column($rows, 'is_ok', 'id'),
+            static fn (?int $isOk): bool => $isOk !== null,
+        ));
     }
 
     /** Results and incidents go with it. */

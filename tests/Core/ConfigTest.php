@@ -33,6 +33,7 @@ return [
         assertSame('', Config::get('database'));
         assertSame('', Config::get('app_key'));
         assertSame('', Config::get('cron_token'));
+        assertSame(false, Config::get('allow_private_targets'));
         assertSame(false, Config::get('installed'));
         assertSame($root, Config::get('root'));
     }),

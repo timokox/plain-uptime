@@ -14,25 +14,25 @@
     font-size: 1.1875rem;
 }
 
-/* Installer: a single column that is read and filled in from top to bottom. */
-.setup {
+/* Installer, login and settings: a single column that is read and filled in from top to bottom. */
+.page {
     display: grid;
     grid-template-columns: minmax(0, 44rem);
     gap: 3rem;
     padding: clamp(2rem, 8vh, 4.5rem) clamp(1rem, 6vw, 5rem) 5rem;
 }
 
-.setup__intro,
-.setup__section {
+.page__intro,
+.page__section {
     display: grid;
     gap: var(--space-m);
 }
 
-.setup__section > h3 {
+.page__section > h3 {
     margin-top: var(--space-m);
 }
 
-.setup__hint {
+.page__hint {
     color: var(--color-muted);
 }
 

@@ -9,6 +9,16 @@ return [
     'layout' => [
         'skip_to_content' => 'Skip to content',
     ],
+    'form' => [
+        'error' => [
+            'required' => 'Please fill in this field.',
+            'password_short' => 'The password needs at least 12 characters.',
+            'password_long' => 'The password is too long. The limit is 72 bytes; accented and special characters count more than once.',
+            'password_characters' => 'The password contains characters that cannot be processed.',
+            'password_repeat' => 'The two passwords do not match.',
+            'language' => 'Please choose a language.',
+        ],
+    ],
     'home' => [
         'title' => 'It works',
         'intro' => 'The skeleton of :name is installed. It does not monitor anything yet; that follows in a later version.',
@@ -46,14 +56,8 @@ return [
             'en' => 'English',
         ],
         'error' => [
-            'required' => 'Please fill in this field.',
             'username' => 'This user name is too short, too long or contains characters other than those listed.',
             'email' => 'This is not a valid e-mail address.',
-            'password_short' => 'The password needs at least 12 characters.',
-            'password_long' => 'The password is too long. The limit is 72 bytes; accented and special characters count more than once.',
-            'password_characters' => 'The password contains characters that cannot be processed.',
-            'password_repeat' => 'The two passwords do not match.',
-            'language' => 'Please choose a language.',
         ],
         'check' => [
             'php' => [

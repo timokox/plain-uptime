@@ -9,6 +9,16 @@ return [
     'layout' => [
         'skip_to_content' => 'Zum Inhalt springen',
     ],
+    'form' => [
+        'error' => [
+            'required' => 'Bitte füllen Sie dieses Feld aus.',
+            'password_short' => 'Das Passwort braucht mindestens 12 Zeichen.',
+            'password_long' => 'Das Passwort ist zu lang. Möglich sind 72 Byte, Umlaute und Sonderzeichen zählen mehrfach.',
+            'password_characters' => 'Das Passwort enthält Zeichen, die nicht verarbeitet werden können.',
+            'password_repeat' => 'Die beiden Passwörter stimmen nicht überein.',
+            'language' => 'Bitte wählen Sie eine Sprache.',
+        ],
+    ],
     'home' => [
         'title' => 'Es läuft',
         'intro' => 'Das Grundgerüst von :name ist installiert. Überwacht wird noch nichts, das folgt in einer späteren Version.',
@@ -46,14 +56,8 @@ return [
             'en' => 'English',
         ],
         'error' => [
-            'required' => 'Bitte füllen Sie dieses Feld aus.',
             'username' => 'Dieser Benutzername ist zu kurz, zu lang oder enthält andere als die genannten Zeichen.',
             'email' => 'Das ist keine gültige E-Mail-Adresse.',
-            'password_short' => 'Das Passwort braucht mindestens 12 Zeichen.',
-            'password_long' => 'Das Passwort ist zu lang. Möglich sind 72 Byte, Umlaute und Sonderzeichen zählen mehrfach.',
-            'password_characters' => 'Das Passwort enthält Zeichen, die nicht verarbeitet werden können.',
-            'password_repeat' => 'Die beiden Passwörter stimmen nicht überein.',
-            'language' => 'Bitte wählen Sie eine Sprache.',
         ],
         'check' => [
             'php' => [

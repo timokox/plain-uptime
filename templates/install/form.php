@@ -18,8 +18,8 @@ $fields = [
     ['name' => 'password_repeat', 'type' => 'password', 'autocomplete' => 'new-password', 'hint' => null],
 ];
 ?>
-<div class="setup">
-    <header class="setup__intro">
+<div class="page">
+    <header class="page__intro">
         <h1><?= e($title) ?></h1>
         <p><?= e(t('install.intro', ['name' => $name])) ?></p>
         <nav class="languages" aria-label="<?= e(t('install.language_switch')) ?>">
@@ -33,7 +33,7 @@ $fields = [
     <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t($alert)) ?></span></p>
     <?php endif; ?>
 
-    <section class="setup__section" aria-labelledby="checks-title">
+    <section class="page__section" aria-labelledby="checks-title">
         <h2 id="checks-title"><?= e(t('install.checks_title')) ?></h2>
         <ul class="checks">
             <?php foreach ($checks as $check): ?>
@@ -50,7 +50,7 @@ $fields = [
     </section>
 
     <?php if (!$isBlocked): ?>
-    <section class="setup__section" aria-labelledby="form-title">
+    <section class="page__section" aria-labelledby="form-title">
         <h2 id="form-title"><?= e(t('install.form_title')) ?></h2>
         <form class="form" method="post" action="<?= e(url('/install', ['lang' => $locale])) ?>">
             <input type="hidden" name="<?= e($tokenField) ?>" value="<?= e($token) ?>">

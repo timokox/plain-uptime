@@ -24,8 +24,8 @@ return [
 
     'missing fields and arrays are reported, not fatal' => function (): void {
         $expected = [
-            'username' => 'install.error.required', 'email' => 'install.error.required',
-            'password' => 'install.error.required', 'language' => 'install.error.language',
+            'username' => 'form.error.required', 'email' => 'form.error.required',
+            'password' => 'form.error.required', 'language' => 'form.error.language',
         ];
         assertSame($expected, InstallForm::validate([])['errors']);
         assertSame($expected, InstallForm::validate(array_fill_keys(
@@ -51,19 +51,19 @@ return [
 
     'password length counts characters at least and bytes at most' => function () use ($errors): void {
         $check = static fn (string $password): array => $errors(['password' => $password, 'password_repeat' => $password]);
-        assertSame(['password' => 'install.error.password_short'], $check('elevenchars'));
-        assertSame(['password' => 'install.error.password_short'], $check(str_repeat('ü', 11)));
+        assertSame(['password' => 'form.error.password_short'], $check('elevenchars'));
+        assertSame(['password' => 'form.error.password_short'], $check(str_repeat('ü', 11)));
         assertSame([], $check(str_repeat('ü', 12)));
         assertSame([], $check(str_repeat('a', 72)));
-        assertSame(['password' => 'install.error.password_long'], $check(str_repeat('a', 73)));
-        assertSame(['password' => 'install.error.password_long'], $check(str_repeat('ü', 37)));
-        assertSame(['password' => 'install.error.password_characters'], $check("correct\0horse battery"));
-        assertSame(['password' => 'install.error.password_characters'], $check("correct horse \xff"));
+        assertSame(['password' => 'form.error.password_long'], $check(str_repeat('a', 73)));
+        assertSame(['password' => 'form.error.password_long'], $check(str_repeat('ü', 37)));
+        assertSame(['password' => 'form.error.password_characters'], $check("correct\0horse battery"));
+        assertSame(['password' => 'form.error.password_characters'], $check("correct horse \xff"));
     },
 
     'password repeat and language' => function () use ($errors): void {
-        assertSame(['password_repeat' => 'install.error.password_repeat'], $errors(['password_repeat' => 'Correct horse']));
-        assertSame(['language' => 'install.error.language'], $errors(['language' => 'fr']));
+        assertSame(['password_repeat' => 'form.error.password_repeat'], $errors(['password_repeat' => 'Correct horse']));
+        assertSame(['language' => 'form.error.language'], $errors(['language' => 'fr']));
     },
 
     'language: explicit choice, then browser, then English' => function (): void {

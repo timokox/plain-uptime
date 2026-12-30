@@ -86,6 +86,12 @@ Unter „Monitore“ legen Sie fest, welche HTTP- oder HTTPS-Adressen geprüft w
 
 Zugangsdaten und Header-Werte werden mit dem `app_key` aus `config/config.php` verschlüsselt gespeichert und nicht wieder angezeigt. Ohne diesen Schlüssel sind sie verloren. Tragen Sie geheime Tokens nicht in die Adresse ein: Sie wird unverschlüsselt gespeichert und angezeigt.
 
+### Ausfälle
+
+Ein einzelner Fehler ist noch kein Ausfall. Wenn die Zeit reicht, wird die Prüfung nach wenigen Sekunden wiederholt. Gelingt sie dann, wird der Fehler verworfen. Sonst folgt die nächste Prüfung nach höchstens einer Minute. Erst wenn so viele Prüfungen in Folge fehlgeschlagen sind, wie unter „Bestätigungen“ eingestellt ist, gilt der Monitor als ausgefallen. Bei 1 Bestätigung geschieht das sofort und ohne Wiederholung.
+
+„Ausfälle“ listet alle mit Beginn, Ende, Dauer und Ursache auf, die Seite eines Monitors zeigt nur seine eigenen. Als Beginn zählt der erste Fehler, nicht die Bestätigung. Ein Ausfall endet auch, wenn Sie den Monitor pausieren oder seine Adresse ändern. „Jetzt prüfen“ ändert den Zustand nicht.
+
 ### Interne Adressen prüfen
 
 Adressen, die nicht öffentlich sind, zum Beispiel `127.0.0.1` oder `192.168.0.10`, sind gesperrt, auch als Ziel einer Weiterleitung. Betreiben Sie die Anwendung auf einem eigenen Server und möchten interne Dienste prüfen, ergänzen Sie in `config/config.php`:

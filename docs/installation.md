@@ -86,6 +86,12 @@ Under “Monitors” you choose which HTTP or HTTPS addresses are checked. “Ch
 
 Credentials and header values are stored encrypted with the `app_key` from `config/config.php` and are not shown again. Without this key they are lost. Do not put secret tokens into the address: it is stored and shown unencrypted.
 
+### Outages
+
+A single failure is not an outage yet. If time allows, the check is repeated after a few seconds, and if that succeeds, the failure is forgotten. Otherwise the next check follows after one minute at most. Only when as many checks in a row have failed as set under “Confirmations” does the monitor count as down. With 1 confirmation this happens at once, without a repetition.
+
+“Outages” lists all of them with start, end, duration and cause; the page of each monitor shows its own. The start is the time of the first failure, not of the confirmation. An outage also ends when you pause the monitor or change its address. “Check now” does not affect the state.
+
 ### Checking internal addresses
 
 Addresses that are not public, such as `127.0.0.1` or `192.168.0.10`, are blocked, also as the target of a redirect. If you run the application on your own server and want to check internal services, add this to `config/config.php`:

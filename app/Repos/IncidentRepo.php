@@ -29,6 +29,15 @@ final class IncidentRepo
         ]);
     }
 
+    /** @return array<string, mixed>|null */
+    public function find(int $id): ?array
+    {
+        return $this->db->one(
+            'SELECT id, monitor_id, started_at, ended_at, end_reason, cause, detail FROM incidents WHERE id = :id',
+            ['id' => $id],
+        );
+    }
+
     /** @return int|null ID of the incident, null when none was open */
     public function endOpen(int $monitorId, int $now, string $reason): ?int
     {

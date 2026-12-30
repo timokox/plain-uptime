@@ -93,6 +93,26 @@ function formatNumber(float $number, int $decimals): string
     return number_format($number, $decimals, t('format.decimal_separator'), '');
 }
 
+/**
+ * Calls $render with another language and time zone, for texts that are not meant for the current user.
+ *
+ * @template T
+ * @param callable(): T $render
+ * @return T
+ */
+function inLanguage(string $locale, string $timezone, callable $render): mixed
+{
+    $before = ['locale' => Config::get('locale'), 'timezone' => Config::get('timezone')];
+    Config::set('locale', $locale);
+    // PHP updates may drop old names.
+    Config::set('timezone', in_array($timezone, DateTimeZone::listIdentifiers(), true) ? $timezone : 'UTC');
+    try {
+        return $render();
+    } finally {
+        array_walk($before, static fn (string $value, string $name) => Config::set($name, $value));
+    }
+}
+
 /** Encodes a path for use in an address, but keeps the slashes. */
 function encodePath(string $path): string
 {
@@ -106,16 +126,25 @@ function encodePath(string $path): string
  */
 function url(string $path = '/', array $query = []): string
 {
+    return Config::get('base_path') . relativeUrl($path, $query);
+}
+
+/**
+ * The part of url() after the address of the installation.
+ *
+ * @param array<string, mixed> $query
+ */
+function relativeUrl(string $path, array $query = []): string
+{
     $path = '/' . ltrim($path, '/');
     $encodedPath = encodePath($path);
     $queryString = http_build_query($query);
-    $basePath = Config::get('base_path');
 
     if ($path === '/' || Config::get('pretty_urls')) {
-        return $basePath . $encodedPath . ($queryString === '' ? '' : '?' . $queryString);
+        return $encodedPath . ($queryString === '' ? '' : '?' . $queryString);
     }
 
-    return $basePath . '/index.php?r=' . $encodedPath . ($queryString === '' ? '' : '&' . $queryString);
+    return '/index.php?r=' . $encodedPath . ($queryString === '' ? '' : '&' . $queryString);
 }
 
 /** Answers with a redirect to an address made by url(). For use as the return value of a controller. */

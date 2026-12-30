@@ -146,7 +146,7 @@ return [
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(
         fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner): void {
             $runs = new CronRunRepo($db);
-            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), fn (): int => RUN_AT);
+            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), testDispatcher($db, new RecordingChannel()), fn (): int => RUN_AT);
             $other = new Lock($directory, 'cron');
             $other->acquire();
             assertSame(null, $job->run('cli', 5));

@@ -2,10 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Core\Crypto;
 use App\Core\Db;
 use App\Core\Lock;
 use App\Core\Migrator;
 use App\Core\Session;
+use App\Notify\Channel;
+use App\Notify\ChannelException;
+use App\Notify\ChannelRegistry;
+use App\Notify\ChannelSender;
+use App\Notify\ChannelStore;
+use App\Notify\Dispatcher;
+use App\Notify\Field;
+use App\Notify\Message;
+use App\Notify\MessageFactory;
+use App\Repos\ChannelRepo;
+use App\Repos\OutboxRepo;
+use App\Repos\SettingsRepo;
 
 /** Stands in for app_key. */
 const TEST_KEY = '0123456789abcdef0123456789abcdef';
@@ -68,4 +81,64 @@ function testTarget(string $path): string
     return $isRunning
         ? 'http://127.0.0.1:8199' . $path
         : throw new SkippedTest('start: PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8199 tests/fixtures/target.php');
+}
+
+/** Records messages instead of sending them, or fails with $error. */
+final class RecordingChannel implements Channel
+{
+    /** @var list<Message> */
+    public array $sent = [];
+    public ?ChannelException $error = null;
+    public int $attempts = 0;
+
+    public function fields(): array
+    {
+        return [new Field('place'), new Field('key', isRequired: false, isSecret: true)];
+    }
+
+    public function validate(array $settings): array
+    {
+        return $settings['place'] === 'bad' ? ['place' => 'channels.error.header'] : [];
+    }
+
+    public function isSameDestination(array $before, array $after): bool
+    {
+        return $before['place'] === $after['place'];
+    }
+
+    public function describe(array $settings): string
+    {
+        return $settings['place'];
+    }
+
+    public function send(array $settings, Message $message, int $timeoutSeconds): void
+    {
+        $this->attempts++;
+        if ($this->error !== null) {
+            throw $this->error;
+        }
+        $this->sent[] = $message;
+    }
+}
+
+/** A dispatcher whose channels all have the type "test". */
+function testDispatcher(Db $db, Channel $channel): Dispatcher
+{
+    $channels = new ChannelRepo($db);
+    $sender = new ChannelSender(new ChannelRegistry(['test' => $channel]), new ChannelStore(new Crypto(TEST_KEY)), $channels);
+
+    return new Dispatcher(new OutboxRepo($db), $channels, new MessageFactory(new SettingsRepo($db)), $sender);
+}
+
+/** @param list<int> $monitorIds */
+function addTestChannel(Db $db, array $monitorIds, bool $isEnabled = true): int
+{
+    return (new ChannelRepo($db))->create('test', [
+        'name' => 'Test',
+        'settings_enc' => (new ChannelStore(new Crypto(TEST_KEY)))->encrypt(['place' => 'here', 'key' => 'secret-key']),
+        'locale' => 'en',
+        'timezone' => 'Europe/Berlin',
+        'is_enabled' => (int) $isEnabled,
+        'is_default' => 1,
+    ], $monitorIds, 0);
 }

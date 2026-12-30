@@ -16,11 +16,12 @@ return [
             "SELECT name FROM sqlite_master WHERE type = :type AND name NOT LIKE 'sqlite_%' ORDER BY name",
             ['type' => $type],
         ), 'name');
-        assertSame(['checks', 'cron_runs', 'incidents', 'login_attempts', 'migrations', 'monitors', 'settings', 'users'], $names('table'));
+        assertSame(['checks', 'cron_runs', 'incidents', 'login_attempts', 'migrations', 'monitor_channels', 'monitors', 'notification_channels', 'outbox', 'settings', 'users'], $names('table'));
         assertSame(
             [
                 'checks_monitor_id_checked_at', 'incidents_monitor_id_started_at', 'incidents_open', 'incidents_started_at',
-                'login_attempts_attempted_at', 'login_attempts_bucket_attempted_at', 'monitors_next_check_at',
+                'login_attempts_attempted_at', 'login_attempts_bucket_attempted_at', 'monitor_channels_channel_id',
+                'monitors_next_check_at', 'outbox_incident_id', 'outbox_message', 'outbox_monitor_id', 'outbox_status_next_attempt_at',
             ],
             $names('index'),
         );

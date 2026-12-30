@@ -18,9 +18,19 @@ use App\Core\Db;
 use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\Migrator;
+use App\Notify\ChannelRegistry;
+use App\Notify\ChannelSender;
+use App\Notify\ChannelStore;
+use App\Notify\Dispatcher;
+use App\Notify\MailStore;
+use App\Notify\MessageFactory;
+use App\Notify\Notifier;
+use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
+use App\Repos\OutboxRepo;
+use App\Repos\SettingsRepo;
 
 /**
  * @param string $source see CronRunRepo
@@ -37,19 +47,34 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
         throw new HttpException(503, message: 'The database needs an update. Log in to the website to run it.');
     }
 
+    $crypto = new Crypto(Config::get('app_key'));
+    $guard = new AddressGuard(Config::get('allow_private_targets') === true);
     $monitors = new MonitorRepo($db);
+    $incidents = new IncidentRepo($db);
+    $outbox = new OutboxRepo($db);
     $runner = new Runner(
         $monitors,
-        new MonitorLifecycle($db, $monitors, new IncidentRepo($db)),
+        new MonitorLifecycle($db, $monitors, $incidents, new Notifier($monitors, $incidents, $outbox)->notify(...)),
         new HttpCheckFactory(
-            new CredentialStore(new Crypto(Config::get('app_key'))),
+            new CredentialStore($crypto),
             Config::get('name') . '/' . Config::get('version'),
         ),
-        new HostCache(new AddressGuard(Config::get('allow_private_targets') === true)),
+        new HostCache($guard),
         (int) Config::get('parallel_checks'),
         time(...),
     );
 
-    return (new CronJob(new Lock($storage . '/locks', 'cron'), new CronRunRepo($db), $runner, time(...)))
+    $settings = new SettingsRepo($db);
+    $channels = new ChannelRepo($db);
+    $registry = ChannelRegistry::create(
+        new MailStore($settings, $crypto),
+        $guard,
+        Config::get('name'),
+        Config::get('version'),
+    );
+    $sender = new ChannelSender($registry, new ChannelStore($crypto), $channels);
+    $dispatcher = new Dispatcher($outbox, $channels, new MessageFactory($settings), $sender);
+
+    return (new CronJob(new Lock($storage . '/locks', 'cron'), new CronRunRepo($db), $runner, $dispatcher, time(...)))
         ->run($source, $budgetSeconds);
 };

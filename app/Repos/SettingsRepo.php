@@ -12,6 +12,11 @@ final class SettingsRepo
     {
     }
 
+    public function get(string $name): ?string
+    {
+        return $this->db->value('SELECT value FROM settings WHERE name = :name', ['name' => $name]);
+    }
+
     public function set(string $name, string $value): void
     {
         $this->db->run(

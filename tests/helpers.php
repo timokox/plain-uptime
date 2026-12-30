@@ -6,6 +6,9 @@ use App\Core\Db;
 use App\Core\Lock;
 use App\Core\Migrator;
 
+/** Stands in for app_key. */
+const TEST_KEY = '0123456789abcdef0123456789abcdef';
+
 /** Calls $test with a new directory and removes it with everything in it afterwards. */
 function withTempDir(callable $test): void
 {

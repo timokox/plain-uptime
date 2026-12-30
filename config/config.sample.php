@@ -19,4 +19,9 @@ return [
     // true:  /monitors               (needs URL rewriting, e.g. Apache with mod_rewrite)
     // false: /index.php?r=/monitors  (works everywhere)
     'pretty_urls' => false,
+
+    // Addresses of reverse proxies in front of this website, such as ['192.0.2.10', '10.0.0.0/8'].
+    // Failed logins are counted per visitor address. Behind a proxy that is not listed here, all
+    // visitors share one. List only proxies that you or your host run: they can claim any address.
+    'trusted_proxies' => [],
 ];

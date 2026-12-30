@@ -15,6 +15,7 @@ final class Config
         'locale' => 'de',
         'pretty_urls' => false,
         'base_path' => '',
+        'trusted_proxies' => [],
         // File name inside storage/ and two secrets, all written by the installer.
         'database' => '',
         'app_key' => '',

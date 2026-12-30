@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Core\Config;
+
+return [
+    'e escapes HTML, quotes and invalid UTF-8' => function (): void {
+        assertSame('&lt;a href=&quot;x&quot;&gt;&#039;&amp;', e('<a href="x">\'&'));
+        assertSame("\u{FFFD}", e("\xff"));
+        assertSame('', e(null));
+        assertSame('42', e(42));
+    },
+
+    't returns the text of the configured locale' => function (): void {
+        Config::set('locale', 'de');
+        assertSame('Es läuft', t('home.title'));
+        Config::set('locale', 'en');
+        assertSame('It works', t('home.title'));
+    },
+
+    't falls back to English for an unknown or unsafe locale' => function (): void {
+        foreach (['xx', '../lang/de', ''] as $locale) {
+            Config::set('locale', $locale);
+            assertSame('It works', t('home.title'));
+        }
+    },
+
+    't returns the key when there is no text' => function (): void {
+        assertSame('nothing.here', t('nothing.here'));
+        assertSame('home', t('home'));
+        assertSame('home.title.deeper', t('home.title.deeper'));
+    },
+
+    't replaces the longest placeholder first and leaves inserted values alone' => function (): void {
+        assertSame('B A', t(':names :name', ['name' => 'A', 'names' => 'B']));
+        assertSame(':b x', t(':a :b', ['a' => ':b', 'b' => 'x']));
+        assertSame('3', t(':count', ['count' => 3]));
+    },
+
+    'url without pretty URLs uses the r parameter' => function (): void {
+        Config::set('pretty_urls', false);
+        Config::set('base_path', '/sub');
+        assertSame('/sub/', url());
+        assertSame('/sub/?page=2', url('/', ['page' => 2]));
+        assertSame('/sub/index.php?r=/monitors/7', url('/monitors/7'));
+        assertSame('/sub/index.php?r=/monitors&page=2&q=a+b', url('monitors', ['page' => 2, 'q' => 'a b']));
+        assertSame('/sub/index.php?r=/a%26b%20c', url('/a&b c'));
+    },
+
+    'url with pretty URLs uses the path' => function (): void {
+        Config::set('pretty_urls', true);
+        Config::set('base_path', '');
+        assertSame('/', url('/'));
+        assertSame('/monitors/7?page=2', url('/monitors/7', ['page' => 2]));
+        Config::set('base_path', '/sub');
+        assertSame('/sub/monitors', url('/monitors'));
+    },
+
+    'asset appends the version' => function (): void {
+        Config::set('base_path', '/sub');
+        Config::set('version', '1.2.3');
+        assertSame('/sub/assets/css/base.css?v=1.2.3', asset('css/base.css'));
+    },
+];

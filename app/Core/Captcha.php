@@ -21,6 +21,8 @@ final class Captcha
     /** Has to be shorter than LoginThrottle remembers used solutions. */
     private const int LIFETIME_SECONDS = 600;
     private const int COST = 5000;
+    /** Real answers have about 700 bytes. Decoding a huge one would keep the server busy. */
+    private const int MAX_BYTES = 4096;
 
     private readonly Altcha $altcha;
 
@@ -47,7 +49,7 @@ final class Captcha
     /** Every solution is accepted only once. */
     public function isSolved(mixed $sent, int $now): bool
     {
-        if (!is_string($sent) || $sent === '') {
+        if (!is_string($sent) || $sent === '' || strlen($sent) > self::MAX_BYTES) {
             return false;
         }
 

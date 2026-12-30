@@ -33,6 +33,14 @@ return [
         assertSame(false, $captcha->isSolved(base64_encode(base64_decode($solution) . ' '), time()));
     }),
 
+    'refuses overlong answers without reading them' => fn () => $withCaptcha(
+        function (Captcha $captcha) use ($solve): void {
+            $solution = base64_decode($solve($captcha->challenge(time())));
+            assertSame(false, $captcha->isSolved(base64_encode($solution . str_repeat(' ', 4_000)), time()));
+            assertSame(true, $captcha->isSolved(base64_encode($solution), time()));
+        },
+    ),
+
     'rejects expired, foreign, unsolved and malformed answers' => fn () => $withCaptcha(
         function (Captcha $captcha) use ($solve): void {
             assertSame(false, $captcha->isSolved($solve($captcha->challenge(time() - 601)), time()));

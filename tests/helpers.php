@@ -58,3 +58,14 @@ function withMigratedDb(callable $test): void
         $test($db);
     });
 }
+
+/** Address of tests/fixtures/target.php. Skips the test when it does not run. */
+function testTarget(string $path): string
+{
+    static $isRunning = null;
+    $isRunning ??= @fsockopen('127.0.0.1', 8199, timeout: 1) !== false;
+
+    return $isRunning
+        ? 'http://127.0.0.1:8199' . $path
+        : throw new SkippedTest('start: PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8199 tests/fixtures/target.php');
+}

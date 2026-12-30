@@ -41,6 +41,10 @@ return [
         assertTrue(str_contains($output, 'expected 1, got 2'), $output);
         assertTrue(str_contains($output, '1 passed, 1 failed'), $output);
     },
+    'a skipped test is counted, but does not fail' => function () use ($runFiles): void {
+        $source = "return ['waits' => function (): void { throw new SkippedTest('reason'); }];";
+        assertSame([0, "skip  ATest: waits (reason)\n0 passed, 0 failed, 1 skipped"], $runFiles(['ATest.php' => $source]));
+    },
     'exit code 1 for warnings and deprecations' => function () use ($runFiles): void {
         [$exitCode] = $runFiles(['ATest.php' => "return ['warns' => function (): void { \$a = []; \$a['x']; }];"]);
         assertSame(1, $exitCode);

@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+/** Thrown by a test that cannot run here. */
+final class SkippedTest extends RuntimeException
+{
+}
+
 function assertSame(mixed $expected, mixed $actual, string $message = ''): void
 {
     if ($expected === $actual) {

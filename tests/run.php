@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 // Usage: php tests/run.php          all tests
 //        php tests/run.php Core     only tests/Core/
+//
+// Network tests are skipped unless their target runs:
+//        PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8199 tests/fixtures/target.php
 
 use App\Core\Config;
 
@@ -30,10 +33,17 @@ function runTests(string $testsDir, ?string $area, callable $print): int
 
     $passed = 0;
     $failed = 0;
+    $skipped = 0;
     foreach (findTestFiles($directory) as $file) {
         $label = substr($file, strlen($testsDir) + 1, -strlen('.php'));
         foreach (loadTests($file) as $description => $test) {
-            $error = runTest($test);
+            try {
+                $error = runTest($test);
+            } catch (SkippedTest $reason) {
+                $skipped++;
+                $print("skip  {$label}: {$description} ({$reason->getMessage()})");
+                continue;
+            }
             $error === null ? $passed++ : $failed++;
             $print(($error === null ? 'ok    ' : 'FAIL  ') . "{$label}: {$description}");
             if ($error !== null) {
@@ -42,12 +52,12 @@ function runTests(string $testsDir, ?string $area, callable $print): int
         }
     }
 
-    if ($passed + $failed === 0) {
+    if ($passed + $failed + $skipped === 0) {
         $print('No tests found.');
         return 1;
     }
 
-    $print("{$passed} passed, {$failed} failed");
+    $print("{$passed} passed, {$failed} failed" . ($skipped === 0 ? '' : ", {$skipped} skipped"));
     return $failed === 0 ? 0 : 1;
 }
 
@@ -94,6 +104,8 @@ function runTest(callable $test): ?string
         Config::load(dirname(__DIR__), isLocalFileIgnored: true);
         $test();
         return null;
+    } catch (SkippedTest $reason) {
+        throw $reason;
     } catch (Throwable $exception) {
         return sprintf(
             '%s: %s (%s:%d)',

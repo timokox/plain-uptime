@@ -7,7 +7,12 @@ use App\Core\Config;
 // Wrapped in a function so that no variables leak into the including file.
 (static function (string $root): void {
     spl_autoload_register(static function (string $class) use ($root): void {
-        foreach (['App\\' => '/app/', 'AltchaOrg\\Altcha\\' => '/lib/altcha/src/'] as $prefix => $directory) {
+        $directories = [
+            'App\\' => '/app/',
+            'AltchaOrg\\Altcha\\' => '/lib/altcha/src/',
+            'PHPMailer\\PHPMailer\\' => '/lib/phpmailer/src/',
+        ];
+        foreach ($directories as $prefix => $directory) {
             if (!str_starts_with($class, $prefix)) {
                 continue;
             }

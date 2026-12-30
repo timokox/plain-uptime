@@ -4,7 +4,7 @@ Self-hosted uptime monitoring for ordinary shared web hosting. It is written in 
 
 ## Status
 
-Early development. A browser installer sets up the database and the administrator account. **There is no login and no monitoring yet**, so do not rely on it to watch anything.
+Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. **There is no monitoring yet**, so do not rely on it to watch anything.
 
 ## Planned features
 
@@ -15,7 +15,6 @@ None of these exist yet.
 - Incident history, uptime figures and response time charts
 - Notifications, for example by e-mail or webhook
 - Public status pages and maintenance windows
-- User interface in German and English
 
 ## Requirements
 
@@ -48,12 +47,18 @@ The development server needs several workers because the installer calls its own
 | `storage/` | Runtime data such as logs; must be writable |
 | `migrations/` | Database migrations |
 | `bin/` | Command line scripts |
-| `lib/` | Third-party PHP code |
+| `lib/` | Third-party PHP code, with licences |
 | `tests/` | Test runner and tests |
 | `docs/` | Documentation |
+
+## Security
+
+Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
 ## Licence
 
 Copyright (C) 2026 Timo Kox
 
 Plain Uptime is free software, licensed under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). It comes without any warranty. See [LICENSE](LICENSE).
+
+The login uses [ALTCHA](https://github.com/altcha-org/altcha) (MIT licence), included in `lib/` and `public/assets/vendor/`.

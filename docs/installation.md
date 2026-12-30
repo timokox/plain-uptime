@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. There is no login and no monitoring yet.
+Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. There is no monitoring yet.
 
 ## Requirements
 
@@ -61,6 +61,40 @@ Open these two addresses in your browser, relative to the address of your instal
 
 Any other answer, including an empty page with status 200, means the files are not protected. Do not use the installation until this is fixed, for example by pointing the web root at `public/`.
 
+## Login
+
+Every page needs a login. A session ends after 12 hours without a request, and after 7 days at the latest.
+
+Failed logins are limited within 15 minutes: 5 for the same user name from the same address, and 20 from one address. A browser that has logged in before has its own counter. Once a lock applies, you can wait, or let the browser solve an ALTCHA check and enter your password again. The check needs JavaScript and HTTPS. It is part of the application; nothing is loaded from elsewhere.
+
+Under your user name at the top you can set the language and the time zone and change the password. Changing the password logs out all other browsers.
+
+## Behind a proxy
+
+If a reverse proxy or a CDN sits in front of your website, all visitors may appear to have the same address and then share one limit. In that case, add the addresses of the proxy to `config/config.php`, for example:
+
+```php
+'trusted_proxies' => ['192.0.2.10', '10.0.0.0/8'],
+```
+
+List only proxies that you or your host run. Anyone connecting from a listed address can claim any visitor address and so get around the limits.
+
+## Forgotten password
+
+This works without e-mail and sets a new password for the administrator.
+
+1. On the login page, choose “Forgotten your password?” (address `/recover`).
+2. Create a file with the name shown there, or download it, and upload it to `storage/`.
+3. Within an hour, return to the same browser, click “Continue” and set the new password.
+
+## Updating
+
+1. Back up the database and `config/config.php`, see [Backup](#backup).
+2. Upload the new files over the old ones. Keep your `config/config.php` and the files in `storage/`.
+3. Log in. If the database has to be updated, the page “Update the database” appears; click “Update now”.
+
+If you have command line access, you can run `php bin/migrate.php` instead of step 3.
+
 ## Configuration
 
 The installer writes `config/config.php`. To change a setting, edit this file. It only contains values that differ from the defaults, plus secret keys; `config/config.sample.php` explains the settings you can add. Do not change or remove the database file name and the secret keys.
@@ -71,6 +105,8 @@ Back up both of these:
 
 - the database file in `storage/` (`plain-uptime-….sqlite`). If files with the same name ending in `-wal` or `-shm` exist, copy them as well.
 - `config/config.php`. It contains secret keys, so keep the copy in a safe place.
+
+`storage/` also holds the session files (`storage/sessions`). They do not need to be backed up.
 
 ## Reinstall
 

@@ -1,6 +1,6 @@
 # Installation
 
-Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. Eine Anmeldung und eine Überwachung gibt es noch nicht.
+Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. Eine Überwachung gibt es noch nicht.
 
 ## Voraussetzungen
 
@@ -61,6 +61,40 @@ Rufen Sie diese beiden Adressen im Browser auf, relativ zur Adresse Ihrer Instal
 
 Jede andere Antwort, auch eine leere Seite mit Status 200, bedeutet, dass die Dateien nicht geschützt sind. Verwenden Sie die Installation erst, wenn das behoben ist, etwa indem Sie das Webroot auf `public/` legen.
 
+## Anmeldung
+
+Jede Seite erfordert eine Anmeldung. Eine Sitzung endet nach 12 Stunden ohne Anfrage, spätestens aber nach 7 Tagen.
+
+Fehlgeschlagene Anmeldungen sind innerhalb von 15 Minuten begrenzt: 5 für denselben Benutzernamen von derselben Adresse und 20 von einer Adresse. Ein Browser, der schon einmal angemeldet war, hat einen eigenen Zähler. Greift eine Sperre, können Sie warten oder den Browser eine ALTCHA-Prüfung lösen lassen und Ihr Passwort dann erneut eingeben. Die Prüfung braucht JavaScript und HTTPS. Sie ist Teil der Anwendung; es wird nichts von anderen Servern geladen.
+
+Unter Ihrem Benutzernamen oben können Sie Sprache und Zeitzone einstellen und das Passwort ändern. Eine Passwortänderung meldet alle anderen Browser ab.
+
+## Hinter einem Proxy
+
+Steht ein Reverse-Proxy oder ein CDN vor Ihrer Website, haben möglicherweise alle Besucher scheinbar dieselbe Adresse und teilen sich dann ein Limit. Tragen Sie in diesem Fall die Adressen des Proxys in `config/config.php` ein, zum Beispiel:
+
+```php
+'trusted_proxies' => ['192.0.2.10', '10.0.0.0/8'],
+```
+
+Tragen Sie nur Proxys ein, die Sie oder Ihr Hoster betreiben. Wer sich von einer eingetragenen Adresse aus verbindet, kann eine beliebige Besucheradresse angeben und so die Begrenzung umgehen.
+
+## Passwort vergessen
+
+Das funktioniert ohne E-Mail und setzt ein neues Passwort für den Administrator.
+
+1. Wählen Sie auf der Anmeldeseite „Passwort vergessen?“ (Adresse `/recover`).
+2. Legen Sie eine Datei mit dem dort angezeigten Namen an oder laden Sie sie herunter, und laden Sie sie nach `storage/` hoch.
+3. Kehren Sie innerhalb einer Stunde in denselben Browser zurück, klicken Sie auf „Weiter“ und legen Sie das neue Passwort fest.
+
+## Aktualisieren
+
+1. Sichern Sie die Datenbank und `config/config.php`, siehe [Datensicherung](#datensicherung).
+2. Laden Sie die neuen Dateien über die alten hoch. Behalten Sie Ihre `config/config.php` und die Dateien in `storage/`.
+3. Melden Sie sich an. Muss die Datenbank aktualisiert werden, erscheint die Seite „Datenbank aktualisieren“; klicken Sie auf „Jetzt aktualisieren“.
+
+Mit Zugriff auf die Befehlszeile können Sie statt Schritt 3 `php bin/migrate.php` ausführen.
+
 ## Konfiguration
 
 Der Installer schreibt `config/config.php`. Um eine Einstellung zu ändern, bearbeiten Sie diese Datei. Sie enthält nur Werte, die vom Standard abweichen, sowie geheime Schlüssel; `config/config.sample.php` erklärt die Einstellungen, die Sie ergänzen können. Ändern oder entfernen Sie den Namen der Datenbankdatei und die geheimen Schlüssel nicht.
@@ -71,6 +105,8 @@ Sichern Sie beides:
 
 - die Datenbankdatei in `storage/` (`plain-uptime-….sqlite`). Gibt es gleichnamige Dateien mit der Endung `-wal` oder `-shm`, kopieren Sie diese mit.
 - `config/config.php`. Die Datei enthält geheime Schlüssel; bewahren Sie die Kopie daher sicher auf.
+
+In `storage/` liegen außerdem die Sitzungsdateien (`storage/sessions`). Sie müssen nicht gesichert werden.
 
 ## Neu installieren
 

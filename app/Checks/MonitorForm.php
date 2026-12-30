@@ -10,6 +10,8 @@ use SensitiveParameter;
 final readonly class MonitorForm
 {
     public const array INTERVALS = [60, 120, 300, 600, 900, 1800, 3600, 21600, 43200, 86400];
+    /** 0: no reminders during a lasting outage. */
+    public const array REMINDERS = [0, 900, 1800, 3600, 10800, 21600, 43200, 86400];
     /** A check started by a web request has to finish within the time limit of the host. */
     public const int MAX_TIMEOUT = 20;
     public const int MAX_CONFIRMATIONS = 10;
@@ -38,6 +40,7 @@ final readonly class MonitorForm
             'expected_statuses' => StatusCodes::DEFAULT,
             'is_following_redirects' => true,
             'confirm_failures' => '2',
+            'reminder' => '0',
             'header_names' => array_fill(0, self::HEADER_ROWS, ''),
         ];
     }
@@ -59,6 +62,7 @@ final readonly class MonitorForm
             'expected_statuses' => $settings['expected_statuses'],
             'is_following_redirects' => $settings['is_following_redirects'],
             'confirm_failures' => (string) $monitor['confirm_failures'],
+            'reminder' => (string) ($monitor['reminder_seconds'] ?? 0),
             'header_names' => array_pad(
                 array_map(strval(...), array_keys($stored->headers)),
                 self::HEADER_ROWS,
@@ -92,6 +96,7 @@ final readonly class MonitorForm
             'expected_statuses' => trim($text('expected_statuses')),
             'is_following_redirects' => $text('is_following_redirects') === '1',
             'confirm_failures' => trim($text('confirm_failures')),
+            'reminder' => $text('reminder'),
             'header_names' => self::rows($post, 'header_names', trim(...)),
         ];
 
@@ -127,6 +132,7 @@ final readonly class MonitorForm
                     ? null : 'monitors.error.timeout',
                 'confirm_failures' => self::isNumberIn($input['confirm_failures'], range(1, self::MAX_CONFIRMATIONS))
                     ? null : 'monitors.error.confirm_failures',
+                'reminder' => self::isNumberIn($input['reminder'], self::REMINDERS) ? null : 'monitors.error.choice',
                 'expected_statuses' => StatusCodes::normalise($input['expected_statuses']) === null
                     ? 'monitors.error.expected_statuses' : null,
                 ...$loginErrors,
@@ -148,6 +154,7 @@ final readonly class MonitorForm
             'interval_seconds' => (int) $input['interval'],
             'timeout_seconds' => (int) $input['timeout'],
             'confirm_failures' => (int) $input['confirm_failures'],
+            'reminder_seconds' => (int) $input['reminder'] ?: null,
             'settings' => [
                 'method' => $input['method'],
                 'expected_statuses' => (string) StatusCodes::normalise($input['expected_statuses']),

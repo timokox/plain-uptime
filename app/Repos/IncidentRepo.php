@@ -56,6 +56,17 @@ final class IncidentRepo
         return $id;
     }
 
+    /** @return list<array{id: int, monitor_id: int, started_at: int, reminder_seconds: int}> outages that last long enough for a reminder */
+    public function withReminder(int $now): array
+    {
+        return $this->db->all(
+            'SELECT incidents.id, monitor_id, started_at, reminder_seconds
+            FROM incidents JOIN monitors ON monitors.id = monitor_id
+            WHERE ended_at IS NULL AND reminder_seconds > 0 AND started_at + reminder_seconds <= :now ORDER BY incidents.id',
+            ['now' => $now],
+        );
+    }
+
     /** @return list<array<string, mixed>> newest first, with the name of the monitor; an open one lasts until $now */
     public function latest(int $now, int $limit, int $offset = 0): array
     {

@@ -6,6 +6,7 @@ namespace App\Checks;
 
 use App\Core\Lock;
 use App\Notify\Dispatcher;
+use App\Notify\Notifier;
 use App\Repos\CronRunRepo;
 use Closure;
 
@@ -17,6 +18,7 @@ final readonly class CronJob
         private Lock $lock,
         private CronRunRepo $runs,
         private Runner $runner,
+        private Notifier $notifier,
         private Dispatcher $dispatcher,
         private Closure $clock,
     ) {}
@@ -33,6 +35,7 @@ final readonly class CronJob
             $now = ($this->clock)();
             $id = $this->runs->start($source, $now);
             $summary = $this->runner->run($budgetSeconds - $this->dispatcher->reserve($now, $budgetSeconds));
+            $this->notifier->remind($now);
             $this->dispatcher->run($now, static fn (): float => $budgetSeconds - (hrtime(true) - $start) / 1e9);
             $this->runs->finish($id, intdiv(hrtime(true) - $start, 1_000_000), $summary->checked, $summary->remaining);
 

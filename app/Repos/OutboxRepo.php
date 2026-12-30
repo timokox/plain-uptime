@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repos;
 
+use App\Checks\MonitorEvent;
 use App\Core\Db;
 
 /** Messages on their way to a channel. payload is an array here and JSON in the database. */
@@ -27,23 +28,50 @@ final class OutboxRepo
      *
      * @param array<string, mixed> $payload
      */
-    public function add(int $monitorId, int $incidentId, string $event, array $payload, int $now, int $sequence = 0): void
+    public function add(int $monitorId, int $incidentId, string $event, array $payload, int $now): void
+    {
+        $this->insert($monitorId, $incidentId, $event, $payload, $now);
+    }
+
+    /**
+     * Adds a reminder for every active channel that needs one: nothing about the outage is waiting, and
+     * nothing was sent since the reminder was due, for example an alarm that was held up. A single
+     * statement, so that the outage cannot end in between.
+     *
+     * @param array<string, mixed> $payload
+     * @param int $sequence minutes from the start of the outage until the reminder was due
+     * @param int $dueAt the same moment as a time
+     */
+    public function addReminder(int $monitorId, int $incidentId, array $payload, int $now, int $sequence, int $dueAt): void
+    {
+        $this->insert(
+            $monitorId,
+            $incidentId,
+            MonitorEvent::REMINDER,
+            $payload,
+            $now,
+            $sequence,
+            "AND EXISTS (SELECT 1 FROM incidents WHERE id = :open_incident_id AND ended_at IS NULL)
+            AND NOT EXISTS (SELECT 1 FROM outbox WHERE outbox.channel_id = monitor_channels.channel_id
+                AND outbox.incident_id = :same_incident_id AND (status = 'pending' OR sent_at >= :due_at
+                    OR (event = :same_event AND sequence >= :same_sequence)))",
+            [
+                'open_incident_id' => $incidentId,
+                'same_incident_id' => $incidentId,
+                'due_at' => $dueAt,
+                'same_event' => MonitorEvent::REMINDER,
+                'same_sequence' => $sequence,
+            ],
+        );
+    }
+
+    /** Once an outage is over, waiting reminders would be wrong and hold up the news of the recovery. */
+    public function deleteOutdatedReminders(): void
     {
         $this->db->run(
-            'INSERT INTO outbox (channel_id, monitor_id, incident_id, event, sequence, payload, next_attempt_at, created_at)
-            SELECT channel_id, monitor_id, :incident_id, :event, :sequence, :payload, :next_attempt_at, :created_at
-            FROM monitor_channels JOIN notification_channels ON notification_channels.id = channel_id
-            WHERE monitor_id = :monitor_id AND is_enabled = 1',
-            [
-                'incident_id' => $incidentId,
-                'event' => $event,
-                'sequence' => $sequence,
-                'payload' => json_encode($payload, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
-                // At once: the run that creates a message also sends it, if there is time.
-                'next_attempt_at' => 0,
-                'created_at' => $now,
-                'monitor_id' => $monitorId,
-            ],
+            'DELETE FROM outbox WHERE event = :event AND status = :pending
+                AND incident_id IN (SELECT id FROM incidents WHERE ended_at IS NOT NULL)',
+            ['event' => MonitorEvent::REMINDER, 'pending' => self::STATUS_PENDING],
         );
     }
 
@@ -146,6 +174,40 @@ final class OutboxRepo
         $this->db->run(
             'DELETE FROM outbox WHERE created_at < :before AND status <> :pending',
             ['before' => $before, 'pending' => self::STATUS_PENDING],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param string $condition fixed SQL
+     * @param array<string, scalar> $params for $condition
+     */
+    private function insert(
+        int $monitorId,
+        int $incidentId,
+        string $event,
+        array $payload,
+        int $now,
+        int $sequence = 0,
+        string $condition = '',
+        array $params = [],
+    ): void {
+        $this->db->run(
+            "INSERT INTO outbox (channel_id, monitor_id, incident_id, event, sequence, payload, next_attempt_at, created_at)
+            SELECT channel_id, monitor_id, :incident_id, :event, :sequence, :payload, :next_attempt_at, :created_at
+            FROM monitor_channels JOIN notification_channels ON notification_channels.id = channel_id
+            WHERE monitor_id = :monitor_id AND is_enabled = 1 {$condition}",
+            [
+                'incident_id' => $incidentId,
+                'event' => $event,
+                'sequence' => $sequence,
+                'payload' => json_encode($payload, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+                // At once: the run that creates a message also sends it, if there is time.
+                'next_attempt_at' => 0,
+                'created_at' => $now,
+                'monitor_id' => $monitorId,
+                ...$params,
+            ],
         );
     }
 }

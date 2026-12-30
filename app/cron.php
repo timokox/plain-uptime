@@ -52,9 +52,10 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
     $monitors = new MonitorRepo($db);
     $incidents = new IncidentRepo($db);
     $outbox = new OutboxRepo($db);
+    $notifier = new Notifier($monitors, $incidents, $outbox);
     $runner = new Runner(
         $monitors,
-        new MonitorLifecycle($db, $monitors, $incidents, new Notifier($monitors, $incidents, $outbox)->notify(...)),
+        new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...)),
         new HttpCheckFactory(
             new CredentialStore($crypto),
             Config::get('name') . '/' . Config::get('version'),
@@ -75,6 +76,14 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
     $sender = new ChannelSender($registry, new ChannelStore($crypto), $channels);
     $dispatcher = new Dispatcher($outbox, $channels, new MessageFactory($settings), $sender);
 
-    return (new CronJob(new Lock($storage . '/locks', 'cron'), new CronRunRepo($db), $runner, $dispatcher, time(...)))
-        ->run($source, $budgetSeconds);
+    $job = new CronJob(
+        new Lock($storage . '/locks', 'cron'),
+        new CronRunRepo($db),
+        $runner,
+        $notifier,
+        $dispatcher,
+        time(...),
+    );
+
+    return $job->run($source, $budgetSeconds);
 };

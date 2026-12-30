@@ -185,6 +185,7 @@ return [
             'timeout_hint' => '1 bis :max, gilt für die ganze Prüfung mit allen Weiterleitungen',
             'confirm_failures' => 'Bestätigungen',
             'confirm_failures_hint' => 'Nach so vielen Fehlern in Folge gilt das Ziel als ausgefallen (1 bis :max)',
+            'reminder' => 'Erinnerung bei anhaltendem Ausfall',
             'expected_statuses' => 'Erwartete Statuscodes',
             'expected_statuses_hint' => 'Einzeln oder als Bereich, zum Beispiel 200-299, 401',
             'redirects' => 'Weiterleitungen folgen',
@@ -203,6 +204,7 @@ return [
             'header_value_short' => 'Wert',
             'header_stored' => 'Wert hinterlegt',
         ],
+        'reminder_none' => 'Keine',
         'interval' => [
             '60' => '1 Minute',
             '120' => '2 Minuten',
@@ -211,6 +213,7 @@ return [
             '900' => '15 Minuten',
             '1800' => '30 Minuten',
             '3600' => '1 Stunde',
+            '10800' => '3 Stunden',
             '21600' => '6 Stunden',
             '43200' => '12 Stunden',
             '86400' => '24 Stunden',
@@ -363,6 +366,11 @@ return [
             'name' => 'Wieder erreichbar',
             'subject' => 'Wieder erreichbar: :monitor',
             'body' => ":monitor ist wieder erreichbar.\n\nAdresse: :target\nAusfall: :start bis :time\nDauer: :duration\nUrsache: :error",
+        ],
+        'reminder' => [
+            'name' => 'Erinnerung',
+            'subject' => 'Weiterhin ausgefallen: :monitor',
+            'body' => ":monitor ist weiterhin nicht erreichbar.\n\nAdresse: :target\nSeit: :start\nDauer bisher: :duration\nUrsache: :error",
         ],
         'test' => [
             'subject' => 'Testnachricht',

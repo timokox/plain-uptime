@@ -14,6 +14,7 @@ $values = [
     'interval_seconds' => 300,
     'timeout_seconds' => 10,
     'confirm_failures' => 2,
+    'reminder_seconds' => 3_600,
     'settings' => ['method' => 'GET'],
 ];
 

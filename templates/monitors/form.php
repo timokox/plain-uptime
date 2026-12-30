@@ -28,6 +28,10 @@ $select = static fn (string $name, array $options): string => $view->partial('se
     'error' => $error($name),
     'isFocused' => $firstError === $name,
 ]);
+$reminderTexts = array_map(
+    static fn (int $seconds): string => t($seconds === 0 ? 'monitors.reminder_none' : "monitors.interval.$seconds"),
+    $reminders,
+);
 $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.interval.$seconds"), $intervals);
 ?>
 <div class="page">
@@ -59,6 +63,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
             'min' => 1,
             'max' => MonitorForm::MAX_CONFIRMATIONS,
         ]) ?>
+        <?= $select('reminder', array_combine($reminders, $reminderTexts)) ?>
         <?= $field('expected_statuses', ['hint' => t('monitors.field.expected_statuses_hint')]) ?>
         <label class="checkbox">
             <input type="checkbox" name="is_following_redirects" value="1"<?php if ($input['is_following_redirects']): ?> checked<?php endif; ?>>

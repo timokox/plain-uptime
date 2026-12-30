@@ -12,6 +12,8 @@ $facts = [
     t('monitors.field.interval') => t("monitors.interval.{$monitor['interval_seconds']}"),
     t('monitors.field.timeout') => $monitor['timeout_seconds'],
     t('monitors.field.confirm_failures') => $monitor['confirm_failures'],
+    t('monitors.field.reminder') => t($monitor['reminder_seconds'] === null
+        ? 'monitors.reminder_none' : "monitors.interval.{$monitor['reminder_seconds']}"),
     t('monitors.field.expected_statuses') => $settings['expected_statuses'],
     t('monitors.field.redirects') => t($settings['is_following_redirects'] ? 'monitors.yes' : 'monitors.no'),
 ];

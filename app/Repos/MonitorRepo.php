@@ -19,7 +19,7 @@ final class MonitorRepo
     public const string STATE_PAUSED = 'paused';
 
     private const string COLUMNS = 'id, name, type, target, settings, interval_seconds, timeout_seconds,
-        confirm_failures, state, state_changed_at, consecutive_failures, first_failed_at,
+        confirm_failures, reminder_seconds, state, state_changed_at, consecutive_failures, first_failed_at,
         last_checked_at, next_check_at, created_at';
 
     public function __construct(private readonly Db $db)
@@ -45,7 +45,7 @@ final class MonitorRepo
 
     /**
      * @param array{name: string, target: string, settings: array<string, mixed>, interval_seconds: int,
-     *        timeout_seconds: int, confirm_failures: int} $values
+     *        timeout_seconds: int, confirm_failures: int, reminder_seconds: ?int} $values
      * @return int ID of the new monitor
      */
     public function create(string $type, array $values, int $nextCheckAt, int $now): int
@@ -69,7 +69,8 @@ final class MonitorRepo
         $this->db->run(
             'UPDATE monitors SET name = :name, target = :target, settings = :settings,
                 interval_seconds = :interval_seconds, timeout_seconds = :timeout_seconds,
-                confirm_failures = :confirm_failures, next_check_at = MIN(next_check_at, :latest_check_at)
+                confirm_failures = :confirm_failures, reminder_seconds = :reminder_seconds,
+                next_check_at = MIN(next_check_at, :latest_check_at)
             WHERE id = :id',
             [...self::encode($values), 'latest_check_at' => $now + $values['interval_seconds'], 'id' => $id],
         );
@@ -202,7 +203,7 @@ final class MonitorRepo
 
     /**
      * @param array<string, mixed> $values
-     * @return array<string, scalar>
+     * @return array<string, scalar|null>
      */
     private static function encode(array $values): array
     {

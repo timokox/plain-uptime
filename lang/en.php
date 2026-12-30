@@ -185,6 +185,7 @@ return [
             'timeout_hint' => '1 to :max, for the whole check including all redirects',
             'confirm_failures' => 'Confirmations',
             'confirm_failures_hint' => 'After this many failures in a row the target counts as down (1 to :max)',
+            'reminder' => 'Reminder during a lasting outage',
             'expected_statuses' => 'Expected status codes',
             'expected_statuses_hint' => 'Single codes or ranges, for example 200-299, 401',
             'redirects' => 'Follow redirects',
@@ -203,6 +204,7 @@ return [
             'header_value_short' => 'Value',
             'header_stored' => 'Value is set',
         ],
+        'reminder_none' => 'None',
         'interval' => [
             '60' => '1 minute',
             '120' => '2 minutes',
@@ -211,6 +213,7 @@ return [
             '900' => '15 minutes',
             '1800' => '30 minutes',
             '3600' => '1 hour',
+            '10800' => '3 hours',
             '21600' => '6 hours',
             '43200' => '12 hours',
             '86400' => '24 hours',
@@ -363,6 +366,11 @@ return [
             'name' => 'Up again',
             'subject' => 'Up again: :monitor',
             'body' => ":monitor is up again.\n\nAddress: :target\nOutage: :start to :time\nDuration: :duration\nCause: :error",
+        ],
+        'reminder' => [
+            'name' => 'Reminder',
+            'subject' => 'Still down: :monitor',
+            'body' => ":monitor is still down.\n\nAddress: :target\nSince: :start\nDuration so far: :duration\nCause: :error",
         ],
         'test' => [
             'subject' => 'Test message',

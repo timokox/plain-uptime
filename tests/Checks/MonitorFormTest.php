@@ -15,6 +15,7 @@ $post = [
     'expected_statuses' => '200-299,401',
     'is_following_redirects' => '1',
     'confirm_failures' => '2',
+    'reminder' => '3600',
 ];
 $form = new MonitorForm(new AddressGuard(false));
 $errors = static fn (array $changes, mixed ...$stored): array => $form->validate([...$post, ...$changes], ...$stored)['errors'];
@@ -32,6 +33,7 @@ return [
             'interval_seconds' => 300,
             'timeout_seconds' => 10,
             'confirm_failures' => 2,
+            'reminder_seconds' => 3600,
             'settings' => [
                 'method' => 'GET',
                 'expected_statuses' => '200-299, 401',
@@ -42,7 +44,7 @@ return [
 
     'an empty request names every required field' => function () use ($form): void {
         assertSame(
-            ['name', 'url', 'method', 'interval', 'timeout', 'confirm_failures', 'expected_statuses'],
+            ['name', 'url', 'method', 'interval', 'timeout', 'confirm_failures', 'reminder', 'expected_statuses'],
             array_keys($form->validate([])['errors']),
         );
     },
@@ -57,7 +59,7 @@ return [
             ['name', str_repeat('ü', 101)], ['name', "a\nb"], ['name', "\xff"], ['name', ['x']],
             ['url', 'example.org'], ['url', 'http://127.0.0.1/'], ['url', 'http://[::1]/'], ['url', 'http://user@example.org/'],
             ['method', 'DELETE'], ['method', 'get'],
-            ['interval', '59'], ['interval', '30'], ['interval', ''],
+            ['reminder', ''], ['reminder', '60'], ['interval', '59'], ['interval', '30'], ['interval', ''],
             ['timeout', '0'], ['timeout', '21'], ['timeout', '1.5'], ['timeout', '010'], ['timeout', '-1'],
             ['confirm_failures', '0'], ['confirm_failures', '11'],
             ['expected_statuses', '99'],

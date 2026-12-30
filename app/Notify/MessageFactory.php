@@ -13,7 +13,11 @@ final readonly class MessageFactory
     /** Address of the installation. The cron job cannot know it, and the Host header of a visitor is not reliable. */
     public const string BASE_URL = 'base_url';
 
-    private const array TEXT_KEYS = [MonitorEvent::DOWN => 'notify.down', MonitorEvent::UP => 'notify.up'];
+    private const array TEXT_KEYS = [
+        MonitorEvent::DOWN => 'notify.down',
+        MonitorEvent::UP => 'notify.up',
+        MonitorEvent::REMINDER => 'notify.reminder',
+    ];
 
     public function __construct(private SettingsRepo $settings)
     {

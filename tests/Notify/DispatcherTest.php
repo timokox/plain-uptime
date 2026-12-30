@@ -20,7 +20,7 @@ $with = static fn (callable $test) => withMigratedDb(static function (Db $db) us
     $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, (new Notifier($monitors, $incidents, new OutboxRepo($db)))->notify(...));
     $create = static fn (string $name): int => $monitors->create(MonitorRepo::TYPE_HTTP, [
         'name' => $name, 'target' => 'https://example.org/', 'interval_seconds' => 60,
-        'timeout_seconds' => 5, 'confirm_failures' => 1, 'settings' => [],
+        'timeout_seconds' => 5, 'confirm_failures' => 1, 'reminder_seconds' => null, 'settings' => [],
     ], 0, 0);
     $check = static fn (int $id, int $at, ?string $error = null) => $lifecycle->record(
         $monitors->find($id), new CheckResult($error === null, error: $error), $at, $at,
@@ -52,7 +52,7 @@ return [
             $check($id, 1_782_900_000, 'dns');
             (new MonitorRepo($db))->update($id, [
                 'name' => 'Renamed', 'target' => 'https://example.org/', 'interval_seconds' => 60,
-                'timeout_seconds' => 5, 'confirm_failures' => 1, 'settings' => [],
+                'timeout_seconds' => 5, 'confirm_failures' => 1, 'reminder_seconds' => null, 'settings' => [],
             ], 0);
             (new SettingsRepo($db))->set('base_url', 'https://status.example.org/sub');
             testDispatcher($db, $channel)->run(1_782_900_000, $lots);

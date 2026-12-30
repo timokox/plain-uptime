@@ -205,6 +205,7 @@ final class MonitorController
             'isUnreadable' => $monitor !== null && $stored === null,
             'methods' => HttpSettings::METHODS,
             'intervals' => MonitorForm::INTERVALS,
+            'reminders' => MonitorForm::REMINDERS,
         ]);
     }
 

@@ -51,7 +51,7 @@ $interval = match ($minutes) {
                     <?php foreach ($messages as $message): ?>
                     <tr>
                         <td><?= e(formatTime($message['created_at'])) ?></td>
-                        <td><?= e(t('notify.' . ($message['event'] === 'monitor.up' ? 'up' : 'down') . '.name')) ?><span class="table__note"><?= e($message['monitor_name']) ?></span></td>
+                        <td><?= e(t('notify.' . str_replace('monitor.', '', $message['event']) . '.name')) ?><span class="table__note"><?= e($message['monitor_name']) ?></span></td>
                         <td><a href="<?= e(url("/channels/{$message['channel_id']}")) ?>"><?= e($message['channel_name']) ?></a></td>
                         <td>
                             <?= e(t("notify.error.{$message['error']}")) ?>

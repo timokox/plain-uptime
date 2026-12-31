@@ -13,6 +13,7 @@ use App\Notify\ChannelForm;
 use App\Repos\CronRunRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
+use App\Stats\Statistics;
 
 /** Shows whether the cron job works and how to set it up. */
 final class SystemController
@@ -25,6 +26,7 @@ final class SystemController
         private readonly CronRunRepo $runs,
         private readonly MonitorRepo $monitors,
         private readonly OutboxRepo $outbox,
+        private readonly Statistics $statistics,
         private readonly ?string $origin,
         private readonly int $now,
     ) {}
@@ -44,9 +46,25 @@ final class SystemController
             'runs' => $runs,
             'messages' => $this->outbox->withErrors(self::SHOWN_MESSAGES),
             'isRetried' => ($_GET['notice'] ?? null) === 'retried',
+            'keptDays' => $this->statistics->keptDays(),
+            'keptDaysOptions' => Statistics::KEPT_DAYS,
+            'isKeptSaved' => ($_GET['notice'] ?? null) === 'kept',
             'cronCommand' => CronSetup::command(Config::get('root')),
             'cronUrl' => CronSetup::url((string) $this->origin, Config::get('base_path'), Config::get('cron_token')),
         ]);
+    }
+
+    /** @param array<string, string> $params */
+    public function saveKeptDays(array $params): string
+    {
+        $days = $_POST['kept_days'] ?? null;
+        // Only a changed request can contain another value than the list offers.
+        if (!in_array($days, array_map(strval(...), Statistics::KEPT_DAYS), true)) {
+            throw new HttpException(404);
+        }
+        $this->statistics->setKeptDays((int) $days);
+
+        return redirect(url('/system', ['notice' => 'kept']) . '#data-title');
     }
 
     /** @param array<string, string> $params */

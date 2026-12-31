@@ -67,7 +67,7 @@ Jede Seite erfordert eine Anmeldung. Eine Sitzung endet nach 12 Stunden ohne Anf
 
 Fehlgeschlagene Anmeldungen sind innerhalb von 15 Minuten begrenzt: 5 für denselben Benutzernamen von derselben Adresse und 20 von einer Adresse. Ein Browser, der schon einmal angemeldet war, hat einen eigenen Zähler. Greift eine Sperre, können Sie warten oder den Browser eine ALTCHA-Prüfung lösen lassen und Ihr Passwort dann erneut eingeben. Die Prüfung braucht JavaScript und HTTPS. Sie ist Teil der Anwendung; es wird nichts von anderen Servern geladen.
 
-Unter Ihrem Benutzernamen oben können Sie Sprache und Zeitzone einstellen und das Passwort ändern. Eine Passwortänderung meldet alle anderen Browser ab.
+Unter Ihrem Benutzernamen oben können Sie Benutzername, E-Mail-Adresse und Passwort ändern sowie Sprache und Zeitzone einstellen. Für einen neuen Namen oder eine neue Adresse brauchen Sie Ihr aktuelles Passwort. Eine Passwortänderung meldet alle anderen Browser ab.
 
 ## Cronjob
 
@@ -91,6 +91,12 @@ Zugangsdaten und Header-Werte werden mit dem `app_key` aus `config/config.php` v
 Ein einzelner Fehler ist noch kein Ausfall. Wenn die Zeit reicht, wird die Prüfung nach wenigen Sekunden wiederholt. Gelingt sie dann, wird der Fehler verworfen. Sonst folgt die nächste Prüfung nach höchstens einer Minute. Erst wenn so viele Prüfungen in Folge fehlgeschlagen sind, wie unter „Bestätigungen“ eingestellt ist, gilt der Monitor als ausgefallen. Bei 1 Bestätigung geschieht das sofort und ohne Wiederholung.
 
 „Ausfälle“ listet alle mit Beginn, Ende, Dauer und Ursache auf, die Seite eines Monitors zeigt nur seine eigenen. Als Beginn zählt der erste Fehler, nicht die Bestätigung. Ein Ausfall endet auch, wenn Sie den Monitor pausieren oder seine Adresse ändern. „Jetzt prüfen“ ändert den Zustand nur, wenn der Monitor noch auf seine erste Prüfung wartet und das Ziel erreichbar ist.
+
+### Verfügbarkeit und gespeicherte Daten
+
+Die Seite eines Monitors zeigt die Verfügbarkeit der letzten 24 Stunden, 7 und 30 Tage: den Anteil der erfolgreichen Prüfungen, auf zwei Nachkommastellen abgerundet. Zeiträume beginnen mit einer vollen Stunde. Pausen zählen nicht mit.
+
+Einzelne Prüfungen bleiben 14 Tage gespeichert, einstellbar unter „System“. Bevor sie gelöscht werden, fasst der Cronjob sie je Stunde und je Tag (UTC) zusammen. Stundenwerte bleiben 90 Tage, Tageswerte und Ausfälle dauerhaft erhalten. Bei 50 Monitoren mit Minutenintervall bleibt die Datenbank bei etwa 60 MB.
 
 ### Interne Adressen prüfen
 

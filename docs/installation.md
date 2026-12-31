@@ -67,7 +67,7 @@ Every page needs a login. A session ends after 12 hours without a request, and a
 
 Failed logins are limited within 15 minutes: 5 for the same user name from the same address, and 20 from one address. A browser that has logged in before has its own counter. Once a lock applies, you can wait, or let the browser solve an ALTCHA check and enter your password again. The check needs JavaScript and HTTPS. It is part of the application; nothing is loaded from elsewhere.
 
-Under your user name at the top you can set the language and the time zone and change the password. Changing the password logs out all other browsers.
+Under your user name at the top you can change your user name, e-mail address and password, and set the language and the time zone. A new user name or address needs your current password. Changing the password logs out all other browsers.
 
 ## Cron job
 
@@ -91,6 +91,12 @@ Credentials and header values are stored encrypted with the `app_key` from `conf
 A single failure is not an outage yet. If time allows, the check is repeated after a few seconds, and if that succeeds, the failure is forgotten. Otherwise the next check follows after one minute at most. Only when as many checks in a row have failed as set under “Confirmations” does the monitor count as down. With 1 confirmation this happens at once, without a repetition.
 
 “Outages” lists all of them with start, end, duration and cause; the page of each monitor shows its own. The start is the time of the first failure, not of the confirmation. An outage also ends when you pause the monitor or change its address. “Check now” does not affect the state, unless the monitor is still waiting for its first check and the target is up.
+
+### Uptime and stored data
+
+The page of a monitor shows the uptime of the last 24 hours, 7 and 30 days: the share of successful checks, rounded down to two decimals. Periods begin with a full hour. Paused time does not count.
+
+Single checks are kept for 14 days, which you can change under “System”. Before they are deleted, the cron job sums them up per hour and per day (UTC). Hourly figures are kept for 90 days, daily figures and outages for good. With 50 monitors checked every minute, the database stays at about 60 MB.
 
 ### Checking internal addresses
 

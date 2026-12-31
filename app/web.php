@@ -61,7 +61,9 @@ use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
+use App\Repos\StatsRepo;
 use App\Repos\UserRepo;
+use App\Stats\Statistics;
 
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -171,6 +173,7 @@ if ($isInstalled) {
         $incidentRepo = new IncidentRepo($db);
         $channelRepo = new ChannelRepo($db);
         $cronRuns = new CronRunRepo($db);
+        $statistics = new Statistics($db, new StatsRepo($db), $settings);
         $monitors = new MonitorController(
             $view,
             $monitorRepo,
@@ -187,6 +190,7 @@ if ($isInstalled) {
                 $webBudget,
             ),
             $cronRuns,
+            $statistics,
             $now,
         );
         $system = new SystemController(
@@ -194,6 +198,7 @@ if ($isInstalled) {
             $cronRuns,
             $monitorRepo,
             new OutboxRepo($db),
+            $statistics,
             Request::origin($_SERVER),
             $now,
         );
@@ -233,6 +238,7 @@ if ($isInstalled) {
         $router->get('/mail', $mail->show(...));
         $router->post('/mail', $mail->save(...));
         $router->post('/system/messages/{id}/retry', $system->retry(...));
+        $router->post('/system/data', $system->saveKeptDays(...));
         $router->get('/system', $system->show(...));
         $router->get('/incidents', (new IncidentController($view, $incidentRepo, $now))->index(...));
         $router->get('/monitors', $monitors->index(...));

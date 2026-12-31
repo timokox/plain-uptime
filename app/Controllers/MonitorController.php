@@ -18,6 +18,8 @@ use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
+use App\Stats\Statistics;
+use App\Stats\Totals;
 
 /** Pages to list, create, change, pause and delete monitors. */
 final class MonitorController
@@ -36,6 +38,7 @@ final class MonitorController
         private readonly MonitorForm $form,
         private readonly ManualCheck $manualCheck,
         private readonly CronRunRepo $runs,
+        private readonly Statistics $statistics,
         private readonly int $now,
     ) {}
 
@@ -63,6 +66,7 @@ final class MonitorController
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
             'isUnreadable' => $credentials === null,
+            'totals' => $this->totals($monitor['id']),
             'channels' => $this->channels->ofMonitor($monitor['id']),
             'incidents' => $this->incidents->ofMonitor($monitor['id'], $this->now, self::SHOWN_INCIDENTS),
             'latest' => $this->monitors->latestResults($monitor['id'], self::SHOWN_RESULTS),
@@ -207,6 +211,17 @@ final class MonitorController
             'intervals' => MonitorForm::INTERVALS,
             'reminders' => MonitorForm::REMINDERS,
         ]);
+    }
+
+    /** @return array<int, Totals> by number of days */
+    private function totals(int $monitorId): array
+    {
+        $totals = array_map(
+            fn (int $days): Totals => $this->statistics->totals($days, $this->now, $monitorId)[$monitorId] ?? new Totals(),
+            Statistics::PERIODS,
+        );
+
+        return array_combine(Statistics::PERIODS, $totals);
     }
 
     /**

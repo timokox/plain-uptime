@@ -84,6 +84,30 @@ $interval = match ($minutes) {
         <?= $view->partial('cron-setup', ['cronCommand' => $cronCommand, 'cronUrl' => $cronUrl]) ?>
     </section>
 
+    <section class="page__section" aria-labelledby="data-title">
+        <h2 id="data-title"><?= e(t('system.data.title')) ?></h2>
+        <?php if ($isKeptSaved): ?>
+        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t('system.data.saved')) ?></span></p>
+        <?php endif; ?>
+        <p><?= e(t('system.data.text')) ?></p>
+        <form class="form" method="post" action="<?= e(url('/system/data')) ?>">
+            <?= $view->partial('csrf') ?>
+            <?= $view->partial('select', [
+                'name' => 'kept_days',
+                'label' => t('system.data.kept_days'),
+                'hint' => t('system.data.kept_days_hint'),
+                'value' => (string) $keptDays,
+                'options' => array_combine($keptDaysOptions, array_map(
+                    static fn (int $days): string => t('system.data.days', ['count' => $days]),
+                    $keptDaysOptions,
+                )),
+                'error' => null,
+                'isFocused' => false,
+            ]) ?>
+            <button class="button" type="submit"><?= e(t('monitors.save')) ?></button>
+        </form>
+    </section>
+
     <?php if ($runs !== []): ?>
     <section class="page__section" aria-labelledby="runs-title">
         <h2 id="runs-title"><?= e(t('system.runs_title')) ?></h2>

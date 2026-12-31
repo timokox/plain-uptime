@@ -76,6 +76,35 @@ $results = $check === null ? [] : array_filter([
         <p class="page__hint"><?= e(t('check.hint')) ?></p>
     </section>
 
+    <section class="page__section" aria-labelledby="stats-title">
+        <h2 id="stats-title"><?= e(t('stats.title')) ?></h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="stats-title">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col"><?= e(t('stats.period')) ?></th>
+                        <th scope="col"><?= e(t('stats.uptime')) ?></th>
+                        <th scope="col"><?= e(t('stats.average')) ?></th>
+                        <th scope="col"><?= e(t('stats.range')) ?></th>
+                        <th scope="col"><?= e(t('stats.checks')) ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($totals as $days => $total): ?>
+                    <tr>
+                        <th scope="row"><?= e(t("stats.days.$days")) ?></th>
+                        <td><?= e($total->uptime() === null ? '–' : t('stats.percent', ['number' => formatNumber($total->uptime(), 2)])) ?></td>
+                        <td><?= e($milliseconds($total->averageMs()) ?? '–') ?></td>
+                        <td><?= e($total->minMs === null ? '–' : t('stats.from_to', ['min' => $total->minMs, 'max' => $total->maxMs])) ?></td>
+                        <td><?= e($total->checks) ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p class="page__hint"><?= e(t('stats.hint')) ?></p>
+    </section>
+
     <section class="page__section" aria-labelledby="incidents-title">
         <h2 id="incidents-title"><?= e(t('incidents.latest_title')) ?></h2>
         <?php if ($incidents === []): ?>

@@ -20,6 +20,7 @@ use App\Controllers\OverviewController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
 use App\Controllers\ResetController;
+use App\Controllers\StatusPageController;
 use App\Controllers\SystemController;
 use App\Controllers\TemplateController;
 use App\Controllers\UpdateController;
@@ -61,6 +62,7 @@ use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
 use App\Repos\StatsRepo;
+use App\Repos\StatusPageRepo;
 use App\Repos\UserRepo;
 use App\Stats\Statistics;
 
@@ -256,6 +258,21 @@ if ($isInstalled) {
         $router->post('/channels/{id}/delete', $channels->delete(...));
         $router->get('/mail', $mail->show(...));
         $router->post('/mail', $mail->save(...));
+        $statusPages = new StatusPageController(
+            $view,
+            new StatusPageRepo($db),
+            $monitorRepo,
+            $user,
+            $settings->get(MessageFactory::BASE_URL) ?? $suggestedUrl,
+            $now,
+        );
+        $router->get('/status-pages', $statusPages->index(...));
+        $router->post('/status-pages', $statusPages->create(...));
+        $router->get('/status-pages/new', $statusPages->showNew(...));
+        $router->get('/status-pages/{id}', $statusPages->show(...));
+        $router->post('/status-pages/{id}', $statusPages->update(...));
+        $router->get('/status-pages/{id}/delete', $statusPages->showDelete(...));
+        $router->post('/status-pages/{id}/delete', $statusPages->delete(...));
         $router->post('/system/messages/{id}/retry', $system->retry(...));
         $router->get('/system/data', $system->showData(...));
         $router->post('/system/data', $system->saveKeptDays(...));

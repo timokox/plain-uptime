@@ -474,6 +474,34 @@
     }
 }
 
+/* Monitors of a status page: whether to show it, its public name and its place. */
+.shown-monitor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    gap: var(--space-s);
+    align-items: center;
+}
+
+.shown-monitor .checkbox,
+.shown-monitor .field__error {
+    grid-column: 1 / -1;
+}
+
+.shown-monitor .checkbox {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+    .shown-monitor {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6rem;
+    }
+
+    .shown-monitor .checkbox {
+        grid-column: auto;
+    }
+}
+
 /* Installer */
 
 .languages {

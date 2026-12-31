@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $pages = [
     '/channels' => 'channels.title',
+    '/status-pages' => 'status_pages.title',
     '/mail' => 'mail.title',
     '/system' => 'system.cron_title',
     '/system/data' => 'system.data.title',

@@ -82,7 +82,14 @@ The application cannot notice its own failure: if your host is down, the cron jo
 
 ## Monitors
 
-The overview shows current outages first, and below them all monitors with the last 24 hours in half hours. It refreshes itself every 30 seconds. “Create monitor” asks for an HTTP or HTTPS address, and everything else has defaults. Monitors of the same group stand together. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause. The method is under “Advanced settings”: for an ordinary website, keep GET. HEAD fetches only the headers, and POST sends an empty request.
+The overview shows current outages first, and below them all monitors with the last 24 hours in half hours. It refreshes itself every 30 seconds. “Create monitor” asks for what to check, and everything else has defaults. Monitors of the same group stand together. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause. The method is under “Advanced settings”: for an ordinary website, keep GET. HEAD fetches only the headers, and POST sends an empty request.
+
+The kind of check is chosen when a monitor is created and cannot be changed later:
+
+- **Website**: any HTTP or HTTPS address. The status code decides.
+- **Text on a page**: like a website, and a text has to be in the source of the page, or must not be. Only the first megabyte is searched.
+- **Port**: whether a TCP port accepts connections. Nothing is sent. Many hosts block outgoing connections to ports other than 80 and 443; the check then always fails.
+- **DNS**: whether a domain has the expected A, AAAA, CNAME, MX, NS or TXT records. Further records do no harm. DNS checks run one after another at the end of a run, because PHP cannot ask for several at once. They need the PHP function `dns_get_record`.
 
 Credentials and header values are stored encrypted with the `app_key` from `config/config.php` and are not shown again. Without this key they are lost. Do not put secret tokens into the address: it is stored and shown unencrypted.
 

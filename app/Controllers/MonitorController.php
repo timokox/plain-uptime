@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Checks\Credentials;
 use App\Checks\CredentialStore;
+use App\Checks\DnsRecords;
 use App\Checks\HttpSettings;
 use App\Checks\KeywordType;
 use App\Checks\ManualCheck;
@@ -50,6 +51,7 @@ final class MonitorController
 
         return $this->view->render('monitors/show', [
             'monitor' => $monitor,
+            'hasTimeout' => $this->types->get($monitor['type'])->fixedTimeout() === null,
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
             'isUnreadable' => $credentials === null,
@@ -206,6 +208,7 @@ final class MonitorController
             ),
             'isUnreadable' => $monitor !== null && $stored === null,
             'methods' => $type === 'keyword' ? KeywordType::METHODS : HttpSettings::METHODS,
+            'recordTypes' => array_keys(DnsRecords::TYPES),
             'keywordModes' => KeywordType::MODES,
             'groups' => $this->monitors->groups(),
             'intervals' => MonitorForm::INTERVALS,

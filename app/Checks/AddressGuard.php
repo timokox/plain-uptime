@@ -76,27 +76,19 @@ final readonly class AddressGuard
     /** @return list<string> */
     private static function resolve(string $host): array
     {
-        // Some hosts disable the function.
-        if (!function_exists('dns_get_record')) {
+        if (!Dns::isAvailable()) {
             return gethostbynamel($host) ?: [];
         }
 
-        // A name server that does not answer would block for 10 seconds or more. glibc reads this setting
-        // with every query; other systems ignore it.
-        if (function_exists('putenv') && getenv('RES_OPTIONS') === false) {
-            putenv('RES_OPTIONS=timeout:2 attempts:1');
-        }
-
-        // The final dot keeps the search domain of the server out of it.
-        $ipv4 = @dns_get_record($host . '.', DNS_A);
-        if ($ipv4 === false) {
+        $ipv4 = Dns::records($host, DNS_A);
+        if ($ipv4 === null) {
             // The name server has failed, so do not wait for it a second time.
             return [];
         }
 
         return [
             ...array_column($ipv4, 'ip'),
-            ...array_column(@dns_get_record($host . '.', DNS_AAAA) ?: [], 'ipv6'),
+            ...array_column(Dns::records($host, DNS_AAAA) ?? [], 'ipv6'),
         ];
     }
 }

@@ -15,6 +15,8 @@ $yesNo = static fn (bool $is): string => t($is ? 'monitors.yes' : 'monitors.no')
 $facts = [
     t('monitors.target') => $monitor['target'],
     t('monitors.type_label') => t("monitors.type.{$monitor['type']}"),
+    t('monitors.field.record_type') => $settings['record_type'] ?? '',
+    t('monitors.field.expected') => implode(', ', $settings['expected'] ?? []),
     t('monitors.field.keyword') => $settings['keyword'] ?? '',
     t('monitors.field.keyword_mode') => isset($settings['keyword_mode']) ? t("monitors.keyword_mode.{$settings['keyword_mode']}") : '',
     t('monitors.field.is_case_sensitive') => isset($settings['is_case_sensitive']) ? $yesNo($settings['is_case_sensitive']) : '',
@@ -23,7 +25,7 @@ $facts = [
     t('monitors.field.group') => $monitor['group_name'],
     t('monitors.field.method') => $settings['method'] ?? '',
     t('monitors.field.expected_statuses') => $settings['expected_statuses'] ?? '',
-    t('monitors.field.timeout') => $monitor['timeout_seconds'],
+    t('monitors.field.timeout') => $hasTimeout ? $monitor['timeout_seconds'] : '',
     t('monitors.field.redirects') => isset($settings['is_following_redirects']) ? $yesNo($settings['is_following_redirects']) : '',
     t('monitors.field.login') => $hasLogin ? t('monitors.stored') : '',
     t('monitors.field.headers') => implode(', ', $headerNames),

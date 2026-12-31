@@ -82,7 +82,14 @@ Die Anwendung kann ihren eigenen Ausfall nicht bemerken: Fällt Ihr Hoster aus, 
 
 ## Monitore
 
-Die Übersicht zeigt zuerst laufende Ausfälle und darunter alle Monitore mit den letzten 24 Stunden in halben Stunden. Sie aktualisiert sich alle 30 Sekunden selbst. „Monitor anlegen“ fragt nach einer HTTP- oder HTTPS-Adresse, alles andere ist voreingestellt. Monitore mit derselben Gruppe stehen zusammen. „Jetzt prüfen“ startet eine einzelne Prüfung und zeigt Ergebnis, Antwortzeit und gegebenenfalls die Fehlerursache an. Die Methode steht unter „Erweiterte Einstellungen“: Für eine normale Website bleibt es bei GET. HEAD ruft nur die Kopfdaten ab, POST sendet eine leere Anfrage.
+Die Übersicht zeigt zuerst laufende Ausfälle und darunter alle Monitore mit den letzten 24 Stunden in halben Stunden. Sie aktualisiert sich alle 30 Sekunden selbst. „Monitor anlegen“ fragt, was geprüft werden soll, alles andere ist voreingestellt. Monitore mit derselben Gruppe stehen zusammen. „Jetzt prüfen“ startet eine einzelne Prüfung und zeigt Ergebnis, Antwortzeit und gegebenenfalls die Fehlerursache an. Die Methode steht unter „Erweiterte Einstellungen“: Für eine normale Website bleibt es bei GET. HEAD ruft nur die Kopfdaten ab, POST sendet eine leere Anfrage.
+
+Die Art der Prüfung wählen Sie beim Anlegen, später lässt sie sich nicht mehr ändern:
+
+- **Website**: jede HTTP- oder HTTPS-Adresse. Es zählt der Statuscode.
+- **Text auf einer Seite**: wie eine Website, zusätzlich muss ein Text im Quelltext der Seite vorkommen oder fehlen. Durchsucht wird nur das erste Megabyte.
+- **Port**: ob ein TCP-Port Verbindungen annimmt. Gesendet wird nichts. Viele Hoster sperren ausgehende Verbindungen zu anderen Ports als 80 und 443, dann schlägt die Prüfung immer fehl.
+- **DNS**: ob eine Domain die erwarteten Einträge der Art A, AAAA, CNAME, MX, NS oder TXT hat. Weitere Einträge stören nicht. DNS-Prüfungen laufen am Ende eines Laufs nacheinander, weil PHP nicht mehrere gleichzeitig abfragen kann. Sie brauchen die PHP-Funktion `dns_get_record`.
 
 Zugangsdaten und Header-Werte werden mit dem `app_key` aus `config/config.php` verschlüsselt gespeichert und nicht wieder angezeigt. Ohne diesen Schlüssel sind sie verloren. Tragen Sie geheime Tokens nicht in die Adresse ein: Sie wird unverschlüsselt gespeichert und angezeigt.
 

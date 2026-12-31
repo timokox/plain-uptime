@@ -26,7 +26,7 @@ final class Runner
     private const float MAX_WAIT_SECONDS = 0.5;
     private const float RETRY_DELAY_SECONDS = 3.0;
     /** Trying again cannot change these. */
-    private const array FINAL_ERRORS = ['blocked_address', 'credentials_unreadable', 'internal'];
+    private const array FINAL_ERRORS = ['blocked_address', 'credentials_unreadable', 'internal', 'dns_unavailable'];
 
     private CurlMultiHandle $multi;
     /**

@@ -24,6 +24,7 @@ final readonly class MonitorTypes
             'http' => $http,
             'keyword' => new KeywordType($http),
             'tcp' => new TcpType($guard),
+            'dns' => new DnsType(),
         ]);
     }
 

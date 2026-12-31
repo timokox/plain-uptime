@@ -5,10 +5,13 @@ declare(strict_types=1);
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
 use App\Checks\CronJob;
+use App\Checks\DnsType;
 use App\Checks\HostCache;
+use App\Checks\HttpType;
 use App\Checks\MonitorLifecycle;
 use App\Checks\MonitorTypes;
 use App\Checks\Runner;
+use App\Checks\TcpType;
 use App\Core\Crypto;
 use App\Core\Db;
 use App\Core\Lock;
@@ -146,6 +149,40 @@ return [
         assertTrue(microtime(true) - $start >= 3, 'no retry');
         assertSame(['pending', 1], [$monitors->find($id)['state'], $monitors->find($id)['consecutive_failures']]);
         assertSame(1, count($monitors->latestResults($id, 5)));
+    }),
+
+    'types that run one by one get their share next to slow servers' => fn () => withMigratedDb(function (Db $db) use ($add): void {
+        $monitors = new MonitorRepo($db);
+        foreach (range(1, 8) as $number) {
+            $add($monitors, testTarget('/slow/9000'), timeout: 2);
+        }
+        $values = ['name' => 'x', 'interval_seconds' => 60, 'timeout_seconds' => 2, 'confirm_failures' => 1];
+        $dns = $monitors->create('dns', [...$values, 'target' => 'example.org', 'settings' => ['record_type' => 'A', 'expected' => []]], RUN_AT, 1);
+        $failing = $monitors->create('dns', [...$values, 'target' => 'gone.example.org', 'settings' => ['record_type' => 'A', 'expected' => []]], RUN_AT, 1);
+        $port = $monitors->create('tcp', [...$values, 'target' => '127.0.0.1:8199', 'settings' => []], 1, 1);
+        $guard = new AddressGuard(true);
+        $types = new MonitorTypes([
+            'http' => new HttpType($guard, new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
+            'tcp' => new TcpType($guard),
+            'dns' => new DnsType(static fn (string $host): array => $host === 'example.org' ? [['type' => 'A', 'ip' => '192.0.2.1']] : []),
+        ]);
+        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents = new IncidentRepo($db));
+        $start = microtime(true);
+        $summary = (new Runner($monitors, $lifecycle, $types, new HostCache($guard), 1, static fn (): int => RUN_AT))->run(7);
+        assertTrue(microtime(true) - $start < 7 && $summary->remaining > 0);
+        assertSame(['up', 'down', 'up'], array_map(fn (int $id): string => $monitors->find($id)['state'], [$dns, $failing, $port]));
+        assertSame('dns_missing', $incidents->ofMonitor($failing, RUN_AT, 1)[0]['cause']);
+    }),
+
+    'a monitor of an unknown type fails without stopping the others' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
+        $monitors = new MonitorRepo($db);
+        $unknown = $add($monitors, 'http://127.0.0.1/');
+        $db->run("UPDATE monitors SET type = 'other'");
+        $ok = $add($monitors, testTarget('/status/200'));
+        $log = ini_set('error_log', '/dev/null');
+        assertSame(2, $runner($db)->run(10)->checked);
+        ini_set('error_log', $log);
+        assertSame(['internal', null], [$monitors->latestResults($unknown, 1)[0]['error'], $monitors->latestResults($ok, 1)[0]['error']]);
     }),
 
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(

@@ -37,6 +37,7 @@ $reminderTexts = array_map(
 );
 $methodTexts = array_map(static fn (string $method): string => t("monitors.method.$method"), $methods);
 $keywordTexts = array_map(static fn (string $mode): string => t("monitors.keyword_mode.$mode"), $keywordModes);
+$recordTexts = array_map(static fn (string $name): string => t("monitors.record_type.$name"), $recordTypes);
 // An error must not hide behind the closed part.
 $advanced = ['method', 'expected_statuses', 'timeout', 'confirm_failures', 'username', 'password'];
 $isAdvancedOpen = array_filter(
@@ -85,6 +86,18 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                 <?php if ($type === 'tcp'): ?>
                 <?= $field('host', ['hint' => t('monitors.field.host_hint'), 'isFocused' => $isFirstFocused('host')]) ?>
                 <?= $field('port', ['type' => 'number', 'hint' => t('monitors.field.port_hint'), 'min' => 1, 'max' => 65535]) ?>
+                <?php elseif ($type === 'dns'): ?>
+                <?= $field('domain', ['hint' => t('monitors.field.domain_hint'), 'isFocused' => $isFirstFocused('domain')]) ?>
+                <?= $select('record_type', array_combine($recordTypes, $recordTexts)) ?>
+                <?= $view->partial('textarea', [
+                    'name' => 'expected',
+                    'label' => t('monitors.field.expected'),
+                    'hint' => t('monitors.field.expected_hint'),
+                    'value' => $input['expected'],
+                    'rows' => 3,
+                    'error' => $error('expected'),
+                    'isFocused' => $firstError === 'expected',
+                ]) ?>
                 <?php else: ?>
                 <?= $field('url', ['type' => 'url', 'hint' => t('monitors.field.url_hint'), 'isFocused' => $isFirstFocused('url')]) ?>
                 <?php endif; ?>

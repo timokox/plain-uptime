@@ -35,6 +35,27 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
     </section>
     <?php endif; ?>
 
+    <?php if (!$isNew): ?>
+    <section class="box" aria-labelledby="messages-title">
+        <div class="box__head">
+            <h2 id="messages-title"><?= e(t('status_messages.title')) ?></h2>
+            <a class="button is-secondary" href="<?= e(url("$action/messages/new")) ?>"><?= e(t('status_messages.create')) ?></a>
+        </div>
+        <?php if ($messages === []): ?>
+        <p class="box__body"><?= e(t('status_messages.empty')) ?></p>
+        <?php endif; ?>
+        <?php foreach ($messages as $message): ?>
+        <div class="entry">
+            <div class="entry__text">
+                <a href="<?= e(url("$action/messages/{$message['id']}")) ?>"><b><?= e($message['title']) ?></b></a>
+                <span class="small muted"><?= e(formatTime($message['created_at'])) ?></span>
+            </div>
+            <span class="state is-<?= $message['resolved_at'] === null ? 'warning' : 'up' ?>"><?= $view->partial($message['resolved_at'] === null ? 'icons/warning' : 'icons/check') ?><?= e(t("status.stage.{$message['updates'][0]['stage']}")) ?></span>
+        </div>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
+
     <form class="box box__body form" method="post" action="<?= e(url($action)) ?>" novalidate>
         <?= $view->partial('csrf') ?>
         <?= $view->partial('field', [

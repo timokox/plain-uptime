@@ -147,3 +147,17 @@
 .incident.is-open {
     box-shadow: inset 4px 0 0 var(--color-down-fill);
 }
+
+.message {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem var(--space-box);
+}
+
+.message h3 {
+    overflow-wrap: anywhere;
+}
+
+.message.is-open {
+    box-shadow: inset 4px 0 0 var(--color-partial-fill);
+}

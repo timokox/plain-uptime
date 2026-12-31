@@ -7,6 +7,7 @@ use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\SettingsRepo;
 use App\Repos\StatsRepo;
+use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
 use App\Stats\Statistics;
 use App\Status\Health;
@@ -28,7 +29,7 @@ $with = static fn (callable $test) => withMigratedDb(static function (Db $db) us
             $db->insert('checks', ['monitor_id' => $monitor, 'checked_at' => $at + $i, 'is_ok' => (int) ($i < $good), 'error' => 'secret_error', 'detail' => 'secret detail']);
         }
     };
-    $test(new StatusReport($pages, $statistics, $runs), $id, $add, $db, $statistics, $runs);
+    $test(new StatusReport($pages, new StatusMessageRepo($db), $statistics, $runs), $id, $add, $db, $statistics, $runs);
 });
 
 return [
@@ -36,6 +37,9 @@ return [
         $of = static fn (array $states, bool $isCurrent = true): Health => Health::of($states, $isCurrent);
         assertSame(Health::Up, $of(['up', 'paused', 'pending']));
         assertSame(Health::Partial, $of(['up', 'down']));
+        assertSame([Health::Partial, Health::Down, Health::Unknown], [
+            Health::of(['up'], true, true), Health::of(['down'], true, true), Health::of(['up'], false, true),
+        ]);
         assertSame(Health::Down, $of(['down', 'paused']));
         assertSame(Health::Unknown, $of(['paused', 'pending']));
         assertSame(Health::Unknown, $of([]));

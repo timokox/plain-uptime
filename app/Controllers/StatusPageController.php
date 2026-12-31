@@ -9,6 +9,7 @@ use App\Core\View;
 use App\Install\InstallForm;
 use App\Notify\ChannelForm;
 use App\Repos\MonitorRepo;
+use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
 use App\Status\PageCache;
 use App\Status\StatusPageForm;
@@ -17,7 +18,9 @@ use DateTimeZone;
 /** Pages to list, create, change and delete public status pages. Visitors get theirs from app/status.php. */
 final class StatusPageController
 {
-    private const array NOTICES = ['created', 'changed', 'deleted'];
+    private const array NOTICES = ['created', 'changed', 'deleted', 'message_deleted'];
+
+    private const int SHOWN_MESSAGES = 20;
 
     /**
      * @param array<string, mixed> $user the logged-in user
@@ -26,6 +29,7 @@ final class StatusPageController
     public function __construct(
         private readonly View $view,
         private readonly StatusPageRepo $pages,
+        private readonly StatusMessageRepo $messages,
         private readonly MonitorRepo $monitors,
         private readonly PageCache $cache,
         private readonly array $user,
@@ -134,6 +138,7 @@ final class StatusPageController
             'input' => $input,
             'errors' => $errors,
             'page' => $page,
+            'messages' => $page === null ? [] : $this->messages->ofPage($page['id'], 0, self::SHOWN_MESSAGES),
             // The monitors of the page come first and in its order.
             'monitorNames' => array_replace(array_intersect_key($input['monitors'], $names), $names),
             'address' => $page === null ? null : $this->baseUrl . relativeUrl("/status/{$page['slug']}"),

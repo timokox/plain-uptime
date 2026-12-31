@@ -419,6 +419,20 @@ summary {
     outline-color: var(--color-on-accent);
 }
 
+/* Updates of a message on a status page, newest first */
+
+.updates {
+    display: grid;
+    gap: 0.9rem;
+    padding: 0;
+    list-style: none;
+}
+
+.updates__text {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
 /* Label and value pairs */
 
 .facts__row {

@@ -15,6 +15,7 @@ use App\Install\InstallForm;
 use App\Repos\CronRunRepo;
 use App\Repos\SettingsRepo;
 use App\Repos\StatsRepo;
+use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
 use App\Stats\Statistics;
 use App\Status\Badge;
@@ -40,7 +41,7 @@ return static function (string $slug, bool $isBadge, string $method, int $now): 
 
         $pages = new StatusPageRepo($db);
         $page = $pages->findBySlug($slug) ?? throw new HttpException(404);
-        $report = new StatusReport($pages, new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), new CronRunRepo($db));
+        $report = new StatusReport($pages, new StatusMessageRepo($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), new CronRunRepo($db));
         $render = static fn (Closure $content): string => inLanguage($page['locale'], $page['timezone'], $content);
         if ($isBadge) {
             $svg = $render(static fn (): string => Badge::svg($report->health($page['id'], $now)));

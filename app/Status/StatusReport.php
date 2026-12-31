@@ -6,6 +6,7 @@ namespace App\Status;
 
 use App\Checks\CronStatus;
 use App\Repos\CronRunRepo;
+use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
 use App\Stats\Statistics;
 use App\Stats\Totals;
@@ -18,24 +19,27 @@ final readonly class StatusReport
 
     private const int DAY = 86_400;
     private const int MAX_INCIDENTS = 50;
+    private const int MAX_MESSAGES = 20;
     /** A day with less uptime counts as an outage, one with more only as a disruption. */
     private const float MIN_UPTIME = 95.0;
 
     public function __construct(
         private StatusPageRepo $pages,
+        private StatusMessageRepo $messages,
         private Statistics $statistics,
         private CronRunRepo $runs,
     ) {}
 
     public function health(int $pageId, int $now): Health
     {
-        return Health::of(array_column($this->pages->monitors($pageId), 'state'), $this->isCurrent($now));
+        return Health::of(array_column($this->pages->monitors($pageId), 'state'), $this->isCurrent($now), $this->messages->hasOpen($pageId));
     }
 
     /**
      * @return array{
      *     health: Health,
      *     monitors: list<array{name: string, state: string, uptime: ?float, days: list<array{start: int, state: string, uptime: ?float}>, troubled: int}>,
+     *     messages: list<array<string, mixed>>,
      *     incidents: list<array{name: string, started_at: int, ended_at: ?int, duration_seconds: int}>,
      *     now: int,
      * }
@@ -47,13 +51,14 @@ final readonly class StatusReport
         $history = $this->statistics->daysOfPage($pageId, self::DAYS, $now);
 
         return [
-            'health' => Health::of(array_column($monitors, 'state'), $isCurrent),
+            'health' => Health::of(array_column($monitors, 'state'), $isCurrent, $this->messages->hasOpen($pageId)),
             'monitors' => array_map(static fn (array $monitor): array => self::monitor(
                 $monitor['name'],
                 $isCurrent ? $monitor['state'] : Health::Unknown->value,
                 $history[$monitor['id']] ?? [],
                 $now,
             ), $monitors),
+            'messages' => $this->messages->ofPage($pageId, $now - self::INCIDENT_DAYS * self::DAY, self::MAX_MESSAGES),
             'incidents' => $this->pages->incidents($pageId, $now - self::INCIDENT_DAYS * self::DAY, $now, self::MAX_INCIDENTS),
             'now' => $now,
         ];

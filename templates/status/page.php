@@ -8,6 +8,8 @@ use App\Status\StatusReport;
 $title = $page['title'];
 $icons = ['up' => 'check', 'partial' => 'warning', 'down' => 'error', 'paused' => 'pause'];
 $percent = static fn (float $uptime): string => formatNumber($uptime, $uptime === 100.0 ? 0 : 2);
+$open = array_filter($messages, static fn (array $message): bool => $message['resolved_at'] === null);
+$resolved = array_filter($messages, static fn (array $message): bool => $message['resolved_at'] !== null);
 $days = ['days' => StatusReport::DAYS];
 ?>
 <header class="status-header">
@@ -17,6 +19,18 @@ $days = ['days' => StatusReport::DAYS];
 </header>
 <main class="status">
     <p class="health is-<?= e($health->value) ?>"><?= $view->partial('icons/' . ($icons[$health->value] ?? 'pending')) ?><b><?= e(t("status.health.{$health->value}")) ?></b></p>
+
+    <?php if ($open !== []): ?>
+    <section class="status__part" aria-labelledby="open-title">
+        <h2 id="open-title"><?= e(t('status.messages_open')) ?></h2>
+        <?php foreach ($open as $message): ?>
+        <article class="box message is-open">
+            <h3><?= e($message['title']) ?></h3>
+            <?= $view->partial('status-updates', ['updates' => $message['updates']]) ?>
+        </article>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
 
     <section class="status__part" aria-labelledby="services-title">
         <h2 id="services-title"><?= e(t('status.services')) ?></h2>
@@ -44,6 +58,18 @@ $days = ['days' => StatusReport::DAYS];
         <p class="status__legend small muted" aria-hidden="true"><?php foreach (['up', 'partial', 'down', 'none'] as $state): ?><span><span class="days"><i class="is-<?= e($state) ?>"></i></span><?= e(t("status.legend.$state")) ?></span><?php endforeach; ?></p>
         <?php endif; ?>
     </section>
+
+    <?php if ($resolved !== []): ?>
+    <section class="status__part" aria-labelledby="resolved-title">
+        <h2 id="resolved-title"><?= e(t('status.messages_resolved', ['days' => StatusReport::INCIDENT_DAYS])) ?></h2>
+        <?php foreach ($resolved as $message): ?>
+        <article class="box message">
+            <h3><?= e($message['title']) ?></h3>
+            <?= $view->partial('status-updates', ['updates' => $message['updates']]) ?>
+        </article>
+        <?php endforeach; ?>
+    </section>
+    <?php endif; ?>
 
     <section class="status__part" aria-labelledby="incidents-title">
         <h2 id="incidents-title"><?= e(t('status.incidents', ['days' => StatusReport::INCIDENT_DAYS])) ?></h2>

@@ -20,6 +20,7 @@ use App\Controllers\OverviewController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
 use App\Controllers\ResetController;
+use App\Controllers\StatusMessageController;
 use App\Controllers\StatusPageController;
 use App\Controllers\SystemController;
 use App\Controllers\TemplateController;
@@ -62,6 +63,7 @@ use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
 use App\Repos\StatsRepo;
+use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
 use App\Repos\UserRepo;
 use App\Stats\Statistics;
@@ -265,11 +267,15 @@ if ($isInstalled) {
         $router->post('/channels/{id}/delete', $channels->delete(...));
         $router->get('/mail', $mail->show(...));
         $router->post('/mail', $mail->save(...));
+        $statusPageRepo = new StatusPageRepo($db);
+        $statusMessageRepo = new StatusMessageRepo($db);
+        $pageCache = new PageCache($root . '/storage/cache', $root . '/storage/locks');
         $statusPages = new StatusPageController(
             $view,
-            new StatusPageRepo($db),
+            $statusPageRepo,
+            $statusMessageRepo,
             $monitorRepo,
-            new PageCache($root . '/storage/cache', $root . '/storage/locks'),
+            $pageCache,
             $user,
             $settings->get(MessageFactory::BASE_URL) ?? $suggestedUrl,
             $now,
@@ -281,6 +287,13 @@ if ($isInstalled) {
         $router->post('/status-pages/{id}', $statusPages->update(...));
         $router->get('/status-pages/{id}/delete', $statusPages->showDelete(...));
         $router->post('/status-pages/{id}/delete', $statusPages->delete(...));
+        $statusMessages = new StatusMessageController($view, $statusPageRepo, $statusMessageRepo, $pageCache, $now);
+        $router->post('/status-pages/{id}/messages', $statusMessages->create(...));
+        $router->get('/status-pages/{id}/messages/new', $statusMessages->showNew(...));
+        $router->get('/status-pages/{id}/messages/{message}', $statusMessages->show(...));
+        $router->post('/status-pages/{id}/messages/{message}', $statusMessages->addUpdate(...));
+        $router->get('/status-pages/{id}/messages/{message}/delete', $statusMessages->showDelete(...));
+        $router->post('/status-pages/{id}/messages/{message}/delete', $statusMessages->delete(...));
         $router->post('/system/messages/{id}/retry', $system->retry(...));
         $router->get('/system/data', $system->showData(...));
         $router->post('/system/data', $system->saveKeptDays(...));

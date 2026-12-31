@@ -37,7 +37,7 @@ $interval = match ($minutes) {
         <div class="box__body"><?= $view->partial('alert', ['kind' => 'up', 'text' => t('system.messages.retried')]) ?></div>
         <?php endif; ?>
         <?php if ($messages !== []): ?>
-        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="messages-title">
+        <div class="table-scroll" tabindex="0" role="group" aria-labelledby="messages-title">
             <table class="table">
                 <thead>
                     <tr>
@@ -90,7 +90,7 @@ $interval = match ($minutes) {
     <?php if ($runs !== []): ?>
     <section class="box" aria-labelledby="runs-title">
         <div class="box__head"><h2 id="runs-title"><?= e(t('system.runs_title')) ?></h2></div>
-        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="runs-title">
+        <div class="table-scroll" tabindex="0" role="group" aria-labelledby="runs-title">
             <table class="table">
                 <thead>
                     <tr>

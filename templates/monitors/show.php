@@ -203,7 +203,7 @@ $chartData = json_encode([
                 <?php if ($latest === []): ?>
                 <p class="box__body muted"><?= e(t('monitors.no_results')) ?></p>
                 <?php else: ?>
-                <div class="table-scroll" tabindex="0" role="region" aria-labelledby="results-title">
+                <div class="table-scroll" tabindex="0" role="group" aria-labelledby="results-title">
                     <table class="table">
                         <thead>
                             <tr>

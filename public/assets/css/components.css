@@ -502,6 +502,12 @@ summary {
     font: inherit;
 }
 
+/* Safari lets long options widen the page otherwise. */
+select.field__input {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 textarea.field__input {
     line-height: 1.5;
     resize: vertical;

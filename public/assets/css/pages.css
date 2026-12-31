@@ -438,9 +438,12 @@
     line-height: 1.2;
 }
 
+/* Clipped, so that the drawing never widens the page before the script has adapted it. */
 .chart {
     width: 100%;
+    min-width: 0;
     height: 16rem;
+    overflow-x: clip;
 }
 
 /* The script reads the colours from here, because a canvas knows no custom properties. */

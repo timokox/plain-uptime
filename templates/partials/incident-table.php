@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Expects $incidents, $hasMonitor (whether to show which monitor it was) and $labelledBy (ID of the heading).
 ?>
-<div class="table-scroll" tabindex="0" role="region" aria-labelledby="<?= e($labelledBy) ?>">
+<div class="table-scroll" tabindex="0" role="group" aria-labelledby="<?= e($labelledBy) ?>">
     <table class="table is-stacked">
         <thead>
             <tr>

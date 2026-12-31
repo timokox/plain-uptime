@@ -45,7 +45,7 @@ $title = t('info.title');
             <p><?= e(t('info.log_empty')) ?></p>
             <?php else: ?>
             <p><?= e(t('info.log_text', ['count' => count($log['lines']), 'file' => "storage/logs/{$log['name']}"])) ?></p>
-            <pre class="code is-log" tabindex="0" role="region" aria-labelledby="log-title"><code><?= e(implode("\n", $log['lines'])) ?></code></pre>
+            <pre class="code is-log" tabindex="0" role="group" aria-labelledby="log-title"><code><?= e(implode("\n", $log['lines'])) ?></code></pre>
             <?php endif; ?>
         </div>
     </section>

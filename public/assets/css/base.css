@@ -130,7 +130,9 @@ a:hover {
     color: var(--color-accent-strong);
 }
 
-:focus-visible {
+/* Safari focuses the parts of a date field, not the field itself. */
+:focus-visible,
+input:focus-within {
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
 }

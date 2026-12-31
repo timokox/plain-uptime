@@ -27,6 +27,7 @@ final readonly class MonitorTypes
             'tls' => new TlsType($tcp),
             'tcp' => $tcp,
             'dns' => new DnsType(),
+            'heartbeat' => new HeartbeatType(),
         ]);
     }
 

@@ -19,6 +19,11 @@ final readonly class TlsType implements MonitorType
     {
     }
 
+    public function isPassive(): bool
+    {
+        return false;
+    }
+
     public function isParallel(): bool
     {
         return true;

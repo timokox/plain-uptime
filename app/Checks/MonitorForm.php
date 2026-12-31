@@ -69,13 +69,15 @@ final readonly class MonitorForm
         $own = $this->type->validate($post, $stored, $storedTarget);
         $name = trim(FormInput::text($post, 'name'));
         $fixedTimeout = $this->type->fixedTimeout();
+        // A call that is missing stays missing, so there is nothing to confirm.
+        $confirmations = $this->type->isPassive() ? '1' : trim(FormInput::text($post, 'confirm_failures'));
         $input = [
             // What is checked is enough to start.
             'name' => $name === '' ? mb_substr($own->suggestedName, 0, self::MAX_NAME_LENGTH) : $name,
             'group' => trim(FormInput::text($post, 'group')),
             'interval' => FormInput::text($post, 'interval'),
             'timeout' => $fixedTimeout === null ? trim(FormInput::text($post, 'timeout')) : (string) $fixedTimeout,
-            'confirm_failures' => trim(FormInput::text($post, 'confirm_failures')),
+            'confirm_failures' => $confirmations,
             'reminder' => FormInput::text($post, 'reminder'),
             ...$own->input,
         ];
@@ -86,7 +88,7 @@ final readonly class MonitorForm
             'input' => $input,
             'errors' => array_filter([
                 ...$own->errors,
-                'name' => self::nameError($input['name']),
+                'name' => $own->errors['name'] ?? self::nameError($input['name']),
                 'group' => self::nameError($input['group']),
                 'interval' => $choice('interval', self::INTERVALS),
                 'timeout' => $choice('timeout', range(1, self::MAX_TIMEOUT), 'timeout'),

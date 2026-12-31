@@ -48,7 +48,8 @@ final readonly class MessageFactory
             $url = $this->link("/monitors/{$monitor['id']}");
             $values = [
                 'monitor' => $monitor['name'],
-                'target' => $monitor['target'],
+                // A monitor that waits for calls has no target.
+                'target' => $monitor['target'] !== '' ? $monitor['target'] : t('monitors.type.heartbeat'),
                 'state' => t(Message::isAboutOutage($entry['event']) ? 'monitors.state.down' : 'monitors.state.up'),
                 'url' => $url ?? '',
                 'time' => formatTime($occurredAt),

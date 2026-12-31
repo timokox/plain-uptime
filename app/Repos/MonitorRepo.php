@@ -7,6 +7,7 @@ namespace App\Repos;
 use App\Checks\CheckResult;
 use App\Checks\MonitorState;
 use App\Core\Db;
+use SensitiveParameter;
 
 /** A monitor is an array of its columns, with settings as an array instead of JSON. */
 final class MonitorRepo
@@ -55,16 +56,23 @@ final class MonitorRepo
     /**
      * @param array{name: string, group_name?: string, target: string, settings: array<string, mixed>, interval_seconds: int,
      *        timeout_seconds: int, confirm_failures: int, reminder_seconds: ?int} $values
+     * @param string|null $heartbeatToken only for monitors that wait for calls
      * @return int ID of the new monitor
      */
-    public function create(string $type, array $values, int $nextCheckAt, int $now): int
-    {
+    public function create(
+        string $type,
+        array $values,
+        int $nextCheckAt,
+        int $now,
+        #[SensitiveParameter] ?string $heartbeatToken = null,
+    ): int {
         return $this->db->insert('monitors', [
             ...self::encode($values),
             'type' => $type,
             'state' => self::STATE_PENDING,
             'next_check_at' => $nextCheckAt,
             'created_at' => $now,
+            'heartbeat_token' => $heartbeatToken,
         ]);
     }
 
@@ -107,7 +115,7 @@ final class MonitorRepo
     }
 
     /**
-     * Monitors to check, the longest overdue first.
+     * Monitors to check, the longest overdue first. Those that wait for calls are not among them.
      *
      * @return list<array<string, mixed>>
      */
@@ -115,9 +123,36 @@ final class MonitorRepo
     {
         return array_map(self::decode(...), $this->db->all(
             'SELECT ' . self::COLUMNS . ' FROM monitors
-            WHERE next_check_at <= :until AND state <> :paused ORDER BY next_check_at, id LIMIT :limit',
+            WHERE next_check_at <= :until AND state <> :paused AND heartbeat_token IS NULL ORDER BY next_check_at, id LIMIT :limit',
             ['until' => $until, 'paused' => self::STATE_PAUSED, 'limit' => $limit],
         ));
+    }
+
+    public function idByToken(#[SensitiveParameter] string $token): ?int
+    {
+        return $this->db->value('SELECT id FROM monitors WHERE heartbeat_token = :token', ['token' => $token]);
+    }
+
+    /** @return list<int> monitors whose call should have come before $now. New ones wait for the first without a limit. */
+    public function withoutPing(int $now): array
+    {
+        return array_column($this->db->all(
+            'SELECT id FROM monitors WHERE heartbeat_token IS NOT NULL AND next_check_at < :now AND state IN (:up, :down)
+            ORDER BY next_check_at, id',
+            ['now' => $now, 'up' => self::STATE_UP, 'down' => self::STATE_DOWN],
+        ), 'id');
+    }
+
+    /** @param int $deadline the next call has to come by then */
+    public function savePing(int $id, int $now, int $deadline): void
+    {
+        $this->db->run('UPDATE monitors SET last_ping_at = :now WHERE id = :id', ['now' => $now, 'id' => $id]);
+        $this->setNextCheck($id, $deadline);
+    }
+
+    public function setNextCheck(int $id, int $nextCheckAt): void
+    {
+        $this->db->run('UPDATE monitors SET next_check_at = :next WHERE id = :id', ['next' => $nextCheckAt, 'id' => $id]);
     }
 
     /** @return int|null in seconds, of the monitors that are not paused; null when there are none */

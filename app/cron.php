@@ -7,6 +7,7 @@ declare(strict_types=1);
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
 use App\Checks\CronJob;
+use App\Checks\Heartbeats;
 use App\Checks\HostCache;
 use App\Checks\MonitorLifecycle;
 use App\Checks\MonitorTypes;
@@ -61,9 +62,10 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
     $incidents = new IncidentRepo($db);
     $outbox = new OutboxRepo($db);
     $notifier = new Notifier($monitors, $incidents, $outbox);
+    $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...));
     $runner = new Runner(
         $monitors,
-        new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...)),
+        $lifecycle,
         MonitorTypes::create($guard, new CredentialStore($crypto), Config::get('name') . '/' . Config::get('version')),
         new HostCache($guard),
         (int) Config::get('parallel_checks'),
@@ -87,6 +89,7 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
         new Lock($storage . '/locks', 'cron'),
         new CronRunRepo($db),
         $runner,
+        new Heartbeats($monitors, $lifecycle),
         $notifier,
         $dispatcher,
         new ResetMailer($reset, $mailStore, new Mailer(Config::get('name')), $settings),

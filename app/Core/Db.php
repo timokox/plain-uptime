@@ -14,6 +14,8 @@ use Throwable;
 /** Thin wrapper around an SQLite connection. Parameters are always named (":id") and passed separately. */
 final class Db
 {
+    private const int SQLITE_BUSY = 5;
+
     private function __construct(private readonly PDO $pdo)
     {
     }
@@ -41,6 +43,13 @@ final class Db
         }
 
         return self::open($file);
+    }
+
+    /** Whether another process kept the database locked for too long. */
+    public static function isBusy(PDOException $exception): bool
+    {
+        // The lower byte is the kind of error, the rest only adds detail.
+        return (($exception->errorInfo[1] ?? 0) & 0xff) === self::SQLITE_BUSY;
     }
 
     /**

@@ -104,4 +104,15 @@ return [
         assertSame('memory', Db::open(':memory:')->enableWal());
         assertSame('wal', Db::open($directory . '/test.sqlite')->enableWal());
     }),
+
+    'a locked database is told apart from other errors' => fn () => withTempDir(function (string $directory): void {
+        $db = Db::open("{$directory}/data.sqlite");
+        $db->run('CREATE TABLE a (id INTEGER PRIMARY KEY)');
+        $db->insert('a', ['id' => 1]);
+        assertSame(false, Db::isBusy(assertThrows(PDOException::class, fn () => $db->insert('a', ['id' => 1]))));
+        $other = new PDO("sqlite:{$directory}/data.sqlite", options: [PDO::ATTR_TIMEOUT => 0]);
+        $db->transaction(function () use ($other): void {
+            assertSame(true, Db::isBusy(assertThrows(PDOException::class, fn () => $other->exec('BEGIN IMMEDIATE'))));
+        });
+    }),
 ];

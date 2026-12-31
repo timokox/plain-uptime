@@ -76,6 +76,25 @@ $request = Request::fromGlobals($_SERVER, $_GET);
 $isHttps = Request::isHttps($_SERVER);
 Config::set('base_path', $request->basePath);
 
+// Scripts call these addresses, so there is no session, no cookie and no CSRF token.
+if (preg_match('#\A/hb/([^/]+)\z#', $request->path, $matches) === 1) {
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: no-store');
+    // Callers may hang up early.
+    ignore_user_abort(true);
+    try {
+        (require __DIR__ . '/heartbeat.php')($matches[1], $request->method, $now);
+        echo "OK\n";
+    } catch (HttpException $exception) {
+        http_response_code($exception->status);
+        foreach ($exception->headers as $name => $value) {
+            header($name . ': ' . $value);
+        }
+        echo $exception->getMessage(), "\n";
+    }
+    exit;
+}
+
 $root = Config::get('root');
 $session = new Session($request->basePath, $isHttps, $root . '/storage/sessions');
 $csrf = new Csrf($session);
@@ -166,6 +185,7 @@ if ($isInstalled) {
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
         $credentials = new CredentialStore($crypto);
         $types = MonitorTypes::create($guard, $credentials, Config::get('name') . '/' . Config::get('version'));
+        $suggestedUrl = Request::origin($_SERVER) . encodePath($request->basePath);
         $webBudget = TimeBudget::forWeb((int) ini_get('max_execution_time'));
         $monitorRepo = new MonitorRepo($db);
         $incidentRepo = new IncidentRepo($db);
@@ -188,6 +208,7 @@ if ($isInstalled) {
                 $webBudget,
             ),
             $statistics,
+            $settings->get(MessageFactory::BASE_URL) ?? $suggestedUrl,
             $now,
         );
         $overview = new OverviewController($view, $monitorRepo, $incidentRepo, $channelRepo, $cronRuns, $statistics, $now);
@@ -221,7 +242,6 @@ if ($isInstalled) {
             $user,
             $now,
         );
-        $suggestedUrl = Request::origin($_SERVER) . encodePath($request->basePath);
         $mail = new MailController($view, $mailStore, $settings, $suggestedUrl);
         $router->get('/channels', $channels->index(...));
         $router->post('/channels', $channels->create(...));

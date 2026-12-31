@@ -41,7 +41,7 @@ $hasGroups = $groups !== [];
                 <div class="row__state"><?= $view->partial('state', ['state' => $monitor['state'], 'isShort' => true]) ?></div>
                 <div class="row__name">
                     <a href="<?= e(url("/monitors/{$monitor['id']}")) ?>"><?= e($monitor['name']) ?></a>
-                    <span class="row__target"><?= e($monitor['target']) ?></span>
+                    <span class="row__target"><?= e($monitor['target'] !== '' ? $monitor['target'] : t("monitors.type.{$monitor['type']}")) ?></span>
                 </div>
                 <?= $view->partial('history', ['slots' => $history[$monitor['id']] ?? []]) ?>
                 <div><span class="row__label"><?= e(t('stats.days.1')) ?></span><?= e($percent(($day[$monitor['id']] ?? null)?->uptime())) ?></div>

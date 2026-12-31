@@ -6,6 +6,7 @@ use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
 use App\Checks\CronJob;
 use App\Checks\DnsType;
+use App\Checks\Heartbeats;
 use App\Checks\HostCache;
 use App\Checks\HttpType;
 use App\Checks\MonitorLifecycle;
@@ -185,10 +186,48 @@ return [
         assertSame(['internal', null], [$monitors->latestResults($unknown, 1)[0]['error'], $monitors->latestResults($ok, 1)[0]['error']]);
     }),
 
+    'one run handles all kinds of monitors and reports what is missing' => fn () => withMigratedDb(
+        fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner, $add): void {
+            [$monitors, $incidents] = [new MonitorRepo($db), new IncidentRepo($db)];
+            $values = ['interval_seconds' => 60, 'timeout_seconds' => 2, 'confirm_failures' => 1];
+            $http = $add($monitors, testTarget('/status/200'));
+            $tls = $monitors->create('tls', [...$values, 'name' => 'TLS', 'target' => '127.0.0.1:1', 'settings' => ['warn_days' => 14]], RUN_AT, 1);
+            $settings = ['grace_seconds' => 60];
+            [$late, $punctual, $new] = array_map(
+                static fn (string $name): int => $monitors->create('heartbeat', [...$values, 'name' => $name, 'target' => '', 'settings' => $settings], 1, 1, $name),
+                ['late', 'punctual', 'new'],
+            );
+            $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db));
+            $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...));
+            $lifecycle->recordPing($late, RUN_AT - 121);
+            $lifecycle->recordPing($punctual, RUN_AT - 120);
+            addTestChannel($db, [$http, $tls, $late, $punctual, $new]);
+            $channel = new RecordingChannel();
+            $job = new CronJob(
+                new Lock($directory, 'cron'),
+                new CronRunRepo($db),
+                $runner($db),
+                new Heartbeats($monitors, $lifecycle),
+                $notifier,
+                testDispatcher($db, $channel),
+                testResetMailer($db),
+                new Statistics($db, new StatsRepo($db), new SettingsRepo($db)),
+                static fn (): int => RUN_AT,
+            );
+            assertSame(2, $job->run('cli', 10)->checked);
+            assertSame(['up', 'down', 'down', 'up', 'pending'], array_map(
+                static fn (int $id): string => $monitors->find($id)['state'],
+                [$http, $tls, $late, $punctual, $new],
+            ));
+            assertSame(['Down: late'], array_column($channel->sent, 'subject'));
+            assertTrue(str_contains($channel->sent[0]->text, 'Address: Heartbeat'), $channel->sent[0]->text);
+        }),
+    ),
+
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(
         fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner): void {
             $runs = new CronRunRepo($db);
-            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), fn (): int => RUN_AT);
+            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Heartbeats(new MonitorRepo($db), new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db))), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), fn (): int => RUN_AT);
             $other = new Lock($directory, 'cron');
             $other->acquire();
             assertSame(null, $job->run('cli', 5));

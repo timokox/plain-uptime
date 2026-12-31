@@ -7,6 +7,8 @@ namespace App\Controllers;
 use App\Checks\Credentials;
 use App\Checks\CredentialStore;
 use App\Checks\DnsRecords;
+use App\Checks\Heartbeats;
+use App\Checks\HeartbeatType;
 use App\Checks\HttpSettings;
 use App\Checks\KeywordType;
 use App\Checks\ManualCheck;
@@ -40,6 +42,8 @@ final class MonitorController
         private readonly MonitorTypes $types,
         private readonly ManualCheck $manualCheck,
         private readonly Statistics $statistics,
+        /** Address of the installation, for the addresses that others call. */
+        private readonly string $baseUrl,
         private readonly int $now,
     ) {}
 
@@ -48,9 +52,11 @@ final class MonitorController
     {
         $monitor = $this->monitor($params);
         $credentials = $this->credentials->read($monitor);
+        $token = $monitor['heartbeat_token'];
 
         return $this->view->render('monitors/show', [
             'monitor' => $monitor,
+            'heartbeatUrl' => $token === null ? null : $this->baseUrl . relativeUrl("/hb/{$token}"),
             'hasTimeout' => $this->types->get($monitor['type'])->fixedTimeout() === null,
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
@@ -86,7 +92,8 @@ final class MonitorController
 
         $values = $this->values($form);
         // Due at once: with a long interval the first result could otherwise take hours.
-        $id = $this->monitors->create($type, $values, $this->now, $this->now);
+        $token = $this->types->get($type)->isPassive() ? Heartbeats::newToken() : null;
+        $id = $this->monitors->create($type, $values, $this->now, $this->now, $token);
         $this->channels->setForMonitor($id, $this->channelIds());
 
         return redirect(url("/monitors/{$id}", ['notice' => 'created']));
@@ -167,6 +174,9 @@ final class MonitorController
     public function check(array $params): string
     {
         $monitor = $this->monitor($params);
+        if ($this->types->get($monitor['type'])->isPassive()) {
+            throw new HttpException(404);
+        }
         $result = $this->manualCheck->run($monitor);
         $this->lifecycle->record($monitor, $result, $this->now, $this->now, isManual: true);
 
@@ -195,6 +205,7 @@ final class MonitorController
         return $this->view->render('monitors/form', [
             'type' => $type,
             'types' => $this->types->names(),
+            'isPassive' => $this->types->get($type)->isPassive(),
             'hasTimeout' => $this->types->get($type)->fixedTimeout() === null,
             'input' => $input,
             'errors' => $errors,
@@ -213,6 +224,7 @@ final class MonitorController
             'groups' => $this->monitors->groups(),
             'intervals' => MonitorForm::INTERVALS,
             'reminders' => MonitorForm::REMINDERS,
+            'graces' => HeartbeatType::GRACES,
         ]);
     }
 

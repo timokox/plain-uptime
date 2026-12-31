@@ -45,6 +45,7 @@ $isAdvancedOpen = array_filter(
     array_keys($errors),
     static fn (string $name): bool => in_array($name, $advanced, true) || str_starts_with($name, 'header_'),
 ) !== [];
+$graceTexts = array_map(static fn (int $seconds): string => t("monitors.interval.$seconds"), $graces);
 $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.interval.$seconds"), $intervals);
 ?>
 <div class="stack is-form">
@@ -53,7 +54,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
             <p class="small"><a href="<?= e(url($isNew ? '/' : $address)) ?>"><?= e($isNew ? t('monitors.back') : $monitor['name']) ?></a></p>
             <h1><?= e($title) ?></h1>
             <?php if ($isNew): ?>
-            <p class="muted"><?= e(t('monitors.new_text')) ?></p>
+            <p class="muted"><?= e(t($isPassive ? 'monitors.new_heartbeat' : 'monitors.new_text')) ?></p>
             <?php endif; ?>
         </div>
     </header>
@@ -112,7 +113,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                     'error' => $error('expected'),
                     'isFocused' => $firstError === 'expected',
                 ]) ?>
-                <?php else: ?>
+                <?php elseif (!$isPassive): ?>
                 <?= $field('url', ['type' => 'url', 'hint' => t('monitors.field.url_hint'), 'isFocused' => $isFirstFocused('url')]) ?>
                 <?php endif; ?>
                 <?php if ($type === 'keyword'): ?>
@@ -123,7 +124,11 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                     <span><?= e(t('monitors.field.is_case_sensitive')) ?></span>
                 </label>
                 <?php endif; ?>
-                <?= $field('name', ['isRequired' => false, 'hint' => t('monitors.field.name_hint')]) ?>
+                <?= $field('name', [
+                    'isRequired' => $isPassive,
+                    'hint' => t($isPassive ? 'monitors.field.heartbeat_name_hint' : 'monitors.field.name_hint'),
+                    'isFocused' => $isPassive ? $isFirstFocused('name') : $firstError === 'name',
+                ]) ?>
                 <?= $field('group', ['isRequired' => false, 'hint' => t('monitors.field.group_hint'), 'suggestions' => $groups]) ?>
             </div>
         </section>
@@ -131,17 +136,20 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
         <section class="part" aria-labelledby="often-title">
             <div class="part__why">
                 <h2 id="often-title"><?= e(t('monitors.part.often')) ?></h2>
-                <p class="small muted"><?= e(t('monitors.part.often_text')) ?></p>
+                <p class="small muted"><?= e(t($isPassive ? 'monitors.part.often_heartbeat' : 'monitors.part.often_text')) ?></p>
             </div>
             <div class="part__fields">
                 <?= $select('interval', array_combine($intervals, $intervalTexts)) ?>
+                <?php if ($isPassive): ?>
+                <?= $select('grace', array_combine($graces, $graceTexts), t('monitors.field.grace_hint')) ?>
+                <?php endif; ?>
             </div>
         </section>
 
         <section class="part" id="channels" aria-labelledby="who-title">
             <div class="part__why">
                 <h2 id="who-title"><?= e(t('monitors.part.who')) ?></h2>
-                <p class="small muted"><?= e(t('monitors.part.who_text')) ?></p>
+                <p class="small muted"><?= e(t($isPassive ? 'monitors.part.who_heartbeat' : 'monitors.part.who_text')) ?></p>
             </div>
             <div class="part__fields">
                 <?php if ($channels === []): ?>
@@ -159,6 +167,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
             </div>
         </section>
 
+        <?php if (!$isPassive): ?>
         <details class="more"<?php if ($isAdvancedOpen): ?> open<?php endif; ?>>
             <summary><?= e(t('monitors.part.more')) ?><span class="small muted"><?= e(t('monitors.part.more_text')) ?></span></summary>
             <section class="part" aria-labelledby="success-title">
@@ -231,6 +240,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
             </fieldset>
             <?php endif; ?>
         </details>
+        <?php endif; ?>
 
         <div class="box__foot actions">
             <button class="button" type="submit"><?= e(t($isNew ? 'monitors.create' : 'monitors.save')) ?></button>

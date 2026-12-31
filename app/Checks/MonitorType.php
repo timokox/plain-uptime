@@ -10,6 +10,9 @@ use SensitiveParameter;
 /** What can be checked. A new type also needs an entry in MonitorTypes, its fields in the form and its texts. */
 interface MonitorType
 {
+    /** Whether the monitor waits for calls instead of checking something. The Runner never sees these. */
+    public function isPassive(): bool;
+
     /** Whether create() returns a CurlCheck. All other checks run one after another. */
     public function isParallel(): bool;
 

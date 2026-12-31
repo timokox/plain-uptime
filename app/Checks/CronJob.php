@@ -20,6 +20,7 @@ final readonly class CronJob
         private Lock $lock,
         private CronRunRepo $runs,
         private Runner $runner,
+        private Heartbeats $heartbeats,
         private Notifier $notifier,
         private Dispatcher $dispatcher,
         private ResetMailer $resets,
@@ -44,6 +45,8 @@ final readonly class CronJob
                 $this->resets->reserve($now, $budgetSeconds),
             );
             $summary = $this->runner->run($budgetSeconds - $reserve);
+            // With the time of now, because calls kept coming in during the checks.
+            $this->heartbeats->findMissing(($this->clock)());
             $this->notifier->remind($now);
             $this->dispatcher->run($now, $secondsLeft);
             $this->resets->run($now, $secondsLeft);

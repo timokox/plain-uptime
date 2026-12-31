@@ -4,7 +4,7 @@ Self-hosted uptime monitoring for ordinary shared web hosting. It is written in 
 
 ## Status
 
-Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. Monitors for websites, texts on a page, TLS certificates, TCP ports and DNS records are checked by a cron job, and confirmed failures are recorded as outages with their duration and cause. Outages, recoveries and certificates that expire soon are reported by e-mail, Telegram, Discord, Slack, ntfy or webhook. Do not rely on it as your only monitoring yet.
+Early development. A browser installer sets up the database and the administrator account, every page needs a login, and the interface is available in German and English. Monitors for websites, texts on a page, TLS certificates, TCP ports and DNS records are checked by a cron job, scripts can report by calling an address (heartbeat), and confirmed failures are recorded as outages with their duration and cause. Outages, recoveries and certificates that expire soon are reported by e-mail, Telegram, Discord, Slack, ntfy or webhook. Do not rely on it as your only monitoring yet.
 
 ## Planned features
 

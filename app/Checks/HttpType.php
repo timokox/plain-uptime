@@ -23,6 +23,11 @@ final readonly class HttpType implements MonitorType
         private string $userAgent,
     ) {}
 
+    public function isPassive(): bool
+    {
+        return false;
+    }
+
     public function isParallel(): bool
     {
         return true;

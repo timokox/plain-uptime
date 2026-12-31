@@ -62,24 +62,59 @@ final readonly class MonitorLifecycle
                 return null;
             }
 
-            $state = MonitorState::after($current, $result->isOk, $checkedAt);
             if ($replacedCheckId !== null) {
                 $this->monitors->deleteResult($replacedCheckId);
             }
-            $checkId = $this->monitors->addResult($current['id'], $result, $checkedAt);
-            $this->monitors->setState(
-                $current['id'],
-                $state,
-                $state->state === $current['state'] ? $current['state_changed_at'] : $checkedAt,
-                $checkedAt,
-                $runStartedAt + $state->secondsToNextCheck,
-            );
-            $this->handleEvent($current['id'], $state, $checkedAt);
-            if ($result->expiresAt !== null) {
-                $this->handleExpiry($current, $result->expiresAt, $checkedAt);
+
+            $state = MonitorState::after($current, $result->isOk, $checkedAt);
+
+            return $this->save($current, $state, $result, $checkedAt, $runStartedAt + $state->secondsToNextCheck);
+        });
+    }
+
+    /**
+     * A call that a monitor waits for. It counts as a successful check, but at most one of them is stored for
+     * each interval, however often the calls come.
+     *
+     * @return bool false when the monitor was deleted
+     */
+    public function recordPing(int $id, int $now): bool
+    {
+        return $this->db->transaction(function () use ($id, $now): bool {
+            $monitor = $this->monitors->find($id);
+            if ($monitor === null) {
+                return false;
+            }
+            $deadline = self::pingDeadline($monitor, $now);
+            $this->monitors->savePing($id, $now, $deadline);
+            $interval = $monitor['interval_seconds'];
+            $isStored = $monitor['state'] === MonitorRepo::STATE_UP
+                && intdiv((int) $monitor['last_checked_at'], $interval) === intdiv($now, $interval);
+            if ($monitor['state'] !== MonitorRepo::STATE_PAUSED && !$isStored) {
+                $this->save($monitor, MonitorState::after($monitor, true, $now), new CheckResult(true), $now, $deadline);
             }
 
-            return new RecordedResult($checkId, $state);
+            return true;
+        });
+    }
+
+    /**
+     * Reports that no call came in time. While the outage lasts, this counts as one failed check for each
+     * interval, like with every other monitor.
+     */
+    public function recordMissingPing(int $id, int $now): void
+    {
+        $this->db->transaction(function () use ($id, $now): void {
+            // Read again: a call may have come in since the monitor was found.
+            $monitor = $this->monitors->find($id);
+            $isWaiting = in_array($monitor['state'] ?? null, [MonitorRepo::STATE_UP, MonitorRepo::STATE_DOWN], true);
+            if (!$isWaiting || $monitor['next_check_at'] >= $now) {
+                return;
+            }
+            // Earlier by the tolerance, because runs do not start on the second.
+            $nextAt = $now + $monitor['interval_seconds'] - Runner::TOLERANCE_SECONDS;
+            $state = MonitorState::after($monitor, false, $now);
+            $this->save($monitor, $state, new CheckResult(false, error: 'heartbeat_missing'), $now, $nextAt);
         });
     }
 
@@ -102,11 +137,49 @@ final readonly class MonitorLifecycle
     {
         $this->db->transaction(function () use ($monitor, $values, $now): void {
             $this->monitors->update($monitor['id'], $values, $now);
+            if ($monitor['heartbeat_token'] !== null) {
+                // Whoever calls needs time to change to a new interval as well.
+                $this->monitors->setNextCheck($monitor['id'], self::pingDeadline($values, $now));
+            }
             if ($values['target'] !== $monitor['target']) {
                 $this->monitors->startOver($monitor['id'], $now);
                 $this->incidents->endOpen($monitor['id'], $now, IncidentRepo::END_CHANGED);
             }
         });
+    }
+
+    /**
+     * Stores a result with everything that follows from it. Has to run in a transaction.
+     *
+     * @param array<string, mixed> $monitor before the check
+     */
+    private function save(
+        array $monitor,
+        MonitorState $state,
+        CheckResult $result,
+        int $checkedAt,
+        int $nextCheckAt,
+    ): RecordedResult {
+        $checkId = $this->monitors->addResult($monitor['id'], $result, $checkedAt);
+        $this->monitors->setState(
+            $monitor['id'],
+            $state,
+            $state->state === $monitor['state'] ? $monitor['state_changed_at'] : $checkedAt,
+            $checkedAt,
+            $nextCheckAt,
+        );
+        $this->handleEvent($monitor['id'], $state, $checkedAt);
+        if ($result->expiresAt !== null) {
+            $this->handleExpiry($monitor, $result->expiresAt, $checkedAt);
+        }
+
+        return new RecordedResult($checkId, $state);
+    }
+
+    /** @param array<string, mixed> $monitor or the new values for one, see MonitorRepo::create() */
+    private static function pingDeadline(array $monitor, int $now): int
+    {
+        return $now + $monitor['interval_seconds'] + $monitor['settings']['grace_seconds'];
     }
 
     private function handleEvent(int $monitorId, MonitorState $state, int $now): void

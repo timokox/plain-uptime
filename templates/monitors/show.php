@@ -10,6 +10,7 @@ $settings = $monitor['settings'];
 $state = $monitor['state'];
 $isPaused = $state === 'paused';
 $milliseconds = static fn (?int $count): string => $count === null ? '–' : t('check.milliseconds', ['count' => $count]);
+$isPassive = $heartbeatUrl !== null;
 $yesNo = static fn (bool $is): string => t($is ? 'monitors.yes' : 'monitors.no');
 
 $isWarning = isset($settings['warn_days']);
@@ -33,7 +34,13 @@ $facts = [
     t('monitors.field.keyword_mode') => isset($settings['keyword_mode']) ? t("monitors.keyword_mode.{$settings['keyword_mode']}") : '',
     t('monitors.field.is_case_sensitive') => isset($settings['is_case_sensitive']) ? $yesNo($settings['is_case_sensitive']) : '',
     t('monitors.field.interval') => t("monitors.interval.{$monitor['interval_seconds']}"),
-    t('monitors.rule.label') => t($monitor['confirm_failures'] === 1 ? 'monitors.rule.one' : 'monitors.rule.other', ['count' => $monitor['confirm_failures']]),
+    t('monitors.field.grace') => isset($settings['grace_seconds']) ? t("monitors.interval.{$settings['grace_seconds']}") : '',
+    t('monitors.last_ping') => match (true) {
+        !$isPassive => '',
+        $monitor['last_ping_at'] === null => t('monitors.no_ping'),
+        default => formatTime($monitor['last_ping_at']),
+    },
+    t('monitors.rule.label') => $isPassive ? '' : t($monitor['confirm_failures'] === 1 ? 'monitors.rule.one' : 'monitors.rule.other', ['count' => $monitor['confirm_failures']]),
     t('monitors.field.group') => $monitor['group_name'],
     t('monitors.field.method') => $settings['method'] ?? '',
     t('monitors.field.expected_statuses') => $settings['expected_statuses'] ?? '',
@@ -58,8 +65,11 @@ $uptime = $totals->uptime();
 $figures = [
     t('stats.uptime') => $uptime === null ? '–' : t('stats.percent', ['number' => formatNumber($uptime, 2)]),
     t('stats.outages') => $outages === [] ? '0' : t('stats.outages_value', ['count' => count($outages), 'duration' => formatDuration($downSeconds)]),
-    t('stats.average') => $milliseconds($totals->averageMs()),
-    t('stats.range') => $totals->minMs === null ? '–' : t('stats.from_to', ['min' => $totals->minMs, 'max' => $totals->maxMs]),
+    // Nothing is measured when others call.
+    ...($isPassive ? [] : [
+        t('stats.average') => $milliseconds($totals->averageMs()),
+        t('stats.range') => $totals->minMs === null ? '–' : t('stats.from_to', ['min' => $totals->minMs, 'max' => $totals->maxMs]),
+    ]),
 ];
 $chartData = json_encode([
     ...$chart,
@@ -77,10 +87,12 @@ $chartData = json_encode([
             <h1><?= e($title) ?></h1>
         </div>
         <div class="actions">
+            <?php if (!$isPassive): ?>
             <form method="post" action="<?= e(url("$address/check")) ?>">
                 <?= $view->partial('csrf') ?>
                 <button class="button" type="submit"><?= e(t('check.now')) ?></button>
             </form>
+            <?php endif; ?>
             <form method="post" action="<?= e(url($address . ($isPaused ? '/resume' : '/pause'))) ?>">
                 <?= $view->partial('csrf') ?>
                 <button class="button is-secondary" type="submit"><?= e(t($isPaused ? 'monitors.resume' : 'monitors.pause')) ?></button>
@@ -103,7 +115,7 @@ $chartData = json_encode([
     <div class="band is-<?= e($state) ?>">
         <?= $view->partial('state', ['state' => $state]) ?>
         <?php if ($state === 'pending'): ?>
-        <span><?= e(t('monitors.pending_hint')) ?></span>
+        <span><?= e(t($isPassive ? 'monitors.pending_heartbeat' : 'monitors.pending_hint')) ?></span>
         <?php else: ?>
         <span><?= e(t('monitors.since', ['duration' => formatDuration($now - $monitor['state_changed_at']), 'time' => formatTime($monitor['state_changed_at'])])) ?></span>
         <?php endif; ?>
@@ -122,6 +134,19 @@ $chartData = json_encode([
         <?= $view->partial('facts', ['facts' => $results]) ?>
         <?php endif; ?>
         <p class="box__foot small muted"><?= e(t('check.hint')) ?></p>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($isPassive): ?>
+    <section class="box" aria-labelledby="heartbeat-title">
+        <div class="box__head"><h2 id="heartbeat-title"><?= e(t('monitors.heartbeat.title')) ?></h2></div>
+        <div class="box__body stack">
+            <p><?= e(t('monitors.heartbeat.text')) ?></p>
+            <pre class="code"><code><?= e($heartbeatUrl) ?></code></pre>
+            <p class="small muted"><?= e(t('monitors.heartbeat.example')) ?></p>
+            <pre class="code"><code><?= e("/path/to/backup.sh && curl -fsS -m 10 --retry 3 '$heartbeatUrl'") ?></code></pre>
+            <p class="small muted"><?= e(t('monitors.heartbeat.secret')) ?></p>
+        </div>
     </section>
     <?php endif; ?>
 

@@ -21,6 +21,11 @@ final readonly class TcpType implements MonitorType
         return (str_contains($host, ':') ? "[{$host}]" : $host) . ":{$port}";
     }
 
+    public function isPassive(): bool
+    {
+        return false;
+    }
+
     public function isParallel(): bool
     {
         return true;

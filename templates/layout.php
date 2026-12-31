@@ -9,8 +9,8 @@ $path ??= '';
 $area = match (true) {
     $path === '/' || str_starts_with($path, '/monitors') => 'overview',
     str_starts_with($path, '/incidents') => 'incidents',
-    $path === '/profile' => 'account',
-    in_array(explode('/', $path)[1] ?? '', ['channels', 'mail', 'status-pages', 'system'], true) => 'settings',
+    $path === '/profile' || str_starts_with($path, '/profile/') => 'account',
+    in_array(explode('/', $path)[1] ?? '', ['channels', 'mail', 'maintenance', 'status-pages', 'system'], true) => 'settings',
     default => null,
 };
 $current = static fn (string $name): string => $name === $area ? ' aria-current="true"' : '';

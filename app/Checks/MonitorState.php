@@ -22,13 +22,20 @@ final readonly class MonitorState
         public int $secondsToNextCheck,
     ) {}
 
-    /** @param array<string, mixed> $monitor before the check, not paused */
-    public static function after(array $monitor, bool $isOk, int $checkedAt): self
+    /**
+     * @param array<string, mixed> $monitor before the check, not paused
+     * @param bool $isMaintenance failures are expected then: they start no outage, and only later ones count
+     */
+    public static function after(array $monitor, bool $isOk, int $checkedAt, bool $isMaintenance = false): self
     {
         $isDown = $monitor['state'] === MonitorRepo::STATE_DOWN;
         $interval = $monitor['interval_seconds'];
         if ($isOk) {
             return new self(MonitorRepo::STATE_UP, 0, null, $isDown ? MonitorEvent::UP : null, $interval);
+        }
+
+        if ($isMaintenance && !$isDown) {
+            return new self($monitor['state'], 0, null, null, $interval);
         }
 
         $failures = $monitor['consecutive_failures'] + 1;

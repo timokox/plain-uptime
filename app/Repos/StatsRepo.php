@@ -7,7 +7,10 @@ namespace App\Repos;
 use App\Core\Db;
 use App\Stats\Totals;
 
-/** Results summed up per hour and per day, and the clean-up of what they replace. */
+/**
+ * Results summed up per hour and per day, and the clean-up of what they replace. Results from maintenance windows
+ * never count, neither here nor in the sums.
+ */
 final class StatsRepo
 {
     private const string FROM_CHECKS = 'COUNT(*) AS checks, SUM(is_ok) AS successes,
@@ -43,7 +46,7 @@ final class StatsRepo
             'INSERT INTO stats_hourly (monitor_id, hour_start, ' . self::COLUMNS . ')
             SELECT monitor_id, :hour_start, ' . self::FROM_CHECKS . '
             FROM monitors CROSS JOIN checks ON monitor_id = monitors.id
-            WHERE checked_at >= :start AND checked_at < :end GROUP BY monitor_id
+            WHERE checked_at >= :start AND checked_at < :end AND in_maintenance = 0 GROUP BY monitor_id
             ON CONFLICT (monitor_id, hour_start) DO UPDATE SET ' . self::REPLACE,
             ['hour_start' => $start, 'start' => $start, 'end' => $end],
         );
@@ -77,6 +80,7 @@ final class StatsRepo
                 UNION ALL
                 SELECT monitor_id, ' . self::FROM_CHECKS . '
                 FROM monitors CROSS JOIN checks ON monitor_id = monitors.id AND checked_at >= :checks_from
+                    AND in_maintenance = 0
                 ' . str_replace(':monitor_id', ':checks_monitor_id', $condition) . ' GROUP BY monitor_id
             ) GROUP BY monitor_id',
             [
@@ -103,6 +107,7 @@ final class StatsRepo
         return $this->db->all(
             'SELECT monitor_id, (checked_at - :slots_from) / :seconds AS slot, COUNT(*) AS checks, SUM(is_ok) AS successes
             FROM monitors CROSS JOIN checks ON monitor_id = monitors.id AND checked_at >= :from
+                AND in_maintenance = 0
             GROUP BY monitor_id, slot',
             ['slots_from' => $from, 'seconds' => $seconds, 'from' => $from],
         );
@@ -130,7 +135,7 @@ final class StatsRepo
                 UNION ALL
                 SELECT checks.monitor_id, checked_at, 1, is_ok
                 FROM status_page_monitors AS shown CROSS JOIN checks ON checks.monitor_id = shown.monitor_id
-                WHERE status_page_id = :checks_page AND checked_at >= :checks_from
+                WHERE status_page_id = :checks_page AND checked_at >= :checks_from AND in_maintenance = 0
             ) GROUP BY monitor_id, day_start',
             [
                 'page' => $pageId,
@@ -159,7 +164,8 @@ final class StatsRepo
                 WHERE monitor_id = :monitor_id AND hour_start >= :from AND hour_start < :summed_up_to
                 UNION ALL
                 SELECT checked_at, response_ms, 1 FROM checks
-                WHERE monitor_id = :checks_monitor_id AND checked_at >= :checks_from AND is_ok = 1 AND response_ms IS NOT NULL
+                WHERE monitor_id = :checks_monitor_id AND checked_at >= :checks_from AND is_ok = 1
+                    AND response_ms IS NOT NULL AND in_maintenance = 0
             ) GROUP BY slot HAVING SUM(amount) > 0',
             [
                 'slots_from' => $from,

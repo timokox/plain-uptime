@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Notify;
 
 use App\Checks\MonitorEvent;
+use App\Maintenance\Maintenance;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
@@ -16,6 +17,7 @@ final readonly class Notifier
         private MonitorRepo $monitors,
         private IncidentRepo $incidents,
         private OutboxRepo $outbox,
+        private Maintenance $maintenance,
     ) {}
 
     /** For MonitorLifecycle, which calls it inside its transaction. */
@@ -27,11 +29,17 @@ final readonly class Notifier
         }
     }
 
-    /** Adds what is due while outages go on. For the cron job, after the checks. */
+    /**
+     * Adds what is due while outages go on, but not during maintenance. For the cron job, after the checks.
+     */
     public function remind(int $now): void
     {
         $this->outbox->deleteOutdatedReminders();
         foreach ($this->incidents->withReminder($now) as $incident) {
+            if ($this->maintenance->endOf($incident['monitor_id'], $now, $now) !== null) {
+                $this->outbox->deleteWaitingReminders($incident['id']);
+                continue;
+            }
             // Counted in minutes and not in reminders, so that numbers stay unique when the interval changes.
             $seconds = $incident['reminder_seconds'];
             $dueAfter = intdiv($now - $incident['started_at'], $seconds) * $seconds;

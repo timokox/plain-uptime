@@ -12,8 +12,10 @@ use App\Core\Db;
 use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\Migrator;
+use App\Maintenance\Maintenance;
 use App\Notify\Notifier;
 use App\Repos\IncidentRepo;
+use App\Repos\MaintenanceRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
 
@@ -37,8 +39,9 @@ return static function (#[SensitiveParameter] string $token, string $method, int
 
         $monitors = new MonitorRepo($db);
         $incidents = new IncidentRepo($db);
-        $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db));
-        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...));
+        $maintenance = new Maintenance(new MaintenanceRepo($db));
+        $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db), $maintenance);
+        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $maintenance, $notifier->notify(...));
         if (!(new Heartbeats($monitors, $lifecycle))->ping($token, $now)) {
             throw new HttpException(404);
         }

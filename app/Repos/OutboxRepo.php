@@ -79,6 +79,15 @@ final class OutboxRepo
         );
     }
 
+    /** Reminders that were not sent before a maintenance window began. */
+    public function deleteWaitingReminders(int $incidentId): void
+    {
+        $this->db->run(
+            'DELETE FROM outbox WHERE incident_id = :incident_id AND event = :event AND status = :pending',
+            ['incident_id' => $incidentId, 'event' => MonitorEvent::REMINDER, 'pending' => self::STATUS_PENDING],
+        );
+    }
+
     public function hasDue(int $until): bool
     {
         return $this->db->value('SELECT 1 FROM outbox WHERE ' . self::DUE . ' LIMIT 1', ['until' => $until]) !== null;

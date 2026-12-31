@@ -165,7 +165,7 @@ final class MonitorRepo
     }
 
     /** @return int ID of the result */
-    public function addResult(int $id, CheckResult $result, int $checkedAt): int
+    public function addResult(int $id, CheckResult $result, int $checkedAt, bool $isMaintenance = false): int
     {
         return $this->db->insert('checks', [
             'monitor_id' => $id,
@@ -177,6 +177,7 @@ final class MonitorRepo
             'status_code' => $result->statusCode,
             'error' => $result->error,
             'detail' => $result->detail,
+            'in_maintenance' => (int) $isMaintenance,
         ]);
     }
 

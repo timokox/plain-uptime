@@ -43,7 +43,7 @@ $add = static fn (MonitorRepo $monitors, string $url, int $timeout = 5, int $due
 );
 $runner = static fn (Db $db, int $parallel = 10, ?AddressGuard $guard = null): Runner => new Runner(
     new MonitorRepo($db),
-    new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db)),
+    new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db), testMaintenance($db)),
     MonitorTypes::create($guard ?? new AddressGuard(true), new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
     new HostCache($guard ?? new AddressGuard(true)),
     $parallel,
@@ -167,7 +167,7 @@ return [
             'tcp' => new TcpType($guard),
             'dns' => new DnsType(static fn (string $host): array => $host === 'example.org' ? [['type' => 'A', 'ip' => '192.0.2.1']] : []),
         ]);
-        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents = new IncidentRepo($db));
+        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents = new IncidentRepo($db), testMaintenance($db));
         $start = microtime(true);
         $summary = (new Runner($monitors, $lifecycle, $types, new HostCache($guard), 1, static fn (): int => RUN_AT))->run(7);
         assertTrue(microtime(true) - $start < 7 && $summary->remaining > 0);
@@ -197,8 +197,8 @@ return [
                 static fn (string $name): int => $monitors->create('heartbeat', [...$values, 'name' => $name, 'target' => '', 'settings' => $settings], 1, 1, $name),
                 ['late', 'punctual', 'new'],
             );
-            $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db));
-            $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...));
+            $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db), testMaintenance($db));
+            $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, testMaintenance($db), $notifier->notify(...));
             $lifecycle->recordPing($late, RUN_AT - 121);
             $lifecycle->recordPing($punctual, RUN_AT - 120);
             addTestChannel($db, [$http, $tls, $late, $punctual, $new]);
@@ -227,7 +227,7 @@ return [
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(
         fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner): void {
             $runs = new CronRunRepo($db);
-            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Heartbeats(new MonitorRepo($db), new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db))), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), fn (): int => RUN_AT);
+            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Heartbeats(new MonitorRepo($db), new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db), testMaintenance($db))), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db), testMaintenance($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), fn (): int => RUN_AT);
             $other = new Lock($directory, 'cron');
             $other->acquire();
             assertSame(null, $job->run('cli', 5));

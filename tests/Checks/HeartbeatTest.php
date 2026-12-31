@@ -24,7 +24,7 @@ $values = [
 $with = static fn (callable $test) => withMigratedDb(static function (Db $db) use ($test, $values): void {
     $monitors = new MonitorRepo($db);
     $events = new ArrayObject();
-    $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), static function (MonitorEvent $event) use ($events): void {
+    $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), testMaintenance($db), static function (MonitorEvent $event) use ($events): void {
         $events[] = [$event->type, $event->occurredAt - FIRST_PING];
     });
     $id = $monitors->create('heartbeat', $values, 1, 1, TOKEN);

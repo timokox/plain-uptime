@@ -21,6 +21,7 @@ use App\Core\Lock;
 use App\Core\Migrator;
 use App\Core\PasswordReset;
 use App\Core\Signer;
+use App\Maintenance\Maintenance;
 use App\Notify\ChannelRegistry;
 use App\Notify\ChannelSender;
 use App\Notify\ChannelStore;
@@ -33,6 +34,7 @@ use App\Notify\ResetMailer;
 use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
+use App\Repos\MaintenanceRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
@@ -61,8 +63,9 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
     $monitors = new MonitorRepo($db);
     $incidents = new IncidentRepo($db);
     $outbox = new OutboxRepo($db);
-    $notifier = new Notifier($monitors, $incidents, $outbox);
-    $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...));
+    $maintenance = new Maintenance(new MaintenanceRepo($db));
+    $notifier = new Notifier($monitors, $incidents, $outbox, $maintenance);
+    $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $maintenance, $notifier->notify(...));
     $runner = new Runner(
         $monitors,
         $lifecycle,

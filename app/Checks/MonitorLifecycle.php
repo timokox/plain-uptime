@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Checks;
 
 use App\Core\Db;
+use App\Maintenance\Maintenance;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 use Closure;
@@ -13,6 +14,8 @@ use Closure;
 final readonly class MonitorLifecycle
 {
     private const int DAY_SECONDS = 86_400;
+    /** After a maintenance window the next check does not wait for the whole interval. */
+    private const int MIN_WAIT_SECONDS = 60;
 
     /**
      * @param (Closure(MonitorEvent): void)|null $onEvent called inside the transaction, so it may only write
@@ -22,6 +25,7 @@ final readonly class MonitorLifecycle
         private Db $db,
         private MonitorRepo $monitors,
         private IncidentRepo $incidents,
+        private Maintenance $maintenance,
         private ?Closure $onEvent = null,
     ) {}
 
@@ -66,9 +70,15 @@ final readonly class MonitorLifecycle
                 $this->monitors->deleteResult($replacedCheckId);
             }
 
-            $state = MonitorState::after($current, $result->isOk, $checkedAt);
+            // A check that only began or only ended during the maintenance belongs to it as well.
+            $maintenanceEnd = $this->maintenance->endOf($current['id'], $runStartedAt, $checkedAt);
+            $state = MonitorState::after($current, $result->isOk, $checkedAt, $maintenanceEnd !== null);
+            $nextAt = $runStartedAt + $state->secondsToNextCheck;
+            if ($maintenanceEnd !== null) {
+                $nextAt = min($nextAt, max($maintenanceEnd, $runStartedAt + self::MIN_WAIT_SECONDS));
+            }
 
-            return $this->save($current, $state, $result, $checkedAt, $runStartedAt + $state->secondsToNextCheck);
+            return $this->save($current, $state, $result, $checkedAt, $nextAt, $maintenanceEnd !== null);
         });
     }
 
@@ -91,7 +101,8 @@ final readonly class MonitorLifecycle
             $isStored = $monitor['state'] === MonitorRepo::STATE_UP
                 && intdiv((int) $monitor['last_checked_at'], $interval) === intdiv($now, $interval);
             if ($monitor['state'] !== MonitorRepo::STATE_PAUSED && !$isStored) {
-                $this->save($monitor, MonitorState::after($monitor, true, $now), new CheckResult(true), $now, $deadline);
+                $isMaintenance = $this->maintenance->endOf($id, $now, $now) !== null;
+                $this->save($monitor, MonitorState::after($monitor, true, $now), new CheckResult(true), $now, $deadline, $isMaintenance);
             }
 
             return true;
@@ -100,7 +111,8 @@ final readonly class MonitorLifecycle
 
     /**
      * Reports that no call came in time. While the outage lasts, this counts as one failed check for each
-     * interval, like with every other monitor.
+     * interval, like with every other monitor. A call that was expected during maintenance is excused, and the
+     * next one gets a whole interval from the end of the maintenance.
      */
     public function recordMissingPing(int $id, int $now): void
     {
@@ -111,10 +123,19 @@ final readonly class MonitorLifecycle
             if (!$isWaiting || $monitor['next_check_at'] >= $now) {
                 return;
             }
+            if ($monitor['state'] === MonitorRepo::STATE_UP) {
+                $expectedAt = $monitor['next_check_at'] - $monitor['settings']['grace_seconds'];
+                $maintenanceEnd = $this->maintenance->endOf($id, $expectedAt, $now);
+                if ($maintenanceEnd !== null) {
+                    $this->monitors->setNextCheck($id, self::pingDeadline($monitor, $maintenanceEnd));
+                    return;
+                }
+            }
             // Earlier by the tolerance, because runs do not start on the second.
             $nextAt = $now + $monitor['interval_seconds'] - Runner::TOLERANCE_SECONDS;
             $state = MonitorState::after($monitor, false, $now);
-            $this->save($monitor, $state, new CheckResult(false, error: 'heartbeat_missing'), $now, $nextAt);
+            $isMaintenance = $this->maintenance->endOf($id, $now, $now) !== null;
+            $this->save($monitor, $state, new CheckResult(false, error: 'heartbeat_missing'), $now, $nextAt, $isMaintenance);
         });
     }
 
@@ -159,8 +180,9 @@ final readonly class MonitorLifecycle
         CheckResult $result,
         int $checkedAt,
         int $nextCheckAt,
+        bool $isMaintenance,
     ): RecordedResult {
-        $checkId = $this->monitors->addResult($monitor['id'], $result, $checkedAt);
+        $checkId = $this->monitors->addResult($monitor['id'], $result, $checkedAt, $isMaintenance);
         $this->monitors->setState(
             $monitor['id'],
             $state,
@@ -170,7 +192,7 @@ final readonly class MonitorLifecycle
         );
         $this->handleEvent($monitor['id'], $state, $checkedAt);
         if ($result->expiresAt !== null) {
-            $this->handleExpiry($monitor, $result->expiresAt, $checkedAt);
+            $this->handleExpiry($monitor, $result->expiresAt, $checkedAt, $isMaintenance);
         }
 
         return new RecordedResult($checkId, $state);
@@ -200,12 +222,12 @@ final readonly class MonitorLifecycle
      *
      * @param array<string, mixed> $monitor
      */
-    private function handleExpiry(array $monitor, int $expiresAt, int $now): void
+    private function handleExpiry(array $monitor, int $expiresAt, int $now, bool $isMaintenance): void
     {
         $this->monitors->setExpiry($monitor['id'], $expiresAt);
         $isNear = $expiresAt - $now <= ($monitor['settings']['warn_days'] ?? 0) * self::DAY_SECONDS;
-        // Without a receiver the warning is left to the cron job.
-        if ($this->onEvent === null || !$isNear || $expiresAt <= ($monitor['warned_expires_at'] ?? 0)) {
+        // Without a receiver the warning is left to the cron job, and during maintenance to the first check after it.
+        if ($this->onEvent === null || $isMaintenance || !$isNear || $expiresAt <= ($monitor['warned_expires_at'] ?? 0)) {
             return;
         }
         $this->monitors->setWarnedExpiry($monitor['id'], $expiresAt);

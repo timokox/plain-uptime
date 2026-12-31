@@ -17,7 +17,7 @@ $lots = static fn (): float => 50.0;
 /** Calls $test with a monitor and $check(time, error), which records a result. One failure is enough for "down". */
 $with = static fn (callable $test) => withMigratedDb(static function (Db $db) use ($test): void {
     [$monitors, $incidents] = [new MonitorRepo($db), new IncidentRepo($db)];
-    $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, (new Notifier($monitors, $incidents, new OutboxRepo($db)))->notify(...));
+    $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, testMaintenance($db), (new Notifier($monitors, $incidents, new OutboxRepo($db), testMaintenance($db)))->notify(...));
     $create = static fn (string $name): int => $monitors->create(MonitorRepo::TYPE_HTTP, [
         'name' => $name, 'target' => 'https://example.org/', 'interval_seconds' => 60,
         'timeout_seconds' => 5, 'confirm_failures' => 1, 'reminder_seconds' => null, 'settings' => [],

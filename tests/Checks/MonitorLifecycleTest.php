@@ -22,7 +22,7 @@ $values = [
 $with = static fn (callable $test) => withMigratedDb(static function (Db $db) use ($test, $values): void {
     $monitors = new MonitorRepo($db);
     $events = new ArrayObject();
-    $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), static function (MonitorEvent $event) use ($events): void {
+    $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), testMaintenance($db), static function (MonitorEvent $event) use ($events): void {
         $events[] = [$event->type, $event->incidentId, $event->occurredAt];
     });
     $id = $monitors->create(MonitorRepo::TYPE_HTTP, $values, 0, 0);
@@ -174,7 +174,7 @@ return [
         $monitors = new MonitorRepo($db);
         $db->run("UPDATE monitors SET settings = '{\"warn_days\":14}'");
         $result = new CheckResult(true, expiresAt: 100);
-        (new MonitorLifecycle($db, $monitors, new IncidentRepo($db)))->record($monitors->find($id), $result, 1, 1, isManual: true);
+        (new MonitorLifecycle($db, $monitors, new IncidentRepo($db), testMaintenance($db)))->record($monitors->find($id), $result, 1, 1, isManual: true);
         assertSame([100, null], [$monitors->find($id)['expires_at'], $monitors->find($id)['warned_expires_at']]);
         $lifecycle->record($monitors->find($id), $result, 2, 2);
         assertSame([['monitor.expiring', null, 2]], (array) $events);
@@ -183,7 +183,7 @@ return [
     'state, incident and event are saved together or not at all' => fn () => withMigratedDb(function (Db $db) use ($values): void {
         $monitors = new MonitorRepo($db);
         $id = $monitors->create(MonitorRepo::TYPE_HTTP, [...$values, 'confirm_failures' => 1], 0, 0);
-        $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), fn () => throw new RuntimeException('full'));
+        $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), testMaintenance($db), fn () => throw new RuntimeException('full'));
         assertThrows(RuntimeException::class, fn () => $lifecycle->record($monitors->find($id), new CheckResult(false, error: 'dns'), 1, 1));
         assertSame(['pending', 0, 0], [
             $monitors->find($id)['state'],

@@ -48,6 +48,7 @@ use App\Install\HttpClient;
 use App\Install\Installer;
 use App\Install\InstallForm;
 use App\Install\SystemCheck;
+use App\Maintenance\Maintenance;
 use App\Notify\ChannelRegistry;
 use App\Notify\ChannelSender;
 use App\Notify\ChannelStore;
@@ -58,6 +59,7 @@ use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\LoginAttemptRepo;
+use App\Repos\MaintenanceRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
@@ -201,6 +203,7 @@ if ($isInstalled) {
         $webBudget = TimeBudget::forWeb((int) ini_get('max_execution_time'));
         $monitorRepo = new MonitorRepo($db);
         $incidentRepo = new IncidentRepo($db);
+        $maintenanceRepo = new MaintenanceRepo($db);
         $channelRepo = new ChannelRepo($db);
         $cronRuns = new CronRunRepo($db);
         $statistics = new Statistics($db, new StatsRepo($db), $settings);
@@ -208,7 +211,7 @@ if ($isInstalled) {
             $view,
             $monitorRepo,
             $incidentRepo,
-            new MonitorLifecycle($db, $monitorRepo, $incidentRepo),
+            new MonitorLifecycle($db, $monitorRepo, $incidentRepo, new Maintenance($maintenanceRepo)),
             $channelRepo,
             $credentials,
             $types,

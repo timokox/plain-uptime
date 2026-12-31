@@ -9,6 +9,7 @@ use App\Core\Migrator;
 use App\Core\PasswordReset;
 use App\Core\Session;
 use App\Core\Signer;
+use App\Maintenance\Maintenance;
 use App\Notify\Channel;
 use App\Notify\ChannelException;
 use App\Notify\ChannelRegistry;
@@ -22,6 +23,7 @@ use App\Notify\Message;
 use App\Notify\MessageFactory;
 use App\Notify\ResetMailer;
 use App\Repos\ChannelRepo;
+use App\Repos\MaintenanceRepo;
 use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
@@ -135,6 +137,20 @@ function testDispatcher(Db $db, Channel $channel): Dispatcher
     $sender = new ChannelSender(new ChannelRegistry(['test' => $channel]), new ChannelStore(new Crypto(TEST_KEY)), $channels);
 
     return new Dispatcher(new OutboxRepo($db), $channels, new MessageFactory(new SettingsRepo($db)), $sender);
+}
+
+function testMaintenance(Db $db): Maintenance
+{
+    return new Maintenance(new MaintenanceRepo($db));
+}
+
+/** Adds a single maintenance window. */
+function addTestWindow(Db $db, int $monitorId, int $start, int $end): int
+{
+    return new MaintenanceRepo($db)->create([
+        'name' => 'Work', 'repetition' => 'once', 'timezone' => 'UTC', 'starts_at' => $start, 'ends_at' => $end,
+        'start_minute' => null, 'duration_minutes' => null, 'weekdays' => [], 'month_day' => null, 'is_announced' => 1,
+    ], [$monitorId], [], 0);
 }
 
 function testResetMailer(Db $db): ResetMailer

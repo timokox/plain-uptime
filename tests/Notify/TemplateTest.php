@@ -56,8 +56,8 @@ return [
             'confirm_failures' => 1, 'reminder_seconds' => 900, 'settings' => ['warn_days' => 14],
         ], 0, 0);
         addTestChannel($db, [$id]);
-        $notifier = new Notifier($monitors, new IncidentRepo($db), new OutboxRepo($db));
-        $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), $notifier->notify(...));
+        $notifier = new Notifier($monitors, new IncidentRepo($db), new OutboxRepo($db), testMaintenance($db));
+        $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), testMaintenance($db), $notifier->notify(...));
         $channel = new RecordingChannel();
         $now = 1_782_900_000;
         foreach ([$now, $now + 60] as $time) {

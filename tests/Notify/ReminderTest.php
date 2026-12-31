@@ -20,8 +20,8 @@ const OUTAGE_AT = 1_000_000;
 $with = static fn (callable $test, ?int $reminderSeconds = 3_600) => withMigratedDb(
     static function (Db $db) use ($test, $reminderSeconds): void {
         [$monitors, $incidents] = [new MonitorRepo($db), new IncidentRepo($db)];
-        $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db));
-        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...));
+        $notifier = new Notifier($monitors, $incidents, new OutboxRepo($db), testMaintenance($db));
+        $lifecycle = new MonitorLifecycle($db, $monitors, $incidents, testMaintenance($db), $notifier->notify(...));
         $id = $monitors->create(MonitorRepo::TYPE_HTTP, [
             'name' => 'Shop', 'target' => 'https://example.org/', 'interval_seconds' => 60, 'timeout_seconds' => 5,
             'confirm_failures' => 1, 'reminder_seconds' => $reminderSeconds, 'settings' => [],

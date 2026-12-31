@@ -64,7 +64,9 @@ final readonly class TransferController
         return $this->view->render('transfer/preview', [
             'imported' => $imported,
             'newCount' => count(array_filter($imported, static fn (ImportedMonitor $monitor): bool => $monitor->isNew())),
-            'json' => $json,
+            // Browsers send every line break in a form as two characters, which could push the file over the limit.
+            // Between the values of valid JSON they have no meaning, and inside of a text they are not allowed.
+            'json' => str_replace(["\r", "\n"], '', $json),
         ]);
     }
 

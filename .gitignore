@@ -6,6 +6,9 @@
 /storage/*
 !/storage/.htaccess
 
+# Releases, see bin/build-release.php
+/build/
+
 # Operating system and editor files
 .DS_Store
 Thumbs.db

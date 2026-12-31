@@ -3,35 +3,33 @@
 declare(strict_types=1);
 
 use App\Core\RecoveryCode;
-use App\Core\Session;
+use App\Core\Signer;
+use App\Core\Visitor;
 
-$withCode = static fn (callable $test) => withTempDir(fn (string $directory) => withSession(
-    fn (Session $session) => $test(new RecoveryCode($session, $directory), $directory),
-));
+$withCode = static fn (callable $test) => withTempDir(function (string $directory) use ($test): void {
+    $visitor = new Visitor(new Signer(TEST_KEY), '', false);
+    $test(new RecoveryCode($visitor, 'old hash', $directory), $directory, $visitor);
+});
 
 return [
-    'the code is random and stays the same for an hour' => fn () => $withCode(function (RecoveryCode $code): void {
-        $name = $code->fileName(0);
+    'the code belongs to one browser and works for at least an hour' => fn () => $withCode(function (RecoveryCode $code, string $directory): void {
+        $name = $code->fileName(3_599);
         assertSame(1, preg_match('/\Areset-[0-9a-f]{32}\.txt\z/', $name));
-        assertSame($name, $code->fileName(3_599));
-        assertTrue($name !== $code->fileName(3_600));
+        $other = new RecoveryCode(new Visitor(new Signer(TEST_KEY), '', false), 'old hash', $directory);
+        assertTrue($name !== $other->fileName(3_599));
+
+        touch("{$directory}/{$name}");
+        assertSame([true, true, false], array_map($code->isProven(...), [3_599, 7_199, 7_200]));
+        assertSame(false, $other->isProven(3_599));
     }),
 
-    'only the right file is a proof' => fn () => $withCode(function (RecoveryCode $code, string $directory): void {
-        assertSame(false, $code->isProven(0));
-        touch($directory . '/reset-' . str_repeat('0', 32) . '.txt');
-        assertSame(false, $code->isProven(0));
-        touch($directory . '/' . $code->fileName(0));
-        assertSame(true, $code->isProven(0));
-        assertSame(false, $code->isProven(3_600));
-    }),
-
-    'a code works only once' => fn () => $withCode(function (RecoveryCode $code, string $directory): void {
+    'a code works only once' => fn () => $withCode(function (RecoveryCode $code, string $directory, Visitor $visitor): void {
         $file = $directory . '/' . $code->fileName(0);
         touch($file);
-        $code->finish(0);
+        $code->finish(3_600);
         assertSame(false, is_file($file));
+
         touch($file);
-        assertSame(false, $code->isProven(0));
+        assertSame(false, new RecoveryCode($visitor, 'new hash', $directory)->isProven(0));
     }),
 ];

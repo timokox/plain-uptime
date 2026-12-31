@@ -67,4 +67,17 @@ return [
         assertSame('/my%20site', $params['path']);
         assertSame(false, $params['secure']);
     },
+
+    'an invented session ID counts as no session' => fn () => withTempDir(function (string $directory): void {
+        $session = new Session('', false, $directory);
+        try {
+            foreach (['invented' => false, '../x' => false, 'real' => true] as $id => $isExpected) {
+                $_COOKIE['app_session'] = $id;
+                touch("{$directory}/sess_real");
+                assertSame($isExpected, $session->exists(), $id);
+            }
+        } finally {
+            unset($_COOKIE['app_session']);
+        }
+    }),
 ];

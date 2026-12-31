@@ -22,10 +22,21 @@ final class Session
         private readonly ?string $directory = null,
     ) {}
 
-    /** True when the browser has sent a session, without starting one. */
+    /**
+     * True when the browser has sent a session, without starting one. PHP would create a file even for
+     * an invented ID, so the file has to be there already.
+     */
     public function exists(): bool
     {
-        return session_status() === PHP_SESSION_ACTIVE || is_string($_COOKIE[self::COOKIE] ?? null);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            return true;
+        }
+        $id = $_COOKIE[self::COOKIE] ?? null;
+        if (!is_string($id) || preg_match('/\A[a-zA-Z0-9,-]{1,256}\z/', $id) !== 1) {
+            return false;
+        }
+
+        return $this->directory === null || !is_dir($this->directory) || is_file("{$this->directory}/sess_{$id}");
     }
 
     public function get(string $key): mixed

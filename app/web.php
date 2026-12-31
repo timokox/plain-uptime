@@ -45,6 +45,7 @@ use App\Core\Router;
 use App\Core\Session;
 use App\Core\Signer;
 use App\Core\View;
+use App\Core\Visitor;
 use App\Install\HttpClient;
 use App\Install\Installer;
 use App\Install\InstallForm;
@@ -125,6 +126,8 @@ if ($isInstalled) {
     $signer = new Signer(Config::get('app_key'));
     $users = new UserRepo($db);
     $auth = new Auth($session, $users, $signer);
+    $visitor = new Visitor($signer, $request->basePath, $isHttps);
+    $csrf = new Csrf($session, $visitor);
     $device = new DeviceCookie($signer, $request->basePath, $isHttps);
     $throttle = new LoginThrottle(new LoginAttemptRepo($db), $signer);
 
@@ -162,7 +165,7 @@ if ($isInstalled) {
         $auth,
         $users,
         $device,
-        new RecoveryCode($session, $root . '/storage'),
+        new RecoveryCode($visitor, $users->firstAdmin()['password_hash'] ?? '', $root . '/storage'),
         $now,
     );
 

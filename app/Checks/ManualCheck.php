@@ -18,7 +18,7 @@ final readonly class ManualCheck
     public function __construct(
         private Session $session,
         private Lock $lock,
-        private HttpCheckFactory $checks,
+        private MonitorTypes $types,
         private AddressGuard $guard,
         private int $maxSeconds,
     ) {}
@@ -63,9 +63,11 @@ final readonly class ManualCheck
     private function check(array $monitor): CheckResult
     {
         try {
-            return $this->checks->create($monitor, $this->guard->addresses(...), $this->maxSeconds)->run();
+            return $this->types->get($monitor['type'])
+                ->create($monitor, $this->guard->addresses(...), $this->maxSeconds)
+                ->run();
         } catch (CheckFailure $failure) {
-            return new CheckResult(false, error: $failure->error);
+            return new CheckResult(false, error: $failure->error, detail: $failure->detail);
         }
     }
 }

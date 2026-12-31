@@ -9,26 +9,14 @@ use Closure;
 use CurlHandle;
 
 /**
- * One check of an HTTP address. The caller runs the transfers, so that several checks can share
- * curl_multi: as long as next() returns a handle, execute it and pass the outcome to finish().
+ * One check of an HTTP address.
  *
  * Redirects are followed here instead of by curl, because every new address has to be checked first.
  */
-final class HttpCheck
+final class HttpCheck extends CurlCheck
 {
     private const int MAX_REDIRECTS = 5;
     private const array REDIRECT_CODES = [301, 302, 303, 307, 308];
-    private const array CURL_ERRORS = [
-        CURLE_COULDNT_RESOLVE_HOST => 'dns',
-        CURLE_COULDNT_CONNECT => 'connect',
-        CURLE_OPERATION_TIMEDOUT => 'timeout',
-        CURLE_SSL_CONNECT_ERROR => 'tls',
-        CURLE_SSL_PEER_CERTIFICATE => 'tls_certificate',
-        CURLE_SSL_CACERT => 'tls_certificate',
-        CURLE_GOT_NOTHING => 'no_answer',
-        CURLE_RECV_ERROR => 'no_answer',
-        CURLE_ABORTED_BY_CALLBACK => 'blocked_address',
-    ];
 
     private TargetUrl $url;
     private string $method;
@@ -63,18 +51,6 @@ final class HttpCheck
         $this->deadline = self::now() + min($settings->timeoutSeconds, $maxSeconds ?? $settings->timeoutSeconds);
     }
 
-    /** Runs the whole check at once. */
-    public function run(): CheckResult
-    {
-        while (($handle = $this->next()) !== null) {
-            curl_exec($handle);
-            $this->finish(curl_errno($handle));
-        }
-
-        return $this->result();
-    }
-
-    /** The next request, null when the check is over. */
     public function next(): ?CurlHandle
     {
         if ($this->result !== null) {
@@ -100,7 +76,6 @@ final class HttpCheck
         return $this->handle;
     }
 
-    /** @param int $curlError from curl_errno() or curl_multi_info_read() */
     public function finish(int $curlError): void
     {
         $this->seconds += (float) curl_getinfo($this->handle, CURLINFO_TOTAL_TIME);
@@ -108,11 +83,7 @@ final class HttpCheck
 
         // The transfer is cut off on purpose after the headers, which curl reports as an error.
         if (!$this->isAnswered) {
-            $message = curl_error($this->handle);
-            $this->fail(
-                self::CURL_ERRORS[$curlError] ?? 'other',
-                $message !== '' ? $message : curl_strerror($curlError),
-            );
+            $this->fail(...self::describe($this->handle, $curlError));
             return;
         }
 
@@ -249,10 +220,5 @@ final class HttpCheck
             $this->connectMs,
             $this->tlsMs,
         );
-    }
-
-    private static function now(): float
-    {
-        return hrtime(true) / 1e9;
     }
 }

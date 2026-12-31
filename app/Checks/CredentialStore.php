@@ -16,9 +16,20 @@ final readonly class CredentialStore
     {
     }
 
-    public function encrypt(#[SensitiveParameter] Credentials $credentials): ?string
+    private function encrypt(#[SensitiveParameter] Credentials $credentials): ?string
     {
         return $credentials->isEmpty() ? null : $this->crypto->encrypt($credentials->toJson(), self::PURPOSE);
+    }
+
+    /**
+     * @param array<string, mixed> $settings of a monitor
+     * @return array<string, mixed> settings that contain the credentials, if there are any
+     */
+    public function addTo(array $settings, #[SensitiveParameter] Credentials $credentials): array
+    {
+        $encrypted = $this->encrypt($credentials);
+
+        return $encrypted === null ? $settings : [...$settings, 'credentials' => $encrypted];
     }
 
     /**

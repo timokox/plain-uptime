@@ -4,23 +4,25 @@ declare(strict_types=1);
 
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
-use App\Checks\HttpCheckFactory;
 use App\Checks\ManualCheck;
+use App\Checks\MonitorTypes;
 use App\Core\Crypto;
 use App\Core\Lock;
 use App\Core\Session;
 
 $monitor = [
     'id' => 7,
+    'type' => 'http',
     'target' => 'http://127.0.0.1/',
     'timeout_seconds' => 1,
     'settings' => ['method' => 'GET', 'expected_statuses' => '200-399', 'is_following_redirects' => true],
 ];
 $with = static fn (callable $test) => withSession(static fn (Session $session) => withTempDir(
     static function (string $directory) use ($session, $test): void {
-        $checks = new HttpCheckFactory(new CredentialStore(new Crypto(TEST_KEY)), 'Test');
+        $guard = new AddressGuard(false);
+        $types = MonitorTypes::create($guard, new CredentialStore(new Crypto(TEST_KEY)), 'Test');
         $lock = new Lock($directory, 'manual-check');
-        $test(new ManualCheck($session, $lock, $checks, new AddressGuard(false), 5), $directory);
+        $test(new ManualCheck($session, $lock, $types, $guard, 5), $directory);
     },
 ));
 

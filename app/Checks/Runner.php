@@ -21,6 +21,8 @@ final class Runner
     private const int MAX_MONITORS = 500;
     /** Part of the budget for looking up all hosts in advance. */
     private const float LOOKUP_SHARE = 0.25;
+    /** At most this part is kept free for checks that cannot run at the same time as others. */
+    private const float SINGLE_SHARE = 0.25;
     private const float MAX_WAIT_SECONDS = 0.5;
     private const float RETRY_DELAY_SECONDS = 3.0;
     /** Trying again cannot change these. */
@@ -30,7 +32,7 @@ final class Runner
     /**
      * Object ID of the curl handle => check. replaces: failed result, set only for a retry.
      *
-     * @var array<int, array{monitor: array<string, mixed>, check: HttpCheck, replaces: ?int}>
+     * @var array<int, array{monitor: array<string, mixed>, check: CurlCheck, replaces: ?int}>
      */
     private array $active = [];
     /** @var list<array{monitor: array<string, mixed>, replaces: int, isDnsFailure: bool, notBefore: float}> */
@@ -42,7 +44,7 @@ final class Runner
     public function __construct(
         private readonly MonitorRepo $monitors,
         private readonly MonitorLifecycle $lifecycle,
-        private readonly HttpCheckFactory $checks,
+        private readonly MonitorTypes $types,
         private readonly HostCache $hosts,
         private readonly int $maxParallel,
         private readonly Closure $clock,
@@ -57,9 +59,27 @@ final class Runner
         $queue = $this->monitors->due($this->startedAt + self::TOLERANCE_SECONDS, self::MAX_MONITORS);
         $this->lookUpHosts($queue, $start + $budgetSeconds * self::LOOKUP_SHARE);
 
+        $parallel = array_filter($queue, $this->isParallel(...));
+        $single = array_diff_key($queue, $parallel);
+        // Slow servers must not keep the other monitors from ever being checked.
+        $reserved = min($budgetSeconds * self::SINGLE_SHARE, array_sum(array_column($single, 'timeout_seconds')));
+
+        $remaining = $this->work($parallel, $deadline - $reserved) + $this->work($single, $deadline);
+
+        return new RunSummary($this->checked, $remaining);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $queue
+     * @return int number of monitors for which there was no time
+     */
+    private function work(array $queue, float $deadline): int
+    {
+        $checkedBefore = $this->checked;
         while ($queue !== [] || $this->active !== [] || $this->retries !== []) {
             while ($queue !== [] && count($this->active) < max(1, $this->maxParallel)) {
-                $index = $this->nextIndex($queue, $deadline - self::now());
+                $isFirst = $this->checked === $checkedBefore && $this->active === [];
+                $index = self::nextIndex($queue, $deadline - self::now(), $isFirst);
                 if ($index === null) {
                     break;
                 }
@@ -77,22 +97,29 @@ final class Runner
             }
         }
 
-        return new RunSummary($this->checked, count($queue));
+        return count($queue);
+    }
+
+    /** @param array<string, mixed> $monitor */
+    private function isParallel(array $monitor): bool
+    {
+        // An unknown type fails at once, see start().
+        return !$this->types->has($monitor['type']) || $this->types->get($monitor['type'])->isParallel();
     }
 
     /**
      * The first monitor whose timeout still fits.
      *
      * @param array<int, array<string, mixed>> $queue
+     * @param bool $isFirst with a small budget a long timeout would never fit, so the first check gets
+     *        whatever time there is
      */
-    private function nextIndex(array $queue, float $secondsLeft): ?int
+    private static function nextIndex(array $queue, float $secondsLeft, bool $isFirst): ?int
     {
         $index = array_find_key(
             $queue,
             static fn (array $monitor): bool => $monitor['timeout_seconds'] <= $secondsLeft,
         );
-        // With a small budget a long timeout would never fit. The first check gets whatever time there is.
-        $isFirst = $this->checked === 0 && $this->active === [];
 
         return $index ?? ($isFirst && $secondsLeft > 0 ? array_key_first($queue) : null);
     }
@@ -111,8 +138,9 @@ final class Runner
                 $waiting[] = $retry;
                 continue;
             }
-            if ($retry['isDnsFailure']) {
-                $this->hosts->retry(TargetUrl::parse($retry['monitor']['target'])->host);
+            $host = $retry['isDnsFailure'] ? $this->types->get($retry['monitor']['type'])->host($retry['monitor']) : null;
+            if ($host !== null) {
+                $this->hosts->retry($host);
             }
             $this->start($retry['monitor'], $retry['monitor']['timeout_seconds'], $retry['replaces']);
         }
@@ -123,10 +151,14 @@ final class Runner
     private function start(array $monitor, int $maxSeconds, ?int $replaces = null): void
     {
         try {
-            $check = $this->checks->create($monitor, $this->hosts->addresses(...), $maxSeconds);
-            $this->continue($monitor, $check, $replaces);
+            $check = $this->types->get($monitor['type'])->create($monitor, $this->hosts->addresses(...), $maxSeconds);
+            if ($check instanceof CurlCheck) {
+                $this->continue($monitor, $check, $replaces);
+            } else {
+                $this->save($monitor, $check->run(), $replaces);
+            }
         } catch (CheckFailure $failure) {
-            $this->save($monitor, new CheckResult(false, error: $failure->error), $replaces);
+            $this->save($monitor, new CheckResult(false, error: $failure->error, detail: $failure->detail), $replaces);
         } catch (Throwable $exception) {
             // One damaged monitor must not keep the others from being checked.
             error_log("Check of monitor {$monitor['id']} failed: {$exception}");
@@ -139,7 +171,7 @@ final class Runner
      *
      * @param array<string, mixed> $monitor
      */
-    private function continue(array $monitor, HttpCheck $check, ?int $replaces): void
+    private function continue(array $monitor, CurlCheck $check, ?int $replaces): void
     {
         $handle = $check->next();
         if ($handle === null) {
@@ -204,8 +236,11 @@ final class Runner
                 return;
             }
             try {
-                $this->hosts->load(TargetUrl::parse($monitor['target'])->host);
-            } catch (CheckFailure) {
+                $host = $this->types->get($monitor['type'])->host($monitor);
+                if ($host !== null) {
+                    $this->hosts->load($host);
+                }
+            } catch (Throwable) {
                 // The check itself reports it.
             }
         }

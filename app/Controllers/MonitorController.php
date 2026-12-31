@@ -10,6 +10,7 @@ use App\Checks\HttpSettings;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
 use App\Checks\MonitorLifecycle;
+use App\Checks\MonitorTypes;
 use App\Core\HttpException;
 use App\Core\View;
 use App\Notify\ChannelForm;
@@ -18,6 +19,7 @@ use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 use App\Stats\Statistics;
 use App\Stats\Totals;
+use SensitiveParameter;
 
 /** Pages to show, create, change, pause and delete monitors. */
 final class MonitorController
@@ -33,7 +35,7 @@ final class MonitorController
         private readonly MonitorLifecycle $lifecycle,
         private readonly ChannelRepo $channels,
         private readonly CredentialStore $credentials,
-        private readonly MonitorForm $form,
+        private readonly MonitorTypes $types,
         private readonly ManualCheck $manualCheck,
         private readonly Statistics $statistics,
         private readonly int $now,
@@ -65,20 +67,23 @@ final class MonitorController
     {
         $defaults = array_filter($this->channels->all(), static fn (array $channel): bool => $channel['is_default'] === 1);
 
-        return $this->formPage(MonitorForm::defaults(), array_column($defaults, 'id'));
+        $type = $this->type($_GET['type'] ?? MonitorTypes::DEFAULT);
+
+        return $this->formPage($type, $this->form($type)->defaults(), array_column($defaults, 'id'));
     }
 
     /** @param array<string, string> $params */
     public function create(array $params): string
     {
-        ['input' => $input, 'errors' => $errors, 'credentials' => $credentials] = $this->form->validate($_POST);
-        if ($errors !== []) {
-            return $this->formPage($input, ChannelForm::ids($_POST['channels'] ?? null), $errors);
+        $type = $this->type($_POST['type'] ?? MonitorTypes::DEFAULT);
+        $form = $this->form($type)->validate($_POST);
+        if ($form['errors'] !== []) {
+            return $this->formPage($type, $form['input'], ChannelForm::ids($_POST['channels'] ?? null), $form['errors']);
         }
 
-        $values = MonitorForm::toValues($input, $this->credentials->encrypt($credentials));
+        $values = $this->values($form);
         // Due at once: with a long interval the first result could otherwise take hours.
-        $id = $this->monitors->create(MonitorRepo::TYPE_HTTP, $values, $this->now, $this->now);
+        $id = $this->monitors->create($type, $values, $this->now, $this->now);
         $this->channels->setForMonitor($id, $this->channelIds());
 
         return redirect(url("/monitors/{$id}", ['notice' => 'created']));
@@ -91,7 +96,8 @@ final class MonitorController
         $stored = $this->credentials->read($monitor);
 
         return $this->formPage(
-            MonitorForm::fromMonitor($monitor, $stored ?? new Credentials()),
+            $monitor['type'],
+            $this->form($monitor['type'])->fromMonitor($monitor, $stored ?? new Credentials()),
             array_column($this->channels->ofMonitor($monitor['id']), 'id'),
             [],
             $monitor,
@@ -104,16 +110,18 @@ final class MonitorController
     {
         $monitor = $this->monitor($params);
         $stored = $this->credentials->read($monitor);
-        ['input' => $input, 'errors' => $errors, 'credentials' => $credentials] = $this->form->validate(
+        $form = $this->form($monitor['type'])->validate(
             $_POST,
             $stored ?? new Credentials(),
             $monitor['target'],
         );
-        if ($errors !== []) {
-            return $this->formPage($input, ChannelForm::ids($_POST['channels'] ?? null), $errors, $monitor, $stored);
+        if ($form['errors'] !== []) {
+            $channelIds = ChannelForm::ids($_POST['channels'] ?? null);
+
+            return $this->formPage($monitor['type'], $form['input'], $channelIds, $form['errors'], $monitor, $stored);
         }
 
-        $values = MonitorForm::toValues($input, $this->credentials->encrypt($credentials));
+        $values = $this->values($form);
         $this->lifecycle->update($monitor, $values, $this->now);
         $this->channels->setForMonitor($monitor['id'], $this->channelIds());
 
@@ -170,6 +178,7 @@ final class MonitorController
      * @param Credentials|null $stored null when there is no monitor yet or they cannot be read
      */
     private function formPage(
+        string $type,
         array $input,
         array $channelIds,
         array $errors = [],
@@ -181,6 +190,9 @@ final class MonitorController
         }
 
         return $this->view->render('monitors/form', [
+            'type' => $type,
+            'types' => $this->types->names(),
+            'hasTimeout' => $this->types->get($type)->fixedTimeout() === null,
             'input' => $input,
             'errors' => $errors,
             'monitor' => $monitor,
@@ -238,6 +250,27 @@ final class MonitorController
         $isId = preg_match('/\A[1-9][0-9]{0,17}\z/', $params['id']) === 1;
 
         return ($isId ? $this->monitors->find((int) $params['id']) : null) ?? throw new HttpException(404);
+    }
+
+    private function type(mixed $type): string
+    {
+        return is_string($type) && $this->types->has($type) ? $type : throw new HttpException(404);
+    }
+
+    private function form(string $type): MonitorForm
+    {
+        return new MonitorForm($this->types->get($type));
+    }
+
+    /**
+     * @param array<string, mixed> $form result of MonitorForm::validate()
+     * @return array<string, mixed> for MonitorRepo
+     */
+    private function values(#[SensitiveParameter] array $form): array
+    {
+        $settings = $this->credentials->addTo($form['values']['settings'], $form['credentials']);
+
+        return [...$form['values'], 'settings' => $settings];
     }
 
     private static function notice(): ?string

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 use App\Checks\AddressGuard;
 use App\Checks\Credentials;
+use App\Checks\CredentialStore;
+use App\Checks\HttpType;
 use App\Checks\MonitorForm;
+use App\Core\Crypto;
 
 $post = [
     'name' => ' Shop ',
@@ -17,14 +20,17 @@ $post = [
     'confirm_failures' => '2',
     'reminder' => '3600',
 ];
-$form = new MonitorForm(new AddressGuard(false));
+$create = static fn (bool $isPrivateAllowed): MonitorForm => new MonitorForm(
+    new HttpType(new AddressGuard($isPrivateAllowed), new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
+);
+$form = $create(false);
 $errors = static fn (array $changes, mixed ...$stored): array => $form->validate([...$post, ...$changes], ...$stored)['errors'];
 $stored = new Credentials('user', 'pass', ['X-Key' => 'secret', 'Accept' => 'text/html']);
 $storedNames = ['header_names' => ['X-Key', 'Accept']];
 
 return [
     'valid input becomes values for the database' => function () use ($form, $post): void {
-        ['input' => $input, 'errors' => $errors, 'credentials' => $credentials] = $form->validate($post);
+        ['values' => $values, 'errors' => $errors, 'credentials' => $credentials] = $form->validate($post);
         assertSame([], $errors);
         assertSame(true, $credentials->isEmpty());
         assertSame([
@@ -40,18 +46,18 @@ return [
                 'expected_statuses' => '200-299, 401',
                 'is_following_redirects' => true,
             ],
-        ], MonitorForm::toValues($input, null));
+        ], $values);
     },
 
     'an empty request names every required field' => function () use ($form): void {
         assertSame(
-            ['url', 'method', 'interval', 'timeout', 'confirm_failures', 'reminder', 'expected_statuses'],
+            ['url', 'method', 'expected_statuses', 'interval', 'timeout', 'confirm_failures', 'reminder'],
             array_keys($form->validate([])['errors']),
         );
     },
 
     'the suggested values are valid once name and address are filled in' => function () use ($form): void {
-        $input = [...MonitorForm::defaults(), 'name' => 'a', 'url' => 'https://example.org', 'is_following_redirects' => '1'];
+        $input = [...$form->defaults(), 'name' => 'a', 'url' => 'https://example.org', 'is_following_redirects' => '1'];
         assertSame([], $form->validate($input)['errors']);
     },
 
@@ -75,8 +81,8 @@ return [
         assertSame(['example.org', 'https://example.org/shop', 'Kunden'], [$input['name'], $input['url'], $input['group']]);
     },
 
-    'internal addresses are possible when the setting allows them' => function () use ($post): void {
-        $form = new MonitorForm(new AddressGuard(true));
+    'internal addresses are possible when the setting allows them' => function () use ($create, $post): void {
+        $form = $create(true);
         assertSame([], $form->validate([...$post, 'url' => 'http://127.0.0.1:8080/'])['errors']);
     },
 
@@ -137,8 +143,7 @@ return [
             'header_names' => ['X-Key'], 'header_values' => ['hidden-3'],
         ]);
         assertTrue(!str_contains(json_encode($result['input']), 'hidden'));
-        $monitor = [...MonitorForm::toValues($result['input'], 'x')];
-        $input = MonitorForm::fromMonitor($monitor, $stored);
+        $input = $form->fromMonitor($result['values'], $stored);
         assertSame(['X-Key', 'Accept', '', '', ''], $input['header_names']);
         assertTrue(!str_contains(json_encode($input), 'secret'));
     },

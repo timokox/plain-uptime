@@ -75,7 +75,7 @@ return [
         $monitors = new MonitorRepo($db);
         $store = new CredentialStore(new Crypto(TEST_KEY));
         $credentials = new Credentials('login-name', 'pass-word', ['X-Key' => 'header-value']);
-        $settings = ['method' => 'GET', 'credentials' => $store->encrypt($credentials)];
+        $settings = $store->addTo(['method' => 'GET'], $credentials);
         $id = $monitors->create(MonitorRepo::TYPE_HTTP, [...$values, 'settings' => $settings], 0, 0);
 
         $raw = (string) $db->value('SELECT settings FROM monitors');
@@ -84,7 +84,7 @@ return [
         }
         assertTrue($store->read($monitors->find($id)) == $credentials);
         assertSame(null, (new CredentialStore(new Crypto(strrev(TEST_KEY))))->read($monitors->find($id)));
-        assertSame(null, $store->encrypt(new Credentials()));
+        assertSame(['method' => 'GET'], $store->addTo(['method' => 'GET'], new Credentials()));
         assertSame(true, $store->read(['settings' => []])->isEmpty());
     }),
 ];

@@ -6,8 +6,8 @@ use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
 use App\Checks\CronJob;
 use App\Checks\HostCache;
-use App\Checks\HttpCheckFactory;
 use App\Checks\MonitorLifecycle;
+use App\Checks\MonitorTypes;
 use App\Checks\Runner;
 use App\Core\Crypto;
 use App\Core\Db;
@@ -40,7 +40,7 @@ $add = static fn (MonitorRepo $monitors, string $url, int $timeout = 5, int $due
 $runner = static fn (Db $db, int $parallel = 10, ?AddressGuard $guard = null): Runner => new Runner(
     new MonitorRepo($db),
     new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db)),
-    new HttpCheckFactory(new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
+    MonitorTypes::create($guard ?? new AddressGuard(true), new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
     new HostCache($guard ?? new AddressGuard(true)),
     $parallel,
     static fn (): int => RUN_AT,

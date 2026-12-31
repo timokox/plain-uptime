@@ -8,8 +8,8 @@ use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
 use App\Checks\CronJob;
 use App\Checks\HostCache;
-use App\Checks\HttpCheckFactory;
 use App\Checks\MonitorLifecycle;
+use App\Checks\MonitorTypes;
 use App\Checks\Runner;
 use App\Checks\RunSummary;
 use App\Core\Config;
@@ -64,10 +64,7 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
     $runner = new Runner(
         $monitors,
         new MonitorLifecycle($db, $monitors, $incidents, $notifier->notify(...)),
-        new HttpCheckFactory(
-            new CredentialStore($crypto),
-            Config::get('name') . '/' . Config::get('version'),
-        ),
+        MonitorTypes::create($guard, new CredentialStore($crypto), Config::get('name') . '/' . Config::get('version')),
         new HostCache($guard),
         (int) Config::get('parallel_checks'),
         time(...),

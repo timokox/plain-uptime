@@ -6,10 +6,9 @@ declare(strict_types=1);
 
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
-use App\Checks\HttpCheckFactory;
 use App\Checks\ManualCheck;
-use App\Checks\MonitorForm;
 use App\Checks\MonitorLifecycle;
+use App\Checks\MonitorTypes;
 use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
 use App\Controllers\ChannelController;
@@ -166,6 +165,7 @@ if ($isInstalled) {
 
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
         $credentials = new CredentialStore($crypto);
+        $types = MonitorTypes::create($guard, $credentials, Config::get('name') . '/' . Config::get('version'));
         $webBudget = TimeBudget::forWeb((int) ini_get('max_execution_time'));
         $monitorRepo = new MonitorRepo($db);
         $incidentRepo = new IncidentRepo($db);
@@ -179,11 +179,11 @@ if ($isInstalled) {
             new MonitorLifecycle($db, $monitorRepo, $incidentRepo),
             $channelRepo,
             $credentials,
-            new MonitorForm($guard),
+            $types,
             new ManualCheck(
                 $session,
                 new Lock($root . '/storage/locks', 'manual-check'),
-                new HttpCheckFactory($credentials, Config::get('name') . '/' . Config::get('version')),
+                $types,
                 $guard,
                 $webBudget,
             ),

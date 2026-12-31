@@ -168,13 +168,19 @@ Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den
 
 ## Statusseiten
 
-Unter „Einstellungen“, „Statusseiten“ legen Sie öffentliche Seiten unter `/status/<name>` an. Sie zeigen den Gesamtstatus, die Verfügbarkeit jedes Monitors über 90 Tage (Tage in UTC) und die Ausfälle der letzten 30 Tage. Besucher brauchen keine Anmeldung, keine Cookies und kein JavaScript.
+Unter „Einstellungen“, „Statusseiten“ legen Sie öffentliche Seiten unter `/status/<name>` an. Sie zeigen den Gesamtstatus, die Verfügbarkeit jedes Monitors über 90 Tage (Tage in UTC) und die Ausfälle der letzten 30 Tage. Besucher brauchen keine Anmeldung und kein JavaScript, und Cookies gibt es nur bei Seiten mit Passwort.
 
 Sie wählen die Monitore, ihre Reihenfolge und für jeden einen **öffentlichen Namen**. Nur dieser ist sichtbar: Adressen, Fehlerursachen und die internen Namen der Monitore erscheinen nie. Wählen Sie öffentliche Namen, die ebenfalls nichts verraten. Neue Seiten bitten Suchmaschinen, sie nicht aufzunehmen; im Formular können Sie das erlauben.
 
 Ein Tag ist gelb, wenn mindestens eine Prüfung fehlgeschlagen ist, und rot, wenn weniger als 95 % der Prüfungen erfolgreich waren. Pausierte Monitore zählen nicht zum Gesamtstatus. Läuft der Cronjob nicht mehr, meldet die Seite einen unbekannten Status.
 
 Die Seiten werden 30 Sekunden in `storage/cache/` zwischengespeichert, damit viele Besucher wenig Last erzeugen. Weil auch Browser sie 30 Sekunden behalten, kann ein neuer Ausfall bis zu einer Minute später erscheinen. Das Formular zeigt außerdem den Code für ein **Badge**, ein kleines Bild mit dem Gesamtstatus für Ihre Website.
+
+**Meldungen:** Auf der Seite einer Statusseite schreiben Sie Meldungen, zum Beispiel zu einer Störung, die die Prüfungen nicht erkennen, und ergänzen sie um Aktualisierungen. Solange eine Meldung offen ist, meldet die Seite nicht, dass alles verfügbar ist. Der Stand „Behoben“ schließt sie, danach bleibt sie noch 30 Tage sichtbar. Veröffentlichte Texte lassen sich nicht ändern, nur mit der ganzen Meldung löschen.
+
+**Passwort:** Mit Passwort fragt die Seite einmal danach und setzt dann ein Cookie, das 7 Tage gilt; ein neues Passwort macht es ungültig. Nach 10 falschen Versuchen von einer Adresse innerhalb von 15 Minuten werden weitere abgelehnt. Titel, Farbe und Logo sind ohne Passwort sichtbar. Solche Seiten haben kein Badge und werden nie von Suchmaschinen aufgenommen.
+
+**Farbe und Logo:** Die Farbe gilt für den Kopf der Seite. Das Logo kann eine PNG-, JPEG- oder WebP-Datei mit höchstens 512 KB sein; SVG ist nicht möglich, weil es Skripte enthalten kann. Angaben in der Datei, zum Beispiel der Aufnahmeort eines Fotos, werden nicht entfernt.
 
 ## Hinter einem Proxy
 
@@ -212,9 +218,10 @@ Der Installer schreibt `config/config.php`. Um eine Einstellung zu ändern, bear
 
 ## Datensicherung
 
-Sichern Sie beides:
+Sichern Sie Folgendes:
 
 - die Datenbankdatei in `storage/` (`plain-uptime-….sqlite`). Gibt es gleichnamige Dateien mit der Endung `-wal` oder `-shm`, kopieren Sie diese mit.
+- den Ordner `storage/logos/`, falls Sie Logos auf Statusseiten verwenden.
 - `config/config.php`. Die Datei enthält geheime Schlüssel; bewahren Sie die Kopie daher sicher auf.
 
 In `storage/` liegen außerdem die Sitzungsdateien (`storage/sessions`) und zwischengespeicherte Statusseiten (`storage/cache`). Sie müssen nicht gesichert werden.

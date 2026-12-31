@@ -4,14 +4,13 @@ Self-hosted uptime monitoring for ordinary shared web hosting. It is written in 
 
 ## Status
 
-Early development. A browser installer sets up the database and the administrator account, every page except the public status pages needs a login, and the interface is available in German and English. Monitors for websites, texts on a page, TLS certificates, TCP ports and DNS records are checked by a cron job, scripts can report by calling an address (heartbeat), and confirmed failures are recorded as outages with their duration and cause. Outages, recoveries and certificates that expire soon are reported by e-mail, Telegram, Discord, Slack, ntfy or webhook. Public status pages show the state and 90 days of uptime without revealing addresses or causes. Do not rely on it as your only monitoring yet.
+Early development. A browser installer sets up the database and the administrator account, every page except the public status pages needs a login, and the interface is available in German and English. Monitors for websites, texts on a page, TLS certificates, TCP ports and DNS records are checked by a cron job, scripts can report by calling an address (heartbeat), and confirmed failures are recorded as outages with their duration and cause. Outages, recoveries and certificates that expire soon are reported by e-mail, Telegram, Discord, Slack, ntfy or webhook. Public status pages show the state and 90 days of uptime without revealing addresses or causes, with optional messages, password, colour and logo. Do not rely on it as your only monitoring yet.
 
 ## Planned features
 
 None of these exist yet.
 
 - TLS certificate and heartbeat monitors
-- Announcements, password, logo and colour for status pages
 - Maintenance windows
 
 ## Requirements

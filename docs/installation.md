@@ -168,13 +168,19 @@ With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC
 
 ## Status pages
 
-Under “Settings”, “Status pages” you create public pages at `/status/<name>`. They show the overall state, 90 days of uptime for each monitor (days in UTC) and the outages of the last 30 days. Visitors need no login, no cookies and no JavaScript.
+Under “Settings”, “Status pages” you create public pages at `/status/<name>`. They show the overall state, 90 days of uptime for each monitor (days in UTC) and the outages of the last 30 days. Visitors need no login and no JavaScript, and there are no cookies unless the page has a password.
 
 You choose the monitors, their order and a **public name** for each. Only this name is shown: addresses, causes of failures and the internal names of monitors never appear. Choose public names that do not give away anything either. New pages ask search engines not to list them; you can allow it in the form.
 
 A day is yellow if at least one check failed, and red if less than 95 % of the checks succeeded. Paused monitors do not count towards the overall state. If the cron job has stopped, the page says that the state is unknown.
 
 Pages are stored for 30 seconds in `storage/cache/`, so many visitors cause little load, and a new outage may appear up to a minute late because browsers keep the page for 30 seconds as well. The form also shows the code of a **badge**, a small picture with the overall state for your website.
+
+**Messages:** On the page of a status page you can write messages, for example about a problem that the checks do not see, and add updates to them. As long as a message is open, the page does not say that everything is available. The stage “Resolved” closes it, and it stays visible for 30 more days. Published texts cannot be edited, only deleted together with the whole message.
+
+**Password:** With a password the page asks for it once and then sets a cookie that lasts for 7 days; a new password makes it invalid. After 10 wrong attempts from one address within 15 minutes, further ones are refused. Title, colour and logo are visible without the password. Such pages have no badge and are never listed by search engines.
+
+**Colour and logo:** The colour is used for the head of the page. The logo can be a PNG, JPEG or WebP file with up to 512 KB; SVG is not possible, because it can contain scripts. Details stored in the file, such as where a photo was taken, are not removed.
 
 ## Behind a proxy
 
@@ -212,9 +218,10 @@ The installer writes `config/config.php`. To change a setting, edit this file. I
 
 ## Backup
 
-Back up both of these:
+Back up all of these:
 
 - the database file in `storage/` (`plain-uptime-….sqlite`). If files with the same name ending in `-wal` or `-shm` exist, copy them as well.
+- the directory `storage/logos/`, if you use logos on status pages.
 - `config/config.php`. It contains secret keys, so keep the copy in a safe place.
 
 `storage/` also holds the session files (`storage/sessions`) and stored status pages (`storage/cache`). They do not need to be backed up.

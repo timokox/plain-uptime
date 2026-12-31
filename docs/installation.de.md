@@ -48,6 +48,7 @@ Die Seite prüft zuerst Ihr Hosting. Ein Fehler verhindert die Installation, ein
 | Ausgehendes HTTPS (Warnung) | Fragen Sie Ihren Hoster, ob PHP ausgehende Verbindungen aufbauen darf. Die Überwachung wird sie brauchen. |
 | `storage/` nicht von außen erreichbar (Fehler) | Die Datenbank könnte von jedem heruntergeladen werden. Legen Sie das Webroot auf `public/`, oder stellen Sie sicher, dass die `.htaccess`-Dateien hochgeladen wurden und angewendet werden. |
 | `storage/` konnte nicht geprüft werden (Warnung) | Prüfen Sie es von Hand, bevor Sie das Formular absenden, siehe unten. |
+| Gleichzeitige Prüfungen (Warnung) | Ihr Hoster sperrt `curl_multi`. Die Monitore werden nacheinander geprüft, bei vielen Monitoren reicht die Zeit eines Laufs dann eventuell nicht. Fragen Sie Ihren Hoster, ob er die Funktion freigibt. |
 
 Um ausgehendes HTTPS zu prüfen, sendet der Installer eine Anfrage an `https://example.com`. Außerdem ruft er seine eigene Adresse auf, um den Schutz von `storage/` zu prüfen und festzustellen, ob Adressen ohne `index.php` funktionieren; Letzteres wird automatisch eingestellt.
 
@@ -212,7 +213,7 @@ Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den
 
 Unter „Einstellungen“, „Wartung“ planen Sie Arbeiten: einmalig (höchstens 30 Tage) oder täglich, wöchentlich oder monatlich wiederkehrend (höchstens 24 Stunden). Ein Fenster gilt für einzelne Monitore und für Gruppen. Bei einer Gruppe zählen die Monitore, die zum Zeitpunkt der Wartung dazugehören. Benennen Sie eine Gruppe um, müssen Sie den neuen Namen auch im Fenster auswählen.
 
-Während der Wartung laufen die Prüfungen weiter, aber Ausfälle lösen keine Nachricht aus und zählen nicht zur Verfügbarkeit. Dauert ein Ausfall über das Ende hinaus, wird er danach gemeldet. War ein Monitor schon vorher ausgefallen, bleibt er es; ist er während der Wartung wieder erreichbar, erhalten Sie die Entwarnung sofort. Ein Heartbeat, der in der Wartung ausbleibt, gilt als entschuldigt. Der nächste muss innerhalb von Intervall und Karenz nach dem Ende kommen, deshalb kann ein Alarm bei täglichen Aufgaben rund einen Tag später kommen.
+Während der Wartung laufen die Prüfungen weiter, aber Ausfälle lösen keine Nachricht aus und zählen nicht zur Verfügbarkeit. Dauert ein Ausfall über das Ende hinaus, wird er danach gemeldet. War ein Monitor schon vorher ausgefallen, bleibt er es; ist er während der Wartung wieder erreichbar, erhalten Sie die Entwarnung sofort. Ein Heartbeat, der in der Wartung ausbleibt, gilt als entschuldigt. Der nächste muss innerhalb von Intervall und Toleranz nach dem Ende kommen, deshalb kann ein Alarm bei täglichen Aufgaben rund einen Tag später kommen.
 
 Fenster wirken nie rückwirkend: Anlegen, Ändern und Löschen gelten ab dem Speichern. Die Uhrzeit bezieht sich auf die Zeitzone des Fensters und bleibt bei der Zeitumstellung gleich.
 
@@ -232,7 +233,7 @@ Die Seiten werden 30 Sekunden in `storage/cache/` zwischengespeichert, damit vie
 
 **Passwort:** Mit Passwort fragt die Seite einmal danach und setzt dann ein Cookie, das 7 Tage gilt; ein neues Passwort macht es ungültig. Nach 10 falschen Versuchen von einer Adresse innerhalb von 15 Minuten werden weitere abgelehnt. Titel, Farbe und Logo sind ohne Passwort sichtbar. Solche Seiten haben kein Badge und werden nie von Suchmaschinen aufgenommen.
 
-**Farbe und Logo:** Die Farbe gilt für den Kopf der Seite. Das Logo kann eine PNG-, JPEG- oder WebP-Datei mit höchstens 512 KB sein; SVG ist nicht möglich, weil es Skripte enthalten kann. Angaben in der Datei, zum Beispiel der Aufnahmeort eines Fotos, werden nicht entfernt.
+**Farbe und Logo:** Die Farbe gilt für den Kopf der Seite. Das Logo kann eine PNG-, JPEG- oder WebP-Datei mit höchstens 512 KB und 2000 × 2000 Pixeln sein; SVG ist nicht möglich, weil es Skripte enthalten kann. Angaben in der Datei, zum Beispiel der Aufnahmeort eines Fotos, werden nicht entfernt.
 
 ## System
 
@@ -258,7 +259,7 @@ Wählen Sie auf der Anmeldeseite „Passwort vergessen?“.
 
 **Ohne E-Mail:** Dieser Weg funktioniert immer und setzt ein neues Passwort für den Administrator. Eine Zwei-Faktor-Anmeldung wird dabei ausgeschaltet. Der Weg erscheint von selbst, wenn die Mail-Einstellungen fehlen oder ein Datenbank-Update aussteht.
 
-1. Öffnen Sie die Adresse `/recover`.
+1. Öffnen Sie die Adresse `/recover`, oder `index.php?r=/recover`, wenn die Adressen Ihrer Installation `index.php` enthalten.
 2. Legen Sie eine Datei mit dem dort angezeigten Namen an oder laden Sie sie herunter, und laden Sie sie nach `storage/` hoch.
 3. Kehren Sie innerhalb einer Stunde in denselben Browser zurück, klicken Sie auf „Weiter“ und legen Sie das neue Passwort fest.
 
@@ -281,6 +282,8 @@ Mit Zugriff auf die Befehlszeile können Sie statt Schritt 4 `php bin/migrate.ph
 Der Installer schreibt `config/config.php`. Um eine Einstellung zu ändern, bearbeiten Sie diese Datei. Sie enthält nur Werte, die vom Standard abweichen, sowie geheime Schlüssel; `config/config.sample.php` erklärt die Einstellungen, die Sie ergänzen können. Ändern oder entfernen Sie den Namen der Datenbankdatei und die geheimen Schlüssel nicht.
 
 ## Datensicherung
+
+Schalten Sie vorher den Cronjob aus und verwenden Sie die Anwendung während des Kopierens nicht, sonst kann die Kopie der Datenbank unbrauchbar sein. Schalten Sie den Cronjob danach wieder ein, bei einer Aktualisierung erst, wenn sie abgeschlossen ist.
 
 Sichern Sie Folgendes:
 

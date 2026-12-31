@@ -11,9 +11,9 @@ Die Ursache eines Fehlers steht meist im Protokoll: `storage/logs/app-<Jahr>-<Mo
 | „Benötigt wird PHP 8.4 oder neuer“ | Wählen Sie für diese Domain in der Verwaltungsoberfläche Ihres Hosters eine neuere PHP-Version. |
 | Fehler 500 vom Webserver direkt nach dem Hochladen | Oft enthält eine `.htaccess`-Datei Anweisungen, die Ihr Hoster nicht erlaubt. Das Fehlerprotokoll nennt die Zeile. Lassen Sie das Webroot auf `public/` zeigen. Bleibt der Fehler, fragen Sie Ihren Hoster, ob `mod_rewrite` in `.htaccess` erlaubt ist. |
 | „Error 500“ mit dem Hinweis auf die Protokolldatei | Das Protokoll nennt die Ursache. Nach einem Update fehlen meist Dateien: Laden Sie alle noch einmal hoch. |
-| Fehler 403 auf der Startseite | Das Webroot ist der Projektordner, und dessen `.htaccess` fehlt oder wird nicht angewendet. Laden Sie sie hoch (versteckte Dateien!) oder lassen Sie das Webroot auf `public/` zeigen. |
+| Fehler 403 auf der Startseite | Das Webroot zeigt vermutlich auf einen Ordner ohne `index.php`, zum Beispiel den über `plain-uptime`. Lassen Sie es auf `public/` zeigen, oder öffnen Sie die Adresse mit dem Ordner `plain-uptime`. Bleibt der Fehler, sehen Sie im Fehlerprotokoll Ihres Hosters nach. |
 | Eine Dateiliste oder der Quelltext einer PHP-Datei | PHP ist für diese Domain nicht aktiv, oder das Webroot ist falsch. Nehmen Sie die Website vom Netz, bis das behoben ist. |
-| Die Startseite geht, alle anderen melden „nicht gefunden“ | Das Umschreiben von Adressen funktioniert nicht mehr, zum Beispiel nach einem Umzug. Setzen Sie in `config/config.php` `'pretty_urls' => false`. |
+| „Nicht gefunden“ bei `/login` oder auf allen Seiten außer der Startseite | Das Umschreiben von Adressen funktioniert nicht mehr, zum Beispiel nach einem Umzug. Setzen Sie in `config/config.php` `'pretty_urls' => false`. |
 | Die Seite erscheint ohne Gestaltung | Der Ordner `public/assets/` ist unvollständig. Laden Sie ihn noch einmal hoch. |
 
 ## Der Installer verweigert die Installation

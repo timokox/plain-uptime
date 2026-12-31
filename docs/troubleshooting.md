@@ -11,9 +11,9 @@ The reason for an error is usually in the log: `storage/logs/app-<year>-<month>.
 | “PHP 8.4 or newer is required” | Select a newer PHP version for this domain in the control panel of your host. |
 | Error 500 from the web server right after the upload | Often a `.htaccess` file with instructions that your host does not allow. The error log names the line. Point the web root at `public/`. If the error stays, ask your host whether `mod_rewrite` may be used in `.htaccess`. |
 | “Error 500” with the note that the details are in the log | The log names the cause. After an update, usually not all files have been uploaded: upload them again. |
-| Error 403 on the start page | The web root is the project folder, and the `.htaccess` in it is missing or not applied. Upload it (hidden files!) or point the web root at `public/`. |
+| Error 403 on the start page | The web root probably points to a folder without an `index.php`, for example the one above `plain-uptime`. Point it at `public/`, or open the address including the folder `plain-uptime`. If the error stays, look at the error log of your host. |
 | A list of files, or the source of a PHP file | PHP is not active for this domain, or the web root is wrong. Take the website offline until this is fixed. |
-| Start page works, all others show “not found” | Address rewriting does not work any more, for example after a move. Set `'pretty_urls' => false` in `config/config.php`. |
+| “Not found” at `/login` or on every page except the start page | Address rewriting does not work any more, for example after a move. Set `'pretty_urls' => false` in `config/config.php`. |
 | The page looks unformatted | The folder `public/assets/` is incomplete. Upload it again. |
 
 ## The installer refuses

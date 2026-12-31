@@ -48,6 +48,7 @@ The page first checks your hosting. An error blocks the installation; a warning 
 | Outgoing HTTPS (warning) | Ask your hoster whether PHP may open outgoing connections. Monitoring will need them. |
 | `storage/` not reachable from outside (error) | The database could be downloaded by anyone. Point the web root at `public/`, or make sure that the `.htaccess` files were uploaded and are applied. |
 | `storage/` could not be checked (warning) | Test it by hand before you submit the form, see below. |
+| Checks at the same time (warning) | Your host blocks `curl_multi`. Monitors are checked one after the other, and with many monitors the time of one run may not be enough. Ask your host whether it can allow the function. |
 
 To test outgoing HTTPS, the installer sends one request to `https://example.com`. It also calls its own address to test the protection of `storage/` and whether addresses work without `index.php`; the latter is set automatically.
 
@@ -212,7 +213,7 @@ With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC
 
 Under “Settings”, “Maintenance” you plan work: once (30 days at most), or repeated daily, weekly or monthly (24 hours at most). A window applies to single monitors and to groups. For a group, the monitors that belong to it at the time of the maintenance count. If you rename a group, choose the new name in the window as well.
 
-During maintenance the checks go on, but outages send no message and do not count towards the uptime. An outage that lasts beyond the end is reported afterwards. A monitor that was down before stays down; if it recovers during the maintenance, you are told at once. A heartbeat that is missing during maintenance is excused. The next one has to come within the interval and the grace period after the end, so for daily jobs an alarm can come about a day later.
+During maintenance the checks go on, but outages send no message and do not count towards the uptime. An outage that lasts beyond the end is reported afterwards. A monitor that was down before stays down; if it recovers during the maintenance, you are told at once. A heartbeat that is missing during maintenance is excused. The next one has to come within the interval and the tolerance after the end, so for daily jobs an alarm can come about a day later.
 
 Windows never work backwards: creating, changing and deleting them applies from the moment you save. The time of day belongs to the time zone of the window and stays the same when the clocks change.
 
@@ -232,7 +233,7 @@ Pages are stored for 30 seconds in `storage/cache/`, so many visitors cause litt
 
 **Password:** With a password the page asks for it once and then sets a cookie that lasts for 7 days; a new password makes it invalid. After 10 wrong attempts from one address within 15 minutes, further ones are refused. Title, colour and logo are visible without the password. Such pages have no badge and are never listed by search engines.
 
-**Colour and logo:** The colour is used for the head of the page. The logo can be a PNG, JPEG or WebP file with up to 512 KB; SVG is not possible, because it can contain scripts. Details stored in the file, such as where a photo was taken, are not removed.
+**Colour and logo:** The colour is used for the head of the page. The logo can be a PNG, JPEG or WebP file with up to 512 KB and 2000 × 2000 pixels; SVG is not possible, because it can contain scripts. Details stored in the file, such as where a photo was taken, are not removed.
 
 ## System
 
@@ -258,7 +259,7 @@ On the login page, choose “Forgotten your password?”.
 
 **Without e-mail:** This always works and sets a new password for the administrator. Two-factor login is switched off in the process. This way appears by itself if the mail settings are missing or a database update is pending.
 
-1. Open the address `/recover`.
+1. Open the address `/recover`, or `index.php?r=/recover` if the addresses of your installation contain `index.php`.
 2. Create a file with the name shown there, or download it, and upload it to `storage/`.
 3. Within an hour, return to the same browser, click “Continue” and set the new password.
 
@@ -281,6 +282,8 @@ If you have command line access, you can run `php bin/migrate.php` instead of st
 The installer writes `config/config.php`. To change a setting, edit this file. It only contains values that differ from the defaults, plus secret keys; `config/config.sample.php` explains the settings you can add. Do not change or remove the database file name and the secret keys.
 
 ## Backup
+
+Switch off the cron job first and do not use the application while you copy, otherwise the copy of the database may be unusable. Switch the cron job on again afterwards; for an update, only once the update is finished.
 
 Back up all of these:
 

@@ -65,6 +65,7 @@ use App\Repos\StatsRepo;
 use App\Repos\StatusPageRepo;
 use App\Repos\UserRepo;
 use App\Stats\Statistics;
+use App\Status\PageCache;
 
 header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
@@ -94,6 +95,12 @@ if (preg_match('#\A/hb/([^/]+)\z#', $request->path, $matches) === 1) {
         }
         echo $exception->getMessage(), "\n";
     }
+    exit;
+}
+
+// Visitors of a status page get no session and no cookie either.
+if (preg_match('#\A/status/([^/]+)(/badge)?\z#', $request->path, $matches) === 1) {
+    echo (require __DIR__ . '/status.php')($matches[1], isset($matches[2]), $request->method, $now);
     exit;
 }
 
@@ -262,6 +269,7 @@ if ($isInstalled) {
             $view,
             new StatusPageRepo($db),
             $monitorRepo,
+            new PageCache($root . '/storage/cache', $root . '/storage/locks'),
             $user,
             $settings->get(MessageFactory::BASE_URL) ?? $suggestedUrl,
             $now,

@@ -599,6 +599,8 @@ return [
         'open' => 'Ansehen',
         'back' => 'Alle Statusseiten',
         'address' => 'Öffentliche Adresse',
+        'badge' => 'Das Badge zeigt den Gesamtstatus auf Ihrer Website. Fügen Sie dafür diesen Code ein:',
+        'badge_preview' => 'Vorschau des Badges',
         'monitors_one' => ':count Monitor',
         'monitors_other' => ':count Monitore',
         'field' => [

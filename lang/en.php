@@ -599,6 +599,8 @@ return [
         'open' => 'View',
         'back' => 'All status pages',
         'address' => 'Public address',
+        'badge' => 'The badge shows the overall state on your website. Add this code to use it:',
+        'badge_preview' => 'Preview of the badge',
         'monitors_one' => ':count monitor',
         'monitors_other' => ':count monitors',
         'field' => [

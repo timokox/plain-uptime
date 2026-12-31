@@ -10,6 +10,7 @@ use App\Install\InstallForm;
 use App\Notify\ChannelForm;
 use App\Repos\MonitorRepo;
 use App\Repos\StatusPageRepo;
+use App\Status\PageCache;
 use App\Status\StatusPageForm;
 use DateTimeZone;
 
@@ -26,6 +27,7 @@ final class StatusPageController
         private readonly View $view,
         private readonly StatusPageRepo $pages,
         private readonly MonitorRepo $monitors,
+        private readonly PageCache $cache,
         private readonly array $user,
         private readonly string $baseUrl,
         private readonly int $now,
@@ -84,6 +86,8 @@ final class StatusPageController
         ['input' => $input, 'errors' => $errors, 'names' => $names] = $this->validate();
         if ($errors === []) {
             if ($this->pages->update($page['id'], self::values($input), $names)) {
+                $this->cache->forget($page['id']);
+
                 return redirect(url("/status-pages/{$page['id']}", ['notice' => 'changed']));
             }
             $errors = ['slug' => 'status_pages.error.slug_taken'];
@@ -101,7 +105,9 @@ final class StatusPageController
     /** @param array<string, string> $params */
     public function delete(array $params): string
     {
-        $this->pages->delete($this->page($params)['id']);
+        $page = $this->page($params);
+        $this->pages->delete($page['id']);
+        $this->cache->forget($page['id']);
 
         return redirect(url('/status-pages', ['notice' => 'deleted']));
     }
@@ -131,6 +137,7 @@ final class StatusPageController
             // The monitors of the page come first and in its order.
             'monitorNames' => array_replace(array_intersect_key($input['monitors'], $names), $names),
             'address' => $page === null ? null : $this->baseUrl . relativeUrl("/status/{$page['slug']}"),
+            'badgeAddress' => $page === null ? null : $this->baseUrl . relativeUrl("/status/{$page['slug']}/badge"),
             'languages' => InstallForm::LANGUAGES,
             'timezones' => DateTimeZone::listIdentifiers(),
             'notice' => self::notice(),

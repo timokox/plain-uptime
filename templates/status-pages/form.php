@@ -28,6 +28,9 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
         <div class="box__head"><h2 id="address-title"><?= e(t('status_pages.address')) ?></h2></div>
         <div class="box__body">
             <p><a href="<?= e(url("/status/{$page['slug']}")) ?>"><?= e($address) ?></a></p>
+            <p><?= e(t('status_pages.badge')) ?></p>
+            <p><img src="<?= e(url("/status/{$page['slug']}/badge")) ?>" height="22" alt="<?= e(t('status_pages.badge_preview')) ?>"></p>
+            <pre class="code"><?= e('<a href="' . e($address) . '"><img src="' . e($badgeAddress) . '" height="22" alt="Status"></a>') ?></pre>
         </div>
     </section>
     <?php endif; ?>

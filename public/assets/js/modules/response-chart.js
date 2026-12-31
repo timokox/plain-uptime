@@ -16,7 +16,9 @@ export async function init(element) {
 
     const data = JSON.parse(element.dataset.chart);
     const color = (name) => getComputedStyle(element.querySelector(`.chart__${name}`)).color;
-    const format = (options) => new Intl.DateTimeFormat(data.locale, { timeZone: data.timezone, ...options });
+    // Plain "en" would mean American dates and a.m./p.m., unlike the rest of the page.
+    const locale = data.locale === 'en' ? 'en-GB' : data.locale;
+    const format = (options) => new Intl.DateTimeFormat(locale, { timeZone: data.timezone, ...options });
     const time = format({ hour: '2-digit', minute: '2-digit' });
     const day = format({ day: 'numeric', month: 'numeric' });
     const full = format({ dateStyle: 'medium', timeStyle: 'short' });

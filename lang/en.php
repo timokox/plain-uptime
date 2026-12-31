@@ -212,6 +212,19 @@ return [
         'unfinished' => 'Not finished',
         'seconds' => ':count s',
     ],
+    'info' => [
+        'title' => 'System',
+        'versions' => 'Versions',
+        'server' => 'Web server',
+        'database' => 'Database',
+        'size' => 'Size',
+        'results' => 'Single checks',
+        'check' => 'Check the hosting',
+        'check_text' => 'Checks, among other things, whether storage/ is protected and whether outgoing connections are possible. This calls this website and :address and can take a few seconds.',
+        'log' => 'Log',
+        'log_empty' => 'There are no entries.',
+        'log_text' => 'The end of :file, lines: :count. Times are in UTC.',
+    ],
     'monitors' => [
         'title' => 'Monitors',
         'new_title' => 'New monitor',
@@ -1044,7 +1057,7 @@ return [
             'storage_protected' => [
                 'label' => 'Protection of the data',
                 'ok' => 'storage/ cannot be reached from the internet.',
-                'warning' => 'It could not be checked whether storage/ can be reached from the internet. Check it by hand before you continue; the installation guide explains how.',
+                'warning' => 'It could not be checked whether storage/ can be reached from the internet. Check it by hand; the installation guide explains how.',
                 'error' => 'Files in storage/ can be downloaded from the internet, and so could the database. Point the web root of the domain to the directory public/. If that is not possible, upload all files named .htaccess and ask your host whether they are supported.',
             ],
             'outgoing' => [

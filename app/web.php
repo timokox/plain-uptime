@@ -13,6 +13,7 @@ use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
 use App\Controllers\ChannelController;
 use App\Controllers\IncidentController;
+use App\Controllers\InfoController;
 use App\Controllers\InstallController;
 use App\Controllers\MailController;
 use App\Controllers\MaintenanceController;
@@ -37,6 +38,7 @@ use App\Core\Db;
 use App\Core\DeviceCookie;
 use App\Core\HttpException;
 use App\Core\Lock;
+use App\Core\LogFiles;
 use App\Core\LoginThrottle;
 use App\Core\Migrator;
 use App\Core\PasswordCheck;
@@ -62,6 +64,7 @@ use App\Notify\MessageFactory;
 use App\Notify\TestMessage;
 use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
+use App\Repos\DatabaseRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\LoginAttemptRepo;
 use App\Repos\MaintenanceRepo;
@@ -126,6 +129,15 @@ $view->share(['tokenField' => Csrf::FIELD, 'path' => $request->path]);
 $router = new Router();
 $user = null;
 $isUpdatePending = false;
+
+// The server itself decides which address it calls, not a header of the visitor.
+$systemCheck = new SystemCheck(
+    $root,
+    $request->basePath,
+    Request::origin(array_diff_key($_SERVER, ['HTTP_X_FORWARDED_PROTO' => true])),
+    Closure::fromCallable(new HttpClient(Request::serverAddress($_SERVER))),
+);
+$router->get('/install/ping', InstallController::ping(...), isPublic: true);
 
 $isInstalled = Config::get('installed');
 if ($isInstalled) {
@@ -344,6 +356,15 @@ if ($isInstalled) {
         $router->get('/system/data', $system->showData(...));
         $router->post('/system/data', $system->saveKeptDays(...));
         $router->get('/system', $system->show(...));
+        $info = new InfoController(
+            $view,
+            new DatabaseRepo($db),
+            $root . '/storage/' . Config::get('database'),
+            new LogFiles($root . '/storage/logs'),
+            $systemCheck,
+            (string) ($_SERVER['SERVER_SOFTWARE'] ?? ''),
+        );
+        $router->get('/system/info', $info->show(...));
         $router->get('/incidents', (new IncidentController($view, $incidentRepo, $now))->index(...));
         // Bookmarks from before the overview.
         $router->get('/monitors', static fn (array $params): string => redirect(url('/')));
@@ -372,15 +393,10 @@ if ($isInstalled) {
         (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? ''),
     ));
 
-    // The server itself decides which address it calls, not a header of the visitor.
-    $ownOrigin = Request::origin(array_diff_key($_SERVER, ['HTTP_X_FORWARDED_PROTO' => true]));
-    $httpClient = new HttpClient(Request::serverAddress($_SERVER));
-    $checks = new SystemCheck($root, $request->basePath, $ownOrigin, Closure::fromCallable($httpClient));
-    $install = new InstallController($view, $csrf, $checks, new Installer($root), Request::origin($_SERVER));
+    $install = new InstallController($view, $csrf, $systemCheck, new Installer($root), Request::origin($_SERVER));
 
     $router->get('/install', $install->show(...), isPublic: true);
     $router->post('/install', $install->submit(...), isPublic: true);
-    $router->get('/install/ping', $install->ping(...), isPublic: true);
 }
 
 try {

@@ -40,6 +40,18 @@ final class SystemCheck
         return [...$this->blocking(), $this->outgoing(), self::parallelChecks(Runner::canRunParallel()), $this->prettyUrls()];
     }
 
+    /** @return list<CheckResult> what can still change later. PHP no longer writes to config/ then. */
+    public function afterInstallation(): array
+    {
+        return [
+            self::extensions(extension_loaded(...)),
+            $this->writable('storage'),
+            $this->storageProtection(),
+            $this->outgoing(),
+            self::parallelChecks(Runner::canRunParallel()),
+        ];
+    }
+
     /** @return list<CheckResult> the checks that can prevent an installation */
     public function blocking(): array
     {

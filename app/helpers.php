@@ -113,6 +113,14 @@ function formatNumber(float $number, int $decimals): string
     return number_format($number, $decimals, t('format.decimal_separator'), '');
 }
 
+/** Size of a file, such as "3.4 MB". */
+function formatBytes(int $bytes): string
+{
+    return $bytes < 1_000_000
+        ? formatNumber($bytes / 1000, 0) . ' KB'
+        : formatNumber($bytes / 1_000_000, 1) . ' MB';
+}
+
 /**
  * Calls $render with another language and time zone, for texts that are not meant for the current user.
  *

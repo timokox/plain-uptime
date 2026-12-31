@@ -61,7 +61,7 @@ final class InstallController
     }
 
     /** @param array<string, string> $params */
-    public function ping(array $params): string
+    public static function ping(array $params): string
     {
         header('Content-Type: text/plain; charset=utf-8');
         return SystemCheck::PING_ANSWER;

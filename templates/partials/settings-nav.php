@@ -9,6 +9,7 @@ $pages = [
     '/mail' => 'mail.title',
     '/system' => 'system.cron_title',
     '/system/data' => 'system.data.title',
+    '/system/info' => 'info.title',
     '/profile' => 'profile.title',
 ];
 // The longest match counts, because /system/data also starts with /system.

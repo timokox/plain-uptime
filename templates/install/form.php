@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 $title = t('install.title');
-$icons = ['ok' => 'check', 'warning' => 'warning', 'error' => 'error'];
-$states = ['ok' => 'is-up', 'warning' => 'is-warning', 'error' => 'is-down'];
 $alert = match (true) {
     $isBlocked => 'install.blocked',
     $isFailed => 'install.failed',
@@ -35,15 +33,7 @@ $fields = [
 
     <section class="box" aria-labelledby="checks-title">
         <div class="box__head"><h2 id="checks-title"><?= e(t('install.checks_title')) ?></h2></div>
-        <ul class="checks">
-            <?php foreach ($checks as $check): ?>
-            <li class="checks__item">
-                <span class="checks__label"><?= e(t("install.check.{$check->name}.label")) ?></span>
-                <span class="state <?= e($states[$check->status->value]) ?>"><?= $view->partial('icons/' . $icons[$check->status->value]) ?><?= e(t("install.status.{$check->status->value}")) ?></span>
-                <span class="checks__text"><?= e(t("install.check.{$check->name}.{$check->textKey}", $check->params)) ?></span>
-            </li>
-            <?php endforeach; ?>
-        </ul>
+        <?= $view->partial('checks', ['checks' => $checks]) ?>
         <?php if ($isBlocked): ?>
         <p class="box__foot"><a class="button" href="<?= e(url('/install', ['lang' => $locale])) ?>"><?= e(t('install.check_again')) ?></a></p>
         <?php endif; ?>

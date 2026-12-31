@@ -82,4 +82,11 @@ return [
     'encodePath keeps slashes only' => function (): void {
         assertSame('/my%20site/a%3Fb', encodePath('/my site/a?b'));
     },
+
+    'file sizes are short' => function (): void {
+        Config::set('locale', 'de');
+        assertSame('0 KB', formatBytes(0));
+        assertSame('999 KB', formatBytes(999_400));
+        assertSame('56,3 MB', formatBytes(56_300_000));
+    },
 ];

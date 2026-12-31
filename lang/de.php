@@ -212,6 +212,19 @@ return [
         'unfinished' => 'Nicht beendet',
         'seconds' => ':count s',
     ],
+    'info' => [
+        'title' => 'System',
+        'versions' => 'Versionen',
+        'server' => 'Webserver',
+        'database' => 'Datenbank',
+        'size' => 'Größe',
+        'results' => 'Einzelne Prüfungen',
+        'check' => 'Hosting prüfen',
+        'check_text' => 'Prüft unter anderem, ob storage/ geschützt ist und ob ausgehende Verbindungen möglich sind. Dafür werden diese Website und :address aufgerufen, das kann einige Sekunden dauern.',
+        'log' => 'Protokoll',
+        'log_empty' => 'Es gibt keine Einträge.',
+        'log_text' => 'Das Ende von :file, Zeilen: :count. Die Zeiten sind in UTC.',
+    ],
     'monitors' => [
         'title' => 'Monitore',
         'new_title' => 'Neuer Monitor',
@@ -1044,7 +1057,7 @@ return [
             'storage_protected' => [
                 'label' => 'Schutz der Daten',
                 'ok' => 'storage/ ist aus dem Internet nicht abrufbar.',
-                'warning' => 'Ob storage/ aus dem Internet abrufbar ist, konnte nicht geprüft werden. Prüfen Sie es von Hand, bevor Sie fortfahren; die Installationsanleitung beschreibt, wie.',
+                'warning' => 'Ob storage/ aus dem Internet abrufbar ist, konnte nicht geprüft werden. Prüfen Sie es von Hand; die Installationsanleitung beschreibt, wie.',
                 'error' => 'Dateien in storage/ sind aus dem Internet abrufbar, also auch die Datenbank. Legen Sie das Webroot der Domain auf das Verzeichnis public/. Geht das nicht, laden Sie alle Dateien namens .htaccess hoch und fragen Sie Ihren Hoster, ob er sie auswertet.',
             ],
             'outgoing' => [

@@ -629,6 +629,15 @@ textarea.field__input {
     white-space: pre-wrap;
 }
 
+/* Long lines scroll, so that every entry stays one line. */
+.code.is-log {
+    max-height: 28rem;
+    overflow: auto;
+    font-size: 0.8125rem;
+    overflow-wrap: normal;
+    white-space: pre;
+}
+
 .captcha {
     display: grid;
     gap: var(--space-m);

@@ -63,7 +63,7 @@ Any other answer, including an empty page with status 200, means the files are n
 
 ## Login
 
-Every page needs a login. A session ends after 12 hours without a request, and after 7 days at the latest.
+Every page except public status pages needs a login. A session ends after 12 hours without a request, and after 7 days at the latest.
 
 Failed logins are limited within 15 minutes: 5 for the same user name from the same address, and 20 from one address. A browser that has logged in before has its own counter. Once a lock applies, you can wait, or let the browser solve an ALTCHA check and enter your password again. The check needs JavaScript and HTTPS. It is part of the application; nothing is loaded from elsewhere.
 
@@ -166,6 +166,16 @@ Every message is a POST request with JSON. Any status from 200 to 299 counts as 
 
 With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC-SHA256 of the request body as a hexadecimal number. Calculate it over the unchanged body and compare the two in constant time, in PHP with `hash_equals()`.
 
+## Status pages
+
+Under “Settings”, “Status pages” you create public pages at `/status/<name>`. They show the overall state, 90 days of uptime for each monitor (days in UTC) and the outages of the last 30 days. Visitors need no login, no cookies and no JavaScript.
+
+You choose the monitors, their order and a **public name** for each. Only this name is shown: addresses, causes of failures and the internal names of monitors never appear. Choose public names that do not give away anything either. New pages ask search engines not to list them; you can allow it in the form.
+
+A day is yellow if at least one check failed, and red if less than 95 % of the checks succeeded. Paused monitors do not count towards the overall state. If the cron job has stopped, the page says that the state is unknown.
+
+Pages are stored for 30 seconds in `storage/cache/`, so many visitors cause little load, and a new outage may appear up to a minute late because browsers keep the page for 30 seconds as well. The form also shows the code of a **badge**, a small picture with the overall state for your website.
+
 ## Behind a proxy
 
 If a reverse proxy or a CDN sits in front of your website, all visitors may appear to have the same address and then share one limit. In that case, add the addresses of the proxy to `config/config.php`, for example:
@@ -207,7 +217,7 @@ Back up both of these:
 - the database file in `storage/` (`plain-uptime-….sqlite`). If files with the same name ending in `-wal` or `-shm` exist, copy them as well.
 - `config/config.php`. It contains secret keys, so keep the copy in a safe place.
 
-`storage/` also holds the session files (`storage/sessions`). They do not need to be backed up.
+`storage/` also holds the session files (`storage/sessions`) and stored status pages (`storage/cache`). They do not need to be backed up.
 
 ## Reinstall
 

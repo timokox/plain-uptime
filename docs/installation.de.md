@@ -63,7 +63,7 @@ Jede andere Antwort, auch eine leere Seite mit Status 200, bedeutet, dass die Da
 
 ## Anmeldung
 
-Jede Seite erfordert eine Anmeldung. Eine Sitzung endet nach 12 Stunden ohne Anfrage, spätestens aber nach 7 Tagen.
+Jede Seite außer den öffentlichen Statusseiten erfordert eine Anmeldung. Eine Sitzung endet nach 12 Stunden ohne Anfrage, spätestens aber nach 7 Tagen.
 
 Fehlgeschlagene Anmeldungen sind innerhalb von 15 Minuten begrenzt: 5 für denselben Benutzernamen von derselben Adresse und 20 von einer Adresse. Ein Browser, der schon einmal angemeldet war, hat einen eigenen Zähler. Greift eine Sperre, können Sie warten oder den Browser eine ALTCHA-Prüfung lösen lassen und Ihr Passwort dann erneut eingeben. Die Prüfung braucht JavaScript und HTTPS. Sie ist Teil der Anwendung; es wird nichts von anderen Servern geladen.
 
@@ -166,6 +166,16 @@ Jede Nachricht ist eine POST-Anfrage mit JSON. Jeder Status von 200 bis 299 gilt
 
 Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den Wert `sha256=` und den HMAC-SHA256 des Inhalts als Hexadezimalzahl. Berechnen Sie ihn über den unveränderten Inhalt und vergleichen Sie beide in konstanter Zeit, in PHP mit `hash_equals()`.
 
+## Statusseiten
+
+Unter „Einstellungen“, „Statusseiten“ legen Sie öffentliche Seiten unter `/status/<name>` an. Sie zeigen den Gesamtstatus, die Verfügbarkeit jedes Monitors über 90 Tage (Tage in UTC) und die Ausfälle der letzten 30 Tage. Besucher brauchen keine Anmeldung, keine Cookies und kein JavaScript.
+
+Sie wählen die Monitore, ihre Reihenfolge und für jeden einen **öffentlichen Namen**. Nur dieser ist sichtbar: Adressen, Fehlerursachen und die internen Namen der Monitore erscheinen nie. Wählen Sie öffentliche Namen, die ebenfalls nichts verraten. Neue Seiten bitten Suchmaschinen, sie nicht aufzunehmen; im Formular können Sie das erlauben.
+
+Ein Tag ist gelb, wenn mindestens eine Prüfung fehlgeschlagen ist, und rot, wenn weniger als 95 % der Prüfungen erfolgreich waren. Pausierte Monitore zählen nicht zum Gesamtstatus. Läuft der Cronjob nicht mehr, meldet die Seite einen unbekannten Status.
+
+Die Seiten werden 30 Sekunden in `storage/cache/` zwischengespeichert, damit viele Besucher wenig Last erzeugen. Weil auch Browser sie 30 Sekunden behalten, kann ein neuer Ausfall bis zu einer Minute später erscheinen. Das Formular zeigt außerdem den Code für ein **Badge**, ein kleines Bild mit dem Gesamtstatus für Ihre Website.
+
 ## Hinter einem Proxy
 
 Steht ein Reverse-Proxy oder ein CDN vor Ihrer Website, haben möglicherweise alle Besucher scheinbar dieselbe Adresse und teilen sich dann ein Limit. Tragen Sie in diesem Fall die Adressen des Proxys in `config/config.php` ein, zum Beispiel:
@@ -207,7 +217,7 @@ Sichern Sie beides:
 - die Datenbankdatei in `storage/` (`plain-uptime-….sqlite`). Gibt es gleichnamige Dateien mit der Endung `-wal` oder `-shm`, kopieren Sie diese mit.
 - `config/config.php`. Die Datei enthält geheime Schlüssel; bewahren Sie die Kopie daher sicher auf.
 
-In `storage/` liegen außerdem die Sitzungsdateien (`storage/sessions`). Sie müssen nicht gesichert werden.
+In `storage/` liegen außerdem die Sitzungsdateien (`storage/sessions`) und zwischengespeicherte Statusseiten (`storage/cache`). Sie müssen nicht gesichert werden.
 
 ## Neu installieren
 

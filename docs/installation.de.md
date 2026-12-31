@@ -69,6 +69,14 @@ Fehlgeschlagene Anmeldungen sind innerhalb von 15 Minuten begrenzt: 5 für dense
 
 Unter Ihrem Benutzernamen oben können Sie Benutzername, E-Mail-Adresse und Passwort ändern sowie Sprache und Zeitzone einstellen. Für einen neuen Namen oder eine neue Adresse brauchen Sie Ihr aktuelles Passwort. Eine Passwortänderung meldet alle anderen Browser ab.
 
+### Zwei-Faktor-Anmeldung
+
+Unter „Mein Konto“ können Sie die Zwei-Faktor-Anmeldung einrichten. Zusätzlich zum Passwort ist dann bei jeder Anmeldung ein Code aus einer Authenticator-App nötig. Scannen Sie den QR-Code mit der App oder geben Sie den Schlüssel von Hand ein, und bestätigen Sie mit einem Code und Ihrem Passwort. Die Uhr des Telefons und die des Servers müssen richtig gehen.
+
+Danach erscheinen einmalig zehn **Wiederherstellungscodes**. Jeder gilt für eine Anmeldung, falls das Telefon fehlt. Bewahren Sie sie getrennt vom Telefon auf. Auf derselben Seite können Sie neue erzeugen, die alten werden dann ungültig, oder die Zwei-Faktor-Anmeldung ausschalten.
+
+Der Link aus „Passwort vergessen“ per E-Mail ändert nur das Passwort, der Code bleibt nötig. Fehlen Telefon und Wiederherstellungscodes, hilft der Weg [ohne E-Mail](#passwort-vergessen): Er setzt ein neues Passwort und schaltet die Zwei-Faktor-Anmeldung aus. Der Schlüssel der App ist mit dem `app_key` aus `config/config.php` verschlüsselt.
+
 ## Cronjob
 
 Ohne Cronjob wird nichts automatisch geprüft. Beide Wege stehen fertig zum Kopieren unter „Einstellungen“, „Cronjob“. Führen Sie einen davon **jede Minute** aus:
@@ -106,6 +114,22 @@ Ein einzelner Fehler ist noch kein Ausfall. Wenn die Zeit reicht, wird die Prüf
 Die Seite eines Monitors zeigt für die letzten 24 Stunden, 7, 30 oder 90 Tage den Verlauf der Antwortzeit, die Ausfälle und die Verfügbarkeit: den Anteil der erfolgreichen Prüfungen, auf zwei Nachkommastellen abgerundet. Zeiträume beginnen mit einer vollen Stunde. Pausen zählen nicht mit.
 
 Einzelne Prüfungen bleiben 14 Tage gespeichert, einstellbar unter „Einstellungen“, „Datenaufbewahrung“. Bevor sie gelöscht werden, fasst der Cronjob sie je Stunde und je Tag (UTC) zusammen. Stundenwerte bleiben 90 Tage, Tageswerte und Ausfälle dauerhaft erhalten. Bei 50 Monitoren mit Minutenintervall bleibt die Datenbank bei etwa 60 MB.
+
+### Export und Import
+
+Unter „Einstellungen“, „Export und Import“ laden Sie alle Monitore als JSON-Datei herunter und lesen sie in einer anderen Installation wieder ein. Ergebnisse, Ausfälle, Kanäle, Wartungsfenster und Statusseiten sind nicht enthalten; für eine vollständige Kopie siehe [Datensicherung](#datensicherung).
+
+Die Datei enthält **keine Zugangsdaten**: weder Anmeldungen noch Header, und auch keine Adressen von Heartbeats. Die geprüften Adressen stehen lesbar darin.
+
+Der Import zeigt zuerst eine Vorschau und legt erst nach Ihrer Bestätigung etwas an:
+
+- Es gelten dieselben Regeln wie im Formular. Fehlerhafte Einträge werden mit dem Grund angezeigt und übersprungen.
+- Vorhandene Monitore bleiben unverändert. Als vorhanden gilt ein Monitor mit derselben Art, demselben Namen und demselben Ziel, bei DNS auch derselben Art des Eintrags und bei Text auf einer Seite demselben Text und derselben Bedingung.
+- Monitore, denen Zugangsdaten oder Header fehlen, werden pausiert angelegt. Tragen Sie die Daten ein und setzen Sie den Monitor fort.
+- Heartbeats bekommen eine neue Adresse, die Sie in Ihrem Skript eintragen müssen.
+- Neue Monitore verwenden die Kanäle, die im Formular vorausgewählt wären.
+
+Eine Datei darf höchstens 1 MB groß sein und 500 Monitore enthalten.
 
 ### Interne Adressen prüfen
 
@@ -192,6 +216,12 @@ Die Seiten werden 30 Sekunden in `storage/cache/` zwischengespeichert, damit vie
 
 **Farbe und Logo:** Die Farbe gilt für den Kopf der Seite. Das Logo kann eine PNG-, JPEG- oder WebP-Datei mit höchstens 512 KB sein; SVG ist nicht möglich, weil es Skripte enthalten kann. Angaben in der Datei, zum Beispiel der Aufnahmeort eines Fotos, werden nicht entfernt.
 
+## System
+
+„Einstellungen“, „System“ zeigt die Versionen von Anwendung, PHP und Bibliotheken, die Größe der Datenbank und die letzten Zeilen des Protokolls aus `storage/logs/`. „Hosting prüfen“ wiederholt die wichtigsten Prüfungen des Installers, zum Beispiel nach einem Umzug oder einer Änderung am Webroot. Dafür werden Ihre Website und `https://example.com` aufgerufen.
+
+Das Protokoll kann Pfade und Adressen Ihrer Installation enthalten. Sehen Sie es durch, bevor Sie es weitergeben. Protokolle werden nach drei Monaten gelöscht.
+
 ## Hinter einem Proxy
 
 Steht ein Reverse-Proxy oder ein CDN vor Ihrer Website, haben möglicherweise alle Besucher scheinbar dieselbe Adresse und teilen sich dann ein Limit. Tragen Sie in diesem Fall die Adressen des Proxys in `config/config.php` ein, zum Beispiel:
@@ -208,7 +238,7 @@ Wählen Sie auf der Anmeldeseite „Passwort vergessen?“.
 
 **Per E-Mail:** Sind die Mail-Einstellungen eingetragen, geben Sie die E-Mail-Adresse Ihres Kontos ein. Der Cronjob sendet dann einen Link. Er gilt 60 Minuten und nur einmal, und er wird ungültig, sobald das Passwort geändert wird. Ob es ein Konto mit der Adresse gibt, verrät die Seite nicht. Je E-Mail-Adresse sind 3 Anfragen in 15 Minuten möglich, von einem Netz aus 5.
 
-**Ohne E-Mail:** Dieser Weg funktioniert immer und setzt ein neues Passwort für den Administrator. Er erscheint von selbst, wenn die Mail-Einstellungen fehlen oder ein Datenbank-Update aussteht.
+**Ohne E-Mail:** Dieser Weg funktioniert immer und setzt ein neues Passwort für den Administrator. Eine Zwei-Faktor-Anmeldung wird dabei ausgeschaltet. Der Weg erscheint von selbst, wenn die Mail-Einstellungen fehlen oder ein Datenbank-Update aussteht.
 
 1. Öffnen Sie die Adresse `/recover`.
 2. Legen Sie eine Datei mit dem dort angezeigten Namen an oder laden Sie sie herunter, und laden Sie sie nach `storage/` hoch.

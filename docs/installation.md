@@ -69,6 +69,14 @@ Failed logins are limited within 15 minutes: 5 for the same user name from the s
 
 Under your user name at the top you can change your user name, e-mail address and password, and set the language and the time zone. A new user name or address needs your current password. Changing the password logs out all other browsers.
 
+### Two-factor login
+
+Under “My account” you can set up two-factor login. Every login then needs a code from an authenticator app in addition to the password. Scan the QR code with the app or type in the key by hand, and confirm with a code and your password. The clocks of the phone and of the server have to be right.
+
+After that, ten **recovery codes** are shown once. Each is good for one login in case the phone is missing. Keep them apart from the phone. On the same page you can create new ones, which makes the old ones invalid, or switch two-factor login off.
+
+The link from “Forgotten your password?” by e-mail only changes the password, the code is still needed. If both the phone and the recovery codes are missing, use the way [without e-mail](#forgotten-password): it sets a new password and switches two-factor login off. The key of the app is encrypted with the `app_key` from `config/config.php`.
+
 ## Cron job
 
 Without a cron job nothing is checked automatically. Both ways are ready to copy under “Settings”, “Cron job”. Run one of them **every minute**:
@@ -106,6 +114,22 @@ A single failure is not an outage yet. If time allows, the check is repeated aft
 The page of a monitor shows the response times, the outages and the uptime of the last 24 hours, 7, 30 or 90 days. Uptime is the share of successful checks, rounded down to two decimals. Periods begin with a full hour. Paused time does not count.
 
 Single checks are kept for 14 days, which you can change under “Settings”, “Data retention”. Before they are deleted, the cron job sums them up per hour and per day (UTC). Hourly figures are kept for 90 days, daily figures and outages for good. With 50 monitors checked every minute, the database stays at about 60 MB.
+
+### Export and import
+
+Under “Settings”, “Export and import” you can download all monitors as a JSON file and read it into another installation. Results, outages, channels, maintenance windows and status pages are not included; for a complete copy, see [Backup](#backup).
+
+The file contains **no credentials**: neither logins nor headers, and no heartbeat addresses either. The addresses that are checked can be read in it.
+
+The import shows a preview first and only creates something once you confirm:
+
+- The rules are the same as in the form. Invalid entries are shown with the reason and skipped.
+- Existing monitors stay unchanged. A monitor counts as existing if the type, the name and the target are the same, for DNS also the type of record, and for a text on a page also the text and the condition.
+- Monitors whose credentials or headers are missing are created paused. Enter them and resume the monitor.
+- Heartbeats get a new address, which you have to enter in your script.
+- New monitors use the channels that the form would preselect.
+
+A file can be at most 1 MB in size and contain 500 monitors.
 
 ### Checking internal addresses
 
@@ -192,6 +216,12 @@ Pages are stored for 30 seconds in `storage/cache/`, so many visitors cause litt
 
 **Colour and logo:** The colour is used for the head of the page. The logo can be a PNG, JPEG or WebP file with up to 512 KB; SVG is not possible, because it can contain scripts. Details stored in the file, such as where a photo was taken, are not removed.
 
+## System
+
+“Settings”, “System” shows the versions of the application, PHP and its libraries, the size of the database and the last lines of the log in `storage/logs/`. “Check the hosting” repeats the most important checks of the installer, for example after a move or a change of the web root. This calls your website and `https://example.com`.
+
+The log can contain paths and addresses of your installation. Read through it before you pass it on. Logs are deleted after three months.
+
 ## Behind a proxy
 
 If a reverse proxy or a CDN sits in front of your website, all visitors may appear to have the same address and then share one limit. In that case, add the addresses of the proxy to `config/config.php`, for example:
@@ -208,7 +238,7 @@ On the login page, choose “Forgotten your password?”.
 
 **By e-mail:** If the mail settings are filled in, enter the e-mail address of your account. The cron job then sends a link. It is valid for 60 minutes and only once, and it stops working as soon as the password changes. The page does not reveal whether there is an account with that address. There can be 3 requests in 15 minutes per e-mail address, and 5 from one network.
 
-**Without e-mail:** This always works and sets a new password for the administrator. It appears by itself if the mail settings are missing or a database update is pending.
+**Without e-mail:** This always works and sets a new password for the administrator. Two-factor login is switched off in the process. This way appears by itself if the mail settings are missing or a database update is pending.
 
 1. Open the address `/recover`.
 2. Create a file with the name shown there, or download it, and upload it to `storage/`.

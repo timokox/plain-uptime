@@ -261,7 +261,7 @@ return [
         ],
         'field' => [
             'name' => 'Name',
-            'name_hint' => 'Optional. Without a name, the domain is shown.',
+            'name_hint' => 'Optional. Without a name, the target is shown.',
             'group' => 'Group',
             'group_hint' => 'Optional. Monitors of the same group stand together in the overview.',
             'channels' => 'Channels',

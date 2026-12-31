@@ -381,6 +381,10 @@ summary {
     background: var(--color-surface);
 }
 
+.stack > .choice {
+    justify-self: start;
+}
+
 .choice a {
     flex: none;
     padding: 0.55rem 0.9rem;

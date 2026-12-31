@@ -261,7 +261,7 @@ return [
         ],
         'field' => [
             'name' => 'Name',
-            'name_hint' => 'Freiwillig. Ohne Namen wird die Domain angezeigt.',
+            'name_hint' => 'Freiwillig. Ohne Namen wird das Ziel angezeigt.',
             'group' => 'Gruppe',
             'group_hint' => 'Freiwillig. Monitore mit derselben Gruppe stehen in der Übersicht zusammen.',
             'channels' => 'Kanäle',

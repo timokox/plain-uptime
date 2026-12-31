@@ -9,6 +9,7 @@ use App\Notify\Dispatcher;
 use App\Notify\Notifier;
 use App\Notify\ResetMailer;
 use App\Repos\CronRunRepo;
+use App\Stats\Statistics;
 use Closure;
 
 /** One run of the cron job: never two at once, and each one is recorded. */
@@ -22,6 +23,7 @@ final readonly class CronJob
         private Notifier $notifier,
         private Dispatcher $dispatcher,
         private ResetMailer $resets,
+        private Statistics $statistics,
         private Closure $clock,
     ) {}
 
@@ -45,6 +47,7 @@ final readonly class CronJob
             $this->notifier->remind($now);
             $this->dispatcher->run($now, $secondsLeft);
             $this->resets->run($now, $secondsLeft);
+            $this->statistics->maintain($now, $secondsLeft);
             $this->runs->finish($id, intdiv(hrtime(true) - $start, 1_000_000), $summary->checked, $summary->remaining);
 
             return $summary;

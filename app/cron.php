@@ -36,7 +36,9 @@ use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
 use App\Repos\PasswordResetRepo;
 use App\Repos\SettingsRepo;
+use App\Repos\StatsRepo;
 use App\Repos\UserRepo;
+use App\Stats\Statistics;
 
 /**
  * @param string $source see CronRunRepo
@@ -91,6 +93,7 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
         $notifier,
         $dispatcher,
         new ResetMailer($reset, $mailStore, new Mailer(Config::get('name')), $settings),
+        new Statistics($db, new StatsRepo($db), $settings),
         time(...),
     );
 

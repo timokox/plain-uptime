@@ -17,6 +17,9 @@ use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 use App\Repos\OutboxRepo;
+use App\Repos\SettingsRepo;
+use App\Repos\StatsRepo;
+use App\Stats\Statistics;
 
 const RUN_AT = 100_000;
 
@@ -148,7 +151,7 @@ return [
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(
         fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner): void {
             $runs = new CronRunRepo($db);
-            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), fn (): int => RUN_AT);
+            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), fn (): int => RUN_AT);
             $other = new Lock($directory, 'cron');
             $other->acquire();
             assertSame(null, $job->run('cli', 5));

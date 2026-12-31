@@ -6,6 +6,7 @@ const version = new URL(import.meta.url).search;
 const modules = {
     'auto-refresh': () => import(`./modules/auto-refresh.js${version}`),
     captcha: () => import(`./modules/captcha.js${version}`),
+    repetition: () => import(`./modules/repetition.js${version}`),
     'response-chart': () => import(`./modules/response-chart.js${version}`),
 };
 

@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use App\Core\Config;
+use App\Maintenance\Maintenance;
 
 $title = $monitor['name'];
 $address = "/monitors/{$monitor['id']}";
 $settings = $monitor['settings'];
 $state = $monitor['state'];
 $isPaused = $state === 'paused';
+$shownState = Maintenance::shownState($state, $maintenanceEnd);
+$maintenanceTime = $maintenanceEnd === null ? null : ['time' => formatTimeFrom($now, $maintenanceEnd)];
 $milliseconds = static fn (?int $count): string => $count === null ? '–' : t('check.milliseconds', ['count' => $count]);
 $isPassive = $heartbeatUrl !== null;
 $yesNo = static fn (bool $is): string => t($is ? 'monitors.yes' : 'monitors.no');
@@ -112,15 +115,21 @@ $chartData = json_encode([
     <?= $view->partial('alert', ['kind' => 'warning', 'text' => t('monitors.expires_soon', ['time' => formatTime($expiresAt), 'duration' => formatDuration($expiresAt - $now)])]) ?>
     <?php endif; ?>
 
-    <div class="band is-<?= e($state) ?>">
-        <?= $view->partial('state', ['state' => $state]) ?>
-        <?php if ($state === 'pending'): ?>
+    <div class="band is-<?= e($shownState) ?>">
+        <?= $view->partial('state', ['state' => $shownState]) ?>
+        <?php if ($shownState === 'maintenance'): ?>
+        <span><?= e(t('maintenance.until', $maintenanceTime)) ?></span>
+        <span><?= e(t('maintenance.effect')) ?></span>
+        <?php elseif ($state === 'pending'): ?>
         <span><?= e(t($isPassive ? 'monitors.pending_heartbeat' : 'monitors.pending_hint')) ?></span>
         <?php else: ?>
         <span><?= e(t('monitors.since', ['duration' => formatDuration($now - $monitor['state_changed_at']), 'time' => formatTime($monitor['state_changed_at'])])) ?></span>
         <?php endif; ?>
         <?php if ($state === 'down' && $incidents !== [] && $incidents[0]['ended_at'] === null): ?>
         <span><?= e(t("check.error.{$incidents[0]['cause']}")) ?></span>
+        <?php endif; ?>
+        <?php if ($state === 'down' && $maintenanceTime !== null): ?>
+        <span><?= e(t('maintenance.during_until', $maintenanceTime)) ?></span>
         <?php endif; ?>
     </div>
 
@@ -212,6 +221,9 @@ $chartData = json_encode([
                                     <?= $view->partial('outcome', ['isOk' => $row['is_ok'] === 1]) ?>
                                     <?php if ($row['error'] !== null): ?>
                                     <span class="table__note"><?= e(t("check.error.{$row['error']}")) ?></span>
+                                    <?php endif; ?>
+                                    <?php if ($row['in_maintenance'] === 1): ?>
+                                    <span class="table__note"><?= e(t('maintenance.during')) ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="is-number"><?= e($row['status_code'] ?? '–') ?></td>

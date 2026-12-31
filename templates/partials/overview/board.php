@@ -38,7 +38,9 @@ $hasGroups = $groups !== [];
             <?php foreach ($monitors as $monitor): ?>
             <?php $response = ($day[$monitor['id']] ?? null)?->averageMs(); ?>
             <li class="row is-<?= e($monitor['state']) ?>">
-                <div class="row__state"><?= $view->partial('state', ['state' => $monitor['state'], 'isShort' => true]) ?></div>
+                <div class="row__state"><?= $view->partial('state', ['state' => $monitor['state'], 'isShort' => true]) ?><?php if (isset($maintenance[$monitor['id']]) && $monitor['state'] !== 'paused'): ?>
+
+                    <span class="row__note"><?= e($monitor['state'] === 'maintenance' ? t('maintenance.until', ['time' => formatTimeFrom($now, $maintenance[$monitor['id']])]) : t('maintenance.during')) ?></span><?php endif; ?></div>
                 <div class="row__name">
                     <a href="<?= e(url("/monitors/{$monitor['id']}")) ?>"><?= e($monitor['name']) ?></a>
                     <span class="row__target"><?= e($monitor['target'] !== '' ? $monitor['target'] : t("monitors.type.{$monitor['type']}")) ?></span>
@@ -55,6 +57,7 @@ $hasGroups = $groups !== [];
     <p class="legend">
         <span><span class="history" aria-hidden="true"><i></i></span><?= e(t('overview.legend.up')) ?></span>
         <span><span class="history" aria-hidden="true"><i class="is-down"></i></span><?= e(t('overview.legend.down')) ?></span>
+        <span><span class="history" aria-hidden="true"><i class="is-maintenance"></i></span><?= e(t('overview.legend.maintenance')) ?></span>
         <span><span class="history" aria-hidden="true"><i class="is-none"></i></span><?= e(t('overview.legend.none')) ?></span>
         <span><?= e(t('overview.legend.figures')) ?></span>
     </p>

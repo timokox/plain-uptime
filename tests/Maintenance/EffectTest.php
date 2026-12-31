@@ -87,13 +87,14 @@ return [
         ));
     }),
 
-    'response times and the last 24 hours leave out maintenance' => fn () => $with(function ($run, $sent, Db $db): void {
-        foreach ([[50, 0, 100], [70, 1, 900]] as [$minute, $isMaintenance, $ms]) {
+    'response times leave out maintenance, and the last 24 hours show it' => fn () => $with(function ($run, $sent, Db $db): void {
+        foreach ([[50, 0, 100], [59, 1, 900], [70, 1, 900]] as [$minute, $isMaintenance, $ms]) {
             $db->insert('checks', ['monitor_id' => 1, 'checked_at' => BASE + $minute * 60, 'is_ok' => 1, 'response_ms' => $ms, 'in_maintenance' => $isMaintenance]);
         }
         $statistics = new Statistics($db, new StatsRepo($db), new SettingsRepo($db));
         assertSame([100], array_values(array_filter($statistics->responseTimes(1, 1, BASE + 90 * 60)['values'])));
-        assertSame([100, 1], [$statistics->totals(1, BASE + 90 * 60)[1]->averageMs(), count($statistics->history(BASE + 90 * 60)[1])]);
+        assertSame(100, $statistics->totals(1, BASE + 90 * 60)[1]->averageMs());
+        assertSame(['up', 'maintenance'], array_values($statistics->history(BASE + 90 * 60)[1]), 'maintenance only where there is nothing else');
     }),
 
     'an outage that goes on is reported after the window, once and from there' => fn () => $with(function ($run, $sent, Db $db, object $all) use ($incidents, $next): void {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $title = t('overview.title');
 $data = compact(
-    'counts', 'total', 'groups', 'shown', 'filter', 'ongoing', 'brokenChannels', 'history', 'day', 'month', 'cron', 'isCronTooSlow', 'now',
+    'counts', 'total', 'groups', 'shown', 'filter', 'maintenance', 'ongoing', 'brokenChannels', 'history', 'day', 'month', 'cron', 'isCronTooSlow', 'now',
 );
 ?>
 <div class="stack" <?php if ($total > 0): ?>data-module="auto-refresh" data-url="<?= e(url('/', $filter->query(['part' => 'status']))) ?>"<?php endif; ?>>

@@ -13,6 +13,9 @@ declare(strict_types=1);
                 <div class="outages__what">
                     <a href="<?= e(url("/monitors/{$incident['monitor_id']}")) ?>"><?= e($incident['monitor_name']) ?></a>
                     <span><?= e(t("check.error.{$incident['cause']}")) ?><?php if ($incident['detail'] !== null): ?> <span class="muted"><?= e($incident['detail']) ?></span><?php endif; ?></span>
+                    <?php if (isset($maintenance[$incident['monitor_id']])): ?>
+                    <span class="muted"><?= e(t('maintenance.during_until', ['time' => formatTimeFrom($now, $maintenance[$incident['monitor_id']])])) ?></span>
+                    <?php endif; ?>
                 </div>
                 <p class="outages__since"><b><?= e(formatDuration($incident['duration_seconds'])) ?></b> <span class="small"><?= e(t('overview.since', ['time' => formatTime($incident['started_at'])])) ?></span></p>
             </li>

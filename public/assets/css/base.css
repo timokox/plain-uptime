@@ -34,6 +34,9 @@
     --color-down-soft: light-dark(#fcebe8, #3a1d19);
     --color-warning: light-dark(#7a4a00, #e9b75e);
     --color-warning-soft: light-dark(#fdf1d9, #352812);
+    --color-maintenance: light-dark(#34508f, #a9bff2);
+    --color-maintenance-fill: light-dark(#7d95cf, #5f7bbd);
+    --color-maintenance-soft: light-dark(#e8edf9, #1b2740);
     --color-none-fill: light-dark(#cfdadd, #34464c);
 
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;

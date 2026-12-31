@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Checks\CronStatus;
 use App\Checks\MonitorFilter;
 use App\Core\View;
+use App\Maintenance\Maintenance;
 use App\Repos\ChannelRepo;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
@@ -23,6 +24,7 @@ final class OverviewController
         private readonly ChannelRepo $channels,
         private readonly CronRunRepo $runs,
         private readonly Statistics $statistics,
+        private readonly Maintenance $maintenance,
         private readonly int $now,
     ) {}
 
@@ -53,7 +55,11 @@ final class OverviewController
     /** @return array<string, mixed> */
     private function data(MonitorFilter $filter): array
     {
-        $all = $this->monitors->all();
+        $maintenance = $this->maintenance->current($this->now);
+        $all = array_map(static fn (array $monitor): array => [
+            ...$monitor,
+            'state' => Maintenance::shownState($monitor['state'], $maintenance[$monitor['id']] ?? null),
+        ], $this->monitors->all());
         $cron = CronStatus::fromRuns($this->runs->latest(CronStatus::RUNS), $this->now);
         $groups = array_values(array_unique(array_column($all, 'group_name')));
         // Monitors without a group come last.
@@ -69,6 +75,7 @@ final class OverviewController
             'groups' => array_values(array_filter($groups, static fn (string $group): bool => $group !== '')),
             'shown' => array_filter($shown),
             'filter' => $filter,
+            'maintenance' => $maintenance,
             'ongoing' => $this->incidents->ongoing($this->now),
             'brokenChannels' => array_filter(
                 $this->channels->all(),

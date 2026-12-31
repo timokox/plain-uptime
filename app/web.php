@@ -205,6 +205,7 @@ if ($isInstalled) {
         $monitorRepo = new MonitorRepo($db);
         $incidentRepo = new IncidentRepo($db);
         $maintenanceRepo = new MaintenanceRepo($db);
+        $currentMaintenance = new Maintenance($maintenanceRepo);
         $channelRepo = new ChannelRepo($db);
         $cronRuns = new CronRunRepo($db);
         $statistics = new Statistics($db, new StatsRepo($db), $settings);
@@ -212,7 +213,8 @@ if ($isInstalled) {
             $view,
             $monitorRepo,
             $incidentRepo,
-            new MonitorLifecycle($db, $monitorRepo, $incidentRepo, new Maintenance($maintenanceRepo)),
+            new MonitorLifecycle($db, $monitorRepo, $incidentRepo, $currentMaintenance),
+            $currentMaintenance,
             $channelRepo,
             $credentials,
             $types,
@@ -227,7 +229,7 @@ if ($isInstalled) {
             $settings->get(MessageFactory::BASE_URL) ?? $suggestedUrl,
             $now,
         );
-        $overview = new OverviewController($view, $monitorRepo, $incidentRepo, $channelRepo, $cronRuns, $statistics, $now);
+        $overview = new OverviewController($view, $monitorRepo, $incidentRepo, $channelRepo, $cronRuns, $statistics, $currentMaintenance, $now);
         $router->get('/', $overview->index(...));
         $system = new SystemController(
             $view,

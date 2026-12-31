@@ -81,13 +81,18 @@ final readonly class Statistics
     /**
      * The last 24 hours in HISTORY_SLOTS parts.
      *
-     * @return array<int, array<int, bool>> monitor ID => slot => whether all checks succeeded; slots without checks are missing
+     * @return array<int, array<int, string>> monitor ID => slot => "up", "down" when a check failed, or "maintenance"
+     *         when there was nothing else; slots without checks are missing
      */
     public function history(int $now): array
     {
         $history = [];
         foreach ($this->stats->slots(self::historyStart($now), intdiv(self::DAY, self::HISTORY_SLOTS)) as $row) {
-            $history[$row['monitor_id']][$row['slot']] = $row['checks'] === $row['successes'];
+            $history[$row['monitor_id']][$row['slot']] = match (true) {
+                $row['checks'] === 0 => 'maintenance',
+                $row['checks'] === $row['successes'] => 'up',
+                default => 'down',
+            };
         }
 
         return $history;

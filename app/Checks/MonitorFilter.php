@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Checks;
 
+use App\Maintenance\Maintenance;
 use App\Repos\MonitorRepo;
 
 /** Which monitors the overview shows. Everything comes from the address and may be anything. */
@@ -21,7 +22,9 @@ final readonly class MonitorFilter
         $text = static fn (string $name): string => is_string($query[$name] ?? null) && mb_check_encoding($query[$name], 'UTF-8')
             ? mb_substr(trim($query[$name]), 0, self::MAX_LENGTH)
             : '';
-        $states = [MonitorRepo::STATE_UP, MonitorRepo::STATE_DOWN, MonitorRepo::STATE_PAUSED, MonitorRepo::STATE_PENDING];
+        $states = [
+            MonitorRepo::STATE_UP, MonitorRepo::STATE_DOWN, Maintenance::STATE, MonitorRepo::STATE_PAUSED, MonitorRepo::STATE_PENDING,
+        ];
 
         return new self(in_array($text('state'), $states, true) ? $text('state') : '', $text('group'), $text('q'));
     }
@@ -41,7 +44,7 @@ final readonly class MonitorFilter
     }
 
     /**
-     * @param list<array<string, mixed>> $monitors
+     * @param list<array<string, mixed>> $monitors with the state that is shown, see Maintenance::shownState()
      * @return list<array<string, mixed>>
      */
     public function apply(array $monitors): array

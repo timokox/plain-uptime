@@ -76,6 +76,16 @@ function formatTime(int $timestamp): string
         ->format(t('format.date_time'));
 }
 
+/** The time alone if it is on the same day as $now, otherwise with the date. */
+function formatTimeFrom(int $now, int $timestamp): string
+{
+    $day = static fn (int $time): string => new DateTimeImmutable("@{$time}")
+        ->setTimezone(new DateTimeZone(Config::get('timezone')))
+        ->format('Y-m-d');
+
+    return $day($now) === $day($timestamp) ? formatClock($timestamp) : formatTime($timestamp);
+}
+
 /** Length of time in its two largest units, such as "2 h 5 min". */
 function formatDuration(int $seconds): string
 {

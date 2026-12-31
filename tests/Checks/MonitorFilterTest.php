@@ -9,6 +9,7 @@ $monitors = [
     ['name' => 'Blog', 'target' => 'https://example.org/blog', 'state' => 'down', 'group_name' => 'Kunden'],
     ['name' => 'Übung', 'target' => 'https://example.net/', 'state' => 'down', 'group_name' => ''],
 ];
+$maintained = [['name' => 'Wiki', 'target' => 'x', 'state' => 'maintenance', 'group_name' => ''], ...$monitors];
 $names = static fn (array $query): array => array_column(MonitorFilter::fromQuery($query)->apply($monitors), 'name');
 
 return [
@@ -20,6 +21,10 @@ return [
         assertSame(['Shop', 'Blog'], $names(['q' => 'example.ORG']));
         assertSame(['Blog'], $names(['state' => 'down', 'group' => 'Kunden', 'q' => 'blog']));
         assertSame([], $names(['group' => 'nobody']));
+    },
+
+    'maintenance is a state to choose' => function () use ($maintained): void {
+        assertSame(['Wiki'], array_column(MonitorFilter::fromQuery(['state' => 'maintenance'])->apply($maintained), 'name'));
     },
 
     'values that make no sense are ignored' => function () use ($names): void {

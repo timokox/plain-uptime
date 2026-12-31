@@ -233,7 +233,7 @@ final class MonitorRepo
     public function latestResults(int $id, int $limit): array
     {
         return $this->db->all(
-            'SELECT checked_at, is_ok, response_ms, status_code, error FROM checks
+            'SELECT checked_at, is_ok, response_ms, status_code, error, in_maintenance FROM checks
             WHERE monitor_id = :id ORDER BY checked_at DESC, id DESC LIMIT :limit',
             ['id' => $id, 'limit' => $limit],
         );

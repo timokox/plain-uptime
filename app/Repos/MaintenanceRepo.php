@@ -66,6 +66,29 @@ final class MaintenanceRepo
         ));
     }
 
+    /** @return array<int, list<array<string, mixed>>> monitor ID => its windows; monitors without any are missing */
+    public function byMonitor(): array
+    {
+        $windows = array_column(array_map(
+            self::decode(...),
+            $this->db->all('SELECT ' . self::COLUMNS . ' FROM maintenance_windows'),
+        ), null, 'id');
+        $result = [];
+        foreach ($this->db->all(
+            'SELECT monitor_id, maintenance_window_id AS window_id FROM maintenance_monitors
+            UNION
+            SELECT monitors.id, maintenance_window_id FROM maintenance_groups JOIN monitors ON monitors.group_name = maintenance_groups.group_name
+            ORDER BY monitor_id, window_id',
+        ) as $row) {
+            // One that was added between the two queries is missing.
+            if (isset($windows[$row['window_id']])) {
+                $result[$row['monitor_id']][] = $windows[$row['window_id']];
+            }
+        }
+
+        return $result;
+    }
+
     /**
      * @param array<string, mixed> $values all columns except for id
      * @param list<int> $monitorIds

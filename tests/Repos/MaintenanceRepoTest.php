@@ -53,8 +53,26 @@ return [
             static fn (int $at): ?int => $maintenance->endOf(1, $at, $at),
             [99, 100, 399, 400, 401, 500],
         ));
+        assertSame([[], [1 => 400], [1 => 400], [], [1 => 500], []], array_map($maintenance->current(...), [99, 100, 399, 400, 401, 500]));
         assertSame([500, null], [$maintenance->endOf(1, 50, 450), $maintenance->endOf(2, 100, 200)]);
     }),
+
+    'every monitor gets its own end' => fn () => $with(function (MaintenanceRepo $windows) use ($once): void {
+        $windows->create($once(100, 200), [1, 2, 3], [], 1);
+        $windows->create($once(150, 300), [2], ['B'], 1);
+        $windows->create($once(400, 500), [3], [], 1);
+        assertSame([1 => 200, 2 => 300, 3 => 200], new Maintenance($windows)->current(160));
+        assertSame([2 => 300], new Maintenance($windows)->current(250));
+    }),
+
+    'outages and paused monitors stay what they are' => function (): void {
+        $shown = static fn (?int $end): array => array_map(
+            static fn (string $state): string => Maintenance::shownState($state, $end),
+            ['up', 'pending', 'down', 'paused'],
+        );
+        assertSame(['maintenance', 'maintenance', 'down', 'paused'], $shown(5));
+        assertSame(['up', 'pending', 'down', 'paused'], $shown(null));
+    },
 
     'maintenance without a gap comes to an end' => fn () => $with(function (MaintenanceRepo $windows) use ($once): void {
         $windows->create([...$once(0, 0), 'repetition' => 'daily', 'start_minute' => 0, 'duration_minutes' => 1440], [1], [], 1);

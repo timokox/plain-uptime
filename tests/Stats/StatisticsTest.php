@@ -122,7 +122,7 @@ return [
         $add(1, START + 1_800, 100, 100, null);
         $add(1, START + 2 * 1_800, 100);
         $add(1, $now, 100);
-        assertSame([1 => [0 => false, 1 => true, 47 => true]], $statistics->history($now));
+        assertSame([1 => [0 => 'down', 1 => 'up', 47 => 'up']], $statistics->history($now));
     }),
 
     'the chart has the same averages before and after summing up' => fn () => $with(function (Statistics $statistics, $add) use ($plenty): void {

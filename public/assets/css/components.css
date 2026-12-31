@@ -340,6 +340,10 @@ summary {
     color: var(--color-down);
 }
 
+.state.is-maintenance {
+    color: var(--color-maintenance);
+}
+
 /* A message above the content it is about: an error unless marked otherwise. */
 .alert {
     display: flex;

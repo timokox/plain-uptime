@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$choices = ['' => $total, 'down' => $counts['down'] ?? 0, 'up' => $counts['up'] ?? 0, 'paused' => $counts['paused'] ?? 0, 'pending' => $counts['pending'] ?? 0];
+$choices = ['' => $total, 'down' => $counts['down'] ?? 0, 'up' => $counts['up'] ?? 0, 'maintenance' => $counts['maintenance'] ?? 0, 'paused' => $counts['paused'] ?? 0, 'pending' => $counts['pending'] ?? 0];
 // Empty states only take up room, unless one of them is chosen.
 $choices = array_filter(
     $choices,

@@ -17,6 +17,7 @@ use App\Checks\MonitorLifecycle;
 use App\Checks\MonitorTypes;
 use App\Core\HttpException;
 use App\Core\View;
+use App\Maintenance\Maintenance;
 use App\Notify\ChannelForm;
 use App\Repos\ChannelRepo;
 use App\Repos\IncidentRepo;
@@ -37,6 +38,7 @@ final class MonitorController
         private readonly MonitorRepo $monitors,
         private readonly IncidentRepo $incidents,
         private readonly MonitorLifecycle $lifecycle,
+        private readonly Maintenance $maintenance,
         private readonly ChannelRepo $channels,
         private readonly CredentialStore $credentials,
         private readonly MonitorTypes $types,
@@ -56,6 +58,7 @@ final class MonitorController
 
         return $this->view->render('monitors/show', [
             'monitor' => $monitor,
+            'maintenanceEnd' => $this->maintenance->endOf($monitor['id'], $this->now, $this->now),
             'heartbeatUrl' => $token === null ? null : $this->baseUrl . relativeUrl("/hb/{$token}"),
             'hasTimeout' => $this->types->get($monitor['type'])->fixedTimeout() === null,
             'hasLogin' => $credentials?->username !== null,

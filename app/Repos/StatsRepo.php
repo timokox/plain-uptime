@@ -98,16 +98,17 @@ final class StatsRepo
     }
 
     /**
-     * Single results counted in equal slots of time. The first one starts at $from.
+     * Single results counted in equal slots of time. The first one starts at $from. Slots with nothing but
+     * maintenance have no checks.
      *
      * @return list<array{monitor_id: int, slot: int, checks: int, successes: int}>
      */
     public function slots(int $from, int $seconds): array
     {
         return $this->db->all(
-            'SELECT monitor_id, (checked_at - :slots_from) / :seconds AS slot, COUNT(*) AS checks, SUM(is_ok) AS successes
+            'SELECT monitor_id, (checked_at - :slots_from) / :seconds AS slot, SUM(in_maintenance = 0) AS checks,
+                SUM(is_ok = 1 AND in_maintenance = 0) AS successes
             FROM monitors CROSS JOIN checks ON monitor_id = monitors.id AND checked_at >= :from
-                AND in_maintenance = 0
             GROUP BY monitor_id, slot',
             ['slots_from' => $from, 'seconds' => $seconds, 'from' => $from],
         );

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Checks;
 
 use App\Core\Lock;
+use App\Core\LogFiles;
 use App\Notify\Dispatcher;
 use App\Notify\Notifier;
 use App\Notify\ResetMailer;
@@ -25,6 +26,7 @@ final readonly class CronJob
         private Dispatcher $dispatcher,
         private ResetMailer $resets,
         private Statistics $statistics,
+        private LogFiles $logs,
         private Closure $clock,
     ) {}
 
@@ -51,6 +53,7 @@ final readonly class CronJob
             $this->dispatcher->run($now, $secondsLeft);
             $this->resets->run($now, $secondsLeft);
             $this->statistics->maintain($now, $secondsLeft);
+            $this->logs->clean($now);
             $this->runs->finish($id, intdiv(hrtime(true) - $start, 1_000_000), $summary->checked, $summary->remaining);
 
             return $summary;

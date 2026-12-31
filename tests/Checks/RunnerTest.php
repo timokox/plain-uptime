@@ -16,6 +16,7 @@ use App\Checks\TcpType;
 use App\Core\Crypto;
 use App\Core\Db;
 use App\Core\Lock;
+use App\Core\LogFiles;
 use App\Notify\Notifier;
 use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
@@ -41,13 +42,14 @@ $add = static fn (MonitorRepo $monitors, string $url, int $timeout = 5, int $due
     $dueAt,
     1,
 );
-$runner = static fn (Db $db, int $parallel = 10, ?AddressGuard $guard = null): Runner => new Runner(
+$runner = static fn (Db $db, int $parallel = 10, ?AddressGuard $guard = null, bool $hasMulti = true): Runner => new Runner(
     new MonitorRepo($db),
     new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db), testMaintenance($db)),
     MonitorTypes::create($guard ?? new AddressGuard(true), new CredentialStore(new Crypto(TEST_KEY)), 'Test'),
     new HostCache($guard ?? new AddressGuard(true)),
     $parallel,
     static fn (): int => RUN_AT,
+    $hasMulti,
 );
 
 return [
@@ -67,6 +69,16 @@ return [
         assertSame([RUN_AT + 60, RUN_AT], [$monitors->find($ok)['next_check_at'], $monitors->find($ok)['last_checked_at']]);
         assertSame(RUN_AT + 16, $monitors->find($later)['next_check_at']);
         assertSame([$later], array_column($monitors->due(RUN_AT + 59, 10), 'id'));
+    }),
+
+    'without curl_multi the checks run one after the other' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
+        $monitors = new MonitorRepo($db);
+        $ok = $add($monitors, testTarget('/redirect/302?to=/status/200'));
+        $failed = $add($monitors, testTarget('/status/500'));
+        $summary = $runner($db, hasMulti: false)->run(20);
+        assertSame([2, 0], [$summary->checked, $summary->remaining]);
+        assertSame(['up', 'pending'], array_map(fn (int $id): string => $monitors->find($id)['state'], [$ok, $failed]));
+        assertSame(500, $monitors->latestResults($failed, 1)[0]['status_code']);
     }),
 
     'checks run at the same time' => fn () => withMigratedDb(function (Db $db) use ($add, $runner): void {
@@ -212,6 +224,7 @@ return [
                 testDispatcher($db, $channel),
                 testResetMailer($db),
                 new Statistics($db, new StatsRepo($db), new SettingsRepo($db)),
+                new LogFiles($directory),
                 static fn (): int => RUN_AT,
             );
             assertSame(2, $job->run('cli', 10)->checked);
@@ -227,7 +240,7 @@ return [
     'a run is recorded, and a second one at the same time refused' => fn () => withMigratedDb(
         fn (Db $db) => withTempDir(function (string $directory) use ($db, $runner): void {
             $runs = new CronRunRepo($db);
-            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Heartbeats(new MonitorRepo($db), new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db), testMaintenance($db))), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db), testMaintenance($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), fn (): int => RUN_AT);
+            $job = new CronJob(new Lock($directory, 'cron'), $runs, $runner($db), new Heartbeats(new MonitorRepo($db), new MonitorLifecycle($db, new MonitorRepo($db), new IncidentRepo($db), testMaintenance($db))), new Notifier(new MonitorRepo($db), new IncidentRepo($db), new OutboxRepo($db), testMaintenance($db)), testDispatcher($db, new RecordingChannel()), testResetMailer($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), new LogFiles($directory), fn (): int => RUN_AT);
             $other = new Lock($directory, 'cron');
             $other->acquire();
             assertSame(null, $job->run('cli', 5));

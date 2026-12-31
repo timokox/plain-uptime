@@ -22,7 +22,8 @@ final class HttpClient
      */
     public function __invoke(string $url, int $timeoutSeconds, bool $isOwnServer): ?array
     {
-        if (!function_exists('curl_init')) {
+        // Some hosts switch off curl_exec() alone.
+        if (!function_exists('curl_init') || !function_exists('curl_exec')) {
             return null;
         }
 

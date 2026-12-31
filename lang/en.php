@@ -1012,6 +1012,11 @@ return [
                 'ok' => ':address was requested as a test and answered.',
                 'warning' => ':address was requested as a test and did not answer. Monitoring needs outgoing connections. Ask your host whether they are blocked for PHP.',
             ],
+            'parallel_checks' => [
+                'label' => 'Checks at the same time',
+                'ok' => 'Several monitors can be checked at the same time.',
+                'warning' => 'Your host blocks curl_multi. Monitors are therefore checked one after the other, and with many monitors the time of one run may not be enough. Ask your host whether it can allow the function.',
+            ],
             'pretty_urls' => [
                 'label' => 'Short addresses',
                 'ok' => 'Addresses without index.php work and will be used.',

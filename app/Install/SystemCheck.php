@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Install;
 
+use App\Checks\Runner;
 use Closure;
 
 /** Finds out whether the hosting package can run the application. */
@@ -36,7 +37,7 @@ final class SystemCheck
     /** @return list<CheckResult> */
     public function all(): array
     {
-        return [...$this->blocking(), $this->outgoing(), $this->prettyUrls()];
+        return [...$this->blocking(), $this->outgoing(), self::parallelChecks(Runner::canRunParallel()), $this->prettyUrls()];
     }
 
     /** @return list<CheckResult> the checks that can prevent an installation */
@@ -77,6 +78,15 @@ final class SystemCheck
         return $missing === []
             ? new CheckResult('extensions', CheckStatus::Ok, 'ok')
             : new CheckResult('extensions', CheckStatus::Error, 'error', ['names' => implode(', ', $missing)]);
+    }
+
+    public static function parallelChecks(bool $isPossible): CheckResult
+    {
+        return new CheckResult(
+            'parallel_checks',
+            $isPossible ? CheckStatus::Ok : CheckStatus::Warning,
+            $isPossible ? 'ok' : 'warning',
+        );
     }
 
     /** True when /install/ping is answered without index.php in the address. */

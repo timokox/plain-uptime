@@ -26,9 +26,12 @@ final class Runner
     private const float MAX_WAIT_SECONDS = 0.5;
     private const float RETRY_DELAY_SECONDS = 3.0;
     /** Trying again cannot change these. */
+    private const array MULTI_FUNCTIONS = [
+        'curl_multi_init', 'curl_multi_add_handle', 'curl_multi_exec', 'curl_multi_info_read', 'curl_multi_select', 'curl_multi_remove_handle',
+    ];
     private const array FINAL_ERRORS = ['blocked_address', 'credentials_unreadable', 'internal', 'dns_unavailable'];
 
-    private CurlMultiHandle $multi;
+    private ?CurlMultiHandle $multi = null;
     /**
      * Object ID of the curl handle => check. replaces: failed result, set only for a retry.
      *
@@ -48,14 +51,21 @@ final class Runner
         private readonly HostCache $hosts,
         private readonly int $maxParallel,
         private readonly Closure $clock,
+        private readonly bool $hasMulti = true,
     ) {}
+
+    /** False on hosts that have switched curl_multi off. The checks then run one after the other. */
+    public static function canRunParallel(): bool
+    {
+        return array_all(self::MULTI_FUNCTIONS, static fn (string $name): bool => function_exists($name));
+    }
 
     public function run(int $budgetSeconds): RunSummary
     {
         $start = self::now();
         $deadline = $start + max(1, $budgetSeconds - self::RESERVE_SECONDS);
         $this->startedAt = ($this->clock)();
-        $this->multi = curl_multi_init();
+        $this->multi = $this->hasMulti ? curl_multi_init() : null;
         $queue = $this->monitors->due($this->startedAt + self::TOLERANCE_SECONDS, self::MAX_MONITORS);
         $this->lookUpHosts($queue, $start + $budgetSeconds * self::LOOKUP_SHARE);
 
@@ -152,7 +162,7 @@ final class Runner
     {
         try {
             $check = $this->types->get($monitor['type'])->create($monitor, $this->hosts->addresses(...), $maxSeconds);
-            if ($check instanceof CurlCheck) {
+            if ($check instanceof CurlCheck && $this->multi !== null) {
                 $this->continue($monitor, $check, $replaces);
             } else {
                 $this->save($monitor, $check->run(), $replaces);

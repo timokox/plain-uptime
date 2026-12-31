@@ -18,6 +18,7 @@ use App\Core\Crypto;
 use App\Core\Db;
 use App\Core\HttpException;
 use App\Core\Lock;
+use App\Core\LogFiles;
 use App\Core\Migrator;
 use App\Core\PasswordReset;
 use App\Core\Signer;
@@ -73,6 +74,7 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
         new HostCache($guard),
         (int) Config::get('parallel_checks'),
         time(...),
+        Runner::canRunParallel(),
     );
 
     $settings = new SettingsRepo($db);
@@ -97,6 +99,7 @@ return static function (string $source, int $budgetSeconds): ?RunSummary {
         $dispatcher,
         new ResetMailer($reset, $mailStore, new Mailer(Config::get('name')), $settings),
         new Statistics($db, new StatsRepo($db), $settings),
+        new LogFiles($storage . '/logs'),
         time(...),
     );
 

@@ -1012,6 +1012,11 @@ return [
                 'ok' => ':address wurde zum Test aufgerufen und hat geantwortet.',
                 'warning' => ':address wurde zum Test aufgerufen und hat nicht geantwortet. Ohne ausgehende Verbindungen ist keine Überwachung möglich. Fragen Sie Ihren Hoster, ob er sie für PHP sperrt.',
             ],
+            'parallel_checks' => [
+                'label' => 'Gleichzeitige Prüfungen',
+                'ok' => 'Mehrere Monitore lassen sich gleichzeitig prüfen.',
+                'warning' => 'Ihr Hoster sperrt curl_multi. Die Monitore werden deshalb nacheinander geprüft, bei vielen Monitoren reicht die Zeit eines Laufs dann eventuell nicht. Fragen Sie Ihren Hoster, ob er die Funktion freigibt.',
+            ],
             'pretty_urls' => [
                 'label' => 'Kurze Adressen',
                 'ok' => 'Adressen ohne index.php funktionieren und werden verwendet.',

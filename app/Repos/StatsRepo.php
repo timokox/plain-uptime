@@ -109,6 +109,43 @@ final class StatsRepo
     }
 
     /**
+     * Results per day (UTC) for the monitors of a status page.
+     *
+     * @param int $from start of a day
+     * @param int $summedUpToDay start of the first day that is missing in stats_daily; hours are used from there on
+     * @param int $summedUpTo see totals()
+     * @return list<array{monitor_id: int, day_start: int, checks: int, successes: int}> without days that have no checks
+     */
+    public function daysOfPage(int $pageId, int $from, int $summedUpToDay, int $summedUpTo): array
+    {
+        return $this->db->all(
+            'SELECT monitor_id, at - at % 86400 AS day_start, SUM(amount) AS checks, SUM(good) AS successes FROM (
+                SELECT stats.monitor_id, day_start AS at, checks AS amount, successes AS good
+                FROM status_page_monitors AS shown CROSS JOIN stats_daily AS stats ON stats.monitor_id = shown.monitor_id
+                WHERE status_page_id = :page AND day_start >= :from AND day_start < :days_until
+                UNION ALL
+                SELECT stats.monitor_id, hour_start, checks, successes
+                FROM status_page_monitors AS shown CROSS JOIN stats_hourly AS stats ON stats.monitor_id = shown.monitor_id
+                WHERE status_page_id = :hours_page AND hour_start >= :hours_from AND hour_start < :hours_until
+                UNION ALL
+                SELECT checks.monitor_id, checked_at, 1, is_ok
+                FROM status_page_monitors AS shown CROSS JOIN checks ON checks.monitor_id = shown.monitor_id
+                WHERE status_page_id = :checks_page AND checked_at >= :checks_from
+            ) GROUP BY monitor_id, day_start',
+            [
+                'page' => $pageId,
+                'from' => $from,
+                'days_until' => $summedUpToDay,
+                'hours_page' => $pageId,
+                'hours_from' => max($from, $summedUpToDay),
+                'hours_until' => $summedUpTo,
+                'checks_page' => $pageId,
+                'checks_from' => max($from, $summedUpTo),
+            ],
+        );
+    }
+
+    /**
      * Average response time in equal slots of time.
      *
      * @param int $summedUpTo see totals(); 0 uses single results only

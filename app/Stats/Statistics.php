@@ -94,6 +94,28 @@ final readonly class Statistics
     }
 
     /**
+     * The last days (UTC) of the monitors on a status page. The current day counts as one of them.
+     *
+     * @return array<int, array<int, Totals>> monitor ID => start of the day => checks and successes only; days without checks are missing
+     */
+    public function daysOfPage(int $pageId, int $days, int $now): array
+    {
+        $progress = $this->progress() ?? 0;
+        $result = [];
+        foreach ($this->stats->daysOfPage($pageId, self::firstDay($days, $now), self::day($progress), $progress) as $row) {
+            $result[$row['monitor_id']][$row['day_start']] = new Totals($row['checks'], $row['successes']);
+        }
+
+        return $result;
+    }
+
+    /** Start of the first of the last $days days. */
+    public static function firstDay(int $days, int $now): int
+    {
+        return self::day($now) - ($days - 1) * self::DAY;
+    }
+
+    /**
      * Points of the chart. Slots without a successful check are null.
      *
      * @param int $days one of PERIODS

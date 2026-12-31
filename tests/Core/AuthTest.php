@@ -66,4 +66,18 @@ return [
         assertSame(false, $auth->isPasswordCorrect($users->find(1), 'wrong'));
         assertSame(false, $auth->isPasswordCorrect($users->findByUsername('nobody'), 'correct horse'));
     }),
+
+    'waiting for a code is not a login and ends after ten minutes' => fn () => $withAuth(function (Auth $auth, UserRepo $users): void {
+        assertSame(null, $auth->userWaitingForCode(0));
+        $auth->waitForCode($users->find(1), 0);
+        assertSame(null, $auth->user(1));
+        assertSame('admin', $auth->userWaitingForCode(599)['username']);
+        assertSame(null, $auth->userWaitingForCode(600));
+        $auth->changePassword($users->find(1), 'another password');
+        assertSame(null, $auth->userWaitingForCode(1));
+
+        $auth->waitForCode($users->find(1), 0);
+        $auth->logIn($users->find(1), 1);
+        assertSame(null, $auth->userWaitingForCode(2), 'after the login');
+    }),
 ];

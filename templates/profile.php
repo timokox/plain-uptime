@@ -92,5 +92,13 @@ $passwordFields = [
             <button class="button" type="submit"><?= e(t('profile.change_password')) ?></button>
         </form>
     </section>
+
+    <section class="box" aria-labelledby="two-factor-title">
+        <div class="box__head"><h2 id="two-factor-title"><?= e(t('two_factor.title')) ?></h2></div>
+        <div class="box__body">
+            <p><?= e(t($hasTwoFactor ? 'two_factor.is_on' : 'two_factor.text')) ?></p>
+            <a class="button" href="<?= e(url('/profile/two-factor')) ?>"><?= e(t($hasTwoFactor ? 'two_factor.manage' : 'two_factor.set_up')) ?></a>
+        </div>
+    </section>
 </div>
 </div>

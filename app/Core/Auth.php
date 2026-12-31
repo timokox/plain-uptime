@@ -13,6 +13,8 @@ final class Auth
     /** Even a session in constant use ends after this time. */
     private const int MAX_SECONDS = 7 * 86400;
     private const string KEY = 'auth';
+    private const string WAITING_KEY = 'waiting_for_code';
+    private const int WAITING_SECONDS = 600;
 
     public function __construct(
         private readonly Session $session,
@@ -66,6 +68,30 @@ final class Auth
             'started_at' => $now,
             'seen_at' => $now,
         ]);
+    }
+
+    /**
+     * Remembers that the password was correct while the second factor is still missing.
+     *
+     * @param array<string, mixed> $user
+     */
+    public function waitForCode(array $user, int $now): void
+    {
+        $this->session->restart();
+        $this->session->set(self::WAITING_KEY, [
+            'user_id' => $user['id'],
+            'proof' => $this->proof($user),
+            'expires_at' => $now + self::WAITING_SECONDS,
+        ]);
+    }
+
+    /** @return array<string, mixed>|null the user who still has to enter a code */
+    public function userWaitingForCode(int $now): ?array
+    {
+        $state = $this->session->exists() ? $this->session->get(self::WAITING_KEY) : null;
+        $user = is_array($state) && $now < $state['expires_at'] ? $this->users->find($state['user_id']) : null;
+
+        return $user !== null && hash_equals($this->proof($user), $state['proof']) ? $user : null;
     }
 
     public function logOut(): void

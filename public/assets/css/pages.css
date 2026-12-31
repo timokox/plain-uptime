@@ -591,3 +591,11 @@
 .steps .code {
     margin-block: var(--space-s);
 }
+
+/* Always dark on white, because many apps cannot read inverted codes. */
+.qr {
+    display: block;
+    width: min(100%, 15rem);
+    margin-block: var(--space-m);
+    border-radius: var(--radius-small);
+}

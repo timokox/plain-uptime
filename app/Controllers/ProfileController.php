@@ -6,13 +6,13 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\DeviceCookie;
-use App\Core\LoginThrottle;
+use App\Core\PasswordCheck;
 use App\Core\PasswordRules;
+use App\Core\TwoFactor;
 use App\Core\View;
 use App\Install\InstallForm;
 use App\Repos\UserRepo;
 use DateTimeZone;
-use SensitiveParameter;
 
 final class ProfileController
 {
@@ -21,8 +21,9 @@ final class ProfileController
         private readonly View $view,
         private readonly Auth $auth,
         private readonly UserRepo $users,
-        private readonly LoginThrottle $throttle,
+        private readonly PasswordCheck $passwordCheck,
         private readonly DeviceCookie $device,
+        private readonly TwoFactor $twoFactor,
         private readonly array $user,
         private readonly int $now,
     ) {}
@@ -32,7 +33,7 @@ final class ProfileController
     {
         $saved = $_GET['saved'] ?? null;
 
-        return $this->page(saved: in_array($saved, ['account', 'settings', 'password'], true) ? $saved : null);
+        return $this->page(saved: in_array($saved, ['account', 'settings', 'password', 'two_factor_off'], true) ? $saved : null);
     }
 
     /** @param array<string, string> $params */
@@ -66,7 +67,7 @@ final class ProfileController
         if ($other !== null && $other['id'] !== $this->user['id']) {
             $errors = ['username' => 'profile.error.username_taken'];
         }
-        $errors = $errors !== [] ? $errors : $this->passwordErrors('account_password', $text('account_password'));
+        $errors = $errors !== [] ? $errors : $this->passwordCheck->errors('account_password', $text('account_password'));
         if ($errors !== []) {
             return $this->page($errors, account: $account);
         }
@@ -84,7 +85,7 @@ final class ProfileController
             return $this->page($errors);
         }
 
-        $errors = $this->passwordErrors('current_password', $text('current_password'));
+        $errors = $this->passwordCheck->errors('current_password', $text('current_password'));
         if ($errors !== []) {
             return $this->page($errors);
         }
@@ -94,22 +95,6 @@ final class ProfileController
         $this->device->send($user, $this->now);
 
         return redirect(url('/profile', ['saved' => 'password']));
-    }
-
-    /** @return array<string, string> field => translation key, empty when it is the current password */
-    private function passwordErrors(string $field, #[SensitiveParameter] string $password): array
-    {
-        // Somebody at an unlocked computer must not be able to guess without limit.
-        $limits = $this->throttle->passwordChangeLimits($this->user['id']);
-        if ($this->throttle->reserve($limits, $this->now) !== null) {
-            return [$field => 'profile.error.locked'];
-        }
-        if (!$this->auth->isPasswordCorrect($this->user, $password)) {
-            return [$field => 'profile.error.current_password'];
-        }
-        $this->throttle->clear($limits);
-
-        return [];
     }
 
     /**
@@ -126,6 +111,7 @@ final class ProfileController
             'errors' => $errors,
             'saved' => $saved,
             'account' => $account ?? ['username' => $this->user['username'], 'email' => $this->user['email']],
+            'hasTwoFactor' => $this->twoFactor->isEnabled($this->user['id']),
             'now' => $this->now,
             'languages' => InstallForm::LANGUAGES,
             'timezones' => self::timezonesByRegion(),

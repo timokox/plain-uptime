@@ -18,6 +18,7 @@ final class LoginThrottle
     private const int MAX_PER_NETWORK = 20;
     private const int MAX_PER_DEVICE = 10;
     private const int MAX_SOLVED_PER_NETWORK = 100;
+    private const int MAX_CODES = 5;
     private const int MAX_PASSWORD_CHANGES = 10;
     private const int MAX_PER_STATUS_PAGE = 10;
     private const int MAX_RESETS_PER_NETWORK = 5;
@@ -49,6 +50,17 @@ final class LoginThrottle
             $this->bucket('name', $network . "\0" . strtolower($username)) => self::MAX_PER_NAME_AND_NETWORK,
             $this->bucket('network', $network) => self::MAX_PER_NETWORK,
         ];
+    }
+
+    /**
+     * Codes of the second factor. Counted for each user, because guessing from many networks would
+     * otherwise succeed in the end. A known browser has its own counter here as well.
+     *
+     * @return array<string, int> bucket => limit
+     */
+    public function codeLimits(int $userId, ?string $deviceId): array
+    {
+        return [$this->bucket('code', $userId . "\0" . $deviceId) => self::MAX_CODES];
     }
 
     /** @return array<string, int> bucket => limit */

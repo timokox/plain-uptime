@@ -10,6 +10,7 @@ use App\Core\DeviceCookie;
 use App\Core\LoginThrottle;
 use App\Core\PasswordReset;
 use App\Core\PasswordRules;
+use App\Core\TwoFactor;
 use App\Core\View;
 use App\Notify\MailForm;
 use Closure;
@@ -26,6 +27,7 @@ final class ResetController
         private readonly PasswordReset $reset,
         private readonly LoginThrottle $throttle,
         private readonly DeviceCookie $device,
+        private readonly TwoFactor $twoFactor,
         private readonly Closure $isAvailable,
         private readonly string $clientIp,
         private readonly int $now,
@@ -96,6 +98,12 @@ final class ResetController
         }
 
         $user = $this->auth->changePassword($user, $text('password'));
+        if ($this->twoFactor->isEnabled($user['id'])) {
+            // Access to the mailbox alone is not enough.
+            $this->auth->waitForCode($user, $this->now);
+
+            return redirect(url('/login/code'));
+        }
         $this->auth->logIn($user, $this->now);
         $this->device->send($user, $this->now);
 

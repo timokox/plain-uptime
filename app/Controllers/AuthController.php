@@ -10,6 +10,7 @@ use App\Core\Config;
 use App\Core\Csrf;
 use App\Core\DeviceCookie;
 use App\Core\LoginThrottle;
+use App\Core\TwoFactor;
 use App\Core\View;
 use App\Repos\UserRepo;
 
@@ -23,6 +24,7 @@ final class AuthController
         private readonly LoginThrottle $throttle,
         private readonly DeviceCookie $device,
         private readonly Captcha $captcha,
+        private readonly TwoFactor $twoFactor,
         private readonly string $clientIp,
         private readonly int $now,
     ) {}
@@ -63,10 +65,53 @@ final class AuthController
         if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
             $user = $this->auth->changePassword($user, $password);
         }
+        if ($this->twoFactor->isEnabled($user['id'])) {
+            $this->auth->waitForCode($user, $this->now);
+
+            return redirect(url('/login/code'));
+        }
         $this->auth->logIn($user, $this->now);
         $this->device->send($user, $this->now);
 
         return redirect(url('/'));
+    }
+
+    /** @param array<string, string> $params */
+    public function showCode(array $params): string
+    {
+        return $this->auth->userWaitingForCode($this->now) === null ? redirect(url('/login')) : $this->codeForm();
+    }
+
+    /** @param array<string, string> $params */
+    public function submitCode(array $params): string
+    {
+        $user = $this->auth->userWaitingForCode($this->now);
+        if ($user === null) {
+            return redirect(url('/login'));
+        }
+        $code = is_string($_POST['code'] ?? null) ? $_POST['code'] : '';
+        $deviceId = $this->device->id($_COOKIE[DeviceCookie::NAME] ?? null, $user, $this->now);
+        $limits = $this->throttle->codeLimits($user['id'], $deviceId);
+
+        $retryAt = $this->throttle->reserve($limits, $this->now);
+        if ($retryAt !== null) {
+            http_response_code(429);
+            header('Retry-After: ' . ($retryAt - $this->now));
+
+            return $this->codeForm(t('login.locked', ['minutes' => (int) ceil(($retryAt - $this->now) / 60)]));
+        }
+        if (!$this->twoFactor->isCorrect($user['id'], $code, $this->now)) {
+            http_response_code(422);
+
+            return $this->codeForm(t('login.code.failed'));
+        }
+
+        $this->throttle->clear($limits);
+        $this->auth->logIn($user, $this->now);
+        $this->device->send($user, $this->now);
+
+        // Shows how many recovery codes are left.
+        return redirect(url(TwoFactor::isRecoveryCode($code) ? '/profile/two-factor' : '/'));
     }
 
     /** @param array<string, string> $params */
@@ -75,6 +120,11 @@ final class AuthController
         $this->auth->logOut();
 
         return redirect(url('/login'));
+    }
+
+    private function codeForm(?string $alert = null): string
+    {
+        return $this->view->render('login-code', ['alert' => $alert, 'token' => $this->csrf->token()]);
     }
 
     private function form(string $username = '', ?string $alert = null, bool $hasCaptcha = false): string

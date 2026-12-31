@@ -9,6 +9,7 @@ use App\Core\Csrf;
 use App\Core\DeviceCookie;
 use App\Core\PasswordRules;
 use App\Core\RecoveryCode;
+use App\Core\TwoFactor;
 use App\Core\View;
 use App\Repos\UserRepo;
 
@@ -22,6 +23,7 @@ final class RecoverController
         private readonly UserRepo $users,
         private readonly DeviceCookie $device,
         private readonly RecoveryCode $code,
+        private readonly TwoFactor $twoFactor,
         private readonly int $now,
     ) {}
 
@@ -49,6 +51,8 @@ final class RecoverController
 
         $this->code->finish($this->now);
         $user = $this->auth->changePassword($user, $text('password'));
+        // Whoever can create the file could delete the second factor from the database as well.
+        $this->twoFactor->disable($user['id']);
         $this->auth->logIn($user, $this->now);
         $this->device->send($user, $this->now);
 

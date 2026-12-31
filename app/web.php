@@ -25,6 +25,7 @@ use App\Controllers\StatusMessageController;
 use App\Controllers\StatusPageController;
 use App\Controllers\SystemController;
 use App\Controllers\TemplateController;
+use App\Controllers\TwoFactorController;
 use App\Controllers\UpdateController;
 use App\Core\Auth;
 use App\Core\Captcha;
@@ -38,12 +39,14 @@ use App\Core\HttpException;
 use App\Core\Lock;
 use App\Core\LoginThrottle;
 use App\Core\Migrator;
+use App\Core\PasswordCheck;
 use App\Core\PasswordReset;
 use App\Core\RecoveryCode;
 use App\Core\Request;
 use App\Core\Router;
 use App\Core\Session;
 use App\Core\Signer;
+use App\Core\TwoFactor;
 use App\Core\View;
 use App\Core\Visitor;
 use App\Install\HttpClient;
@@ -69,6 +72,7 @@ use App\Repos\SettingsRepo;
 use App\Repos\StatsRepo;
 use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
+use App\Repos\TwoFactorRepo;
 use App\Repos\UserRepo;
 use App\Stats\Statistics;
 use App\Status\LogoStore;
@@ -143,6 +147,7 @@ if ($isInstalled) {
 
     $clientIp = ClientIp::find($_SERVER, Config::get('trusted_proxies'));
     $crypto = new Crypto(Config::get('app_key'));
+    $twoFactor = new TwoFactor(new TwoFactorRepo($db), $crypto);
     $settings = new SettingsRepo($db);
     $mailStore = new MailStore($settings, $crypto);
     $migrator = new Migrator($db, $root . '/migrations', new Lock($root . '/storage/locks', 'migrate'));
@@ -155,6 +160,7 @@ if ($isInstalled) {
         $throttle,
         $device,
         new Captcha($signer, $throttle),
+        $twoFactor,
         $clientIp,
         $now,
     );
@@ -166,6 +172,7 @@ if ($isInstalled) {
         $users,
         $device,
         new RecoveryCode($visitor, $users->firstAdmin()['password_hash'] ?? '', $root . '/storage'),
+        $twoFactor,
         $now,
     );
 
@@ -176,6 +183,7 @@ if ($isInstalled) {
         new PasswordReset(new PasswordResetRepo($db), $users, $signer),
         $throttle,
         $device,
+        $twoFactor,
         // The table for it may still be missing.
         static fn (): bool => $migrator->pending() === []
             && $mailStore->read() !== null
@@ -186,6 +194,8 @@ if ($isInstalled) {
 
     $router->get('/login', $login->show(...), isPublic: true);
     $router->post('/login', $login->submit(...), isPublic: true);
+    $router->get('/login/code', $login->showCode(...), isPublic: true);
+    $router->post('/login/code', $login->submitCode(...), isPublic: true);
     $router->get('/recover', $recover->show(...), isPublic: true);
     $router->post('/recover', $recover->submit(...), isPublic: true);
     $router->get('/reset', $reset->show(...), isPublic: true);
@@ -194,11 +204,25 @@ if ($isInstalled) {
     $router->post('/reset/{token}', $reset->savePassword(...), isPublic: true);
     $router->post('/logout', $login->logOut(...));
     if ($user !== null) {
-        $profile = new ProfileController($view, $auth, $users, $throttle, $device, $user, $now);
+        $passwordCheck = new PasswordCheck($auth, $throttle, $user, $now);
+        $profile = new ProfileController($view, $auth, $users, $passwordCheck, $device, $twoFactor, $user, $now);
         $router->get('/profile', $profile->show(...));
         $router->post('/profile', $profile->save(...));
         $router->post('/profile/account', $profile->saveAccount(...));
         $router->post('/profile/password', $profile->changePassword(...));
+        $twoFactorPage = new TwoFactorController(
+            $view,
+            $session,
+            $twoFactor,
+            $passwordCheck,
+            Request::origin($_SERVER),
+            $user,
+            $now,
+        );
+        $router->get('/profile/two-factor', $twoFactorPage->show(...));
+        $router->post('/profile/two-factor', $twoFactorPage->enable(...));
+        $router->post('/profile/two-factor/codes', $twoFactorPage->renewCodes(...));
+        $router->post('/profile/two-factor/disable', $twoFactorPage->disable(...));
 
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);
         $credentials = new CredentialStore($crypto);

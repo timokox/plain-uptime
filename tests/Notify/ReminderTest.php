@@ -94,6 +94,19 @@ return [
         },
     ),
 
+    'a failed reminder is no longer offered once the outage is over' => fn () => $with(function ($run, $sent, $channel, Db $db): void {
+        $run(0);
+        $channel->error = new ChannelException('timeout');
+        $run(60);
+        $db->run("UPDATE outbox SET status = 'failed' WHERE event = 'monitor.reminder'");
+        $channel->error = null;
+        $run(61);
+        assertSame(1, count((new OutboxRepo($db))->withErrors(5)));
+        $run(62, true);
+        assertSame([], (new OutboxRepo($db))->withErrors(5));
+        assertSame(['monitor.down 0', 'monitor.up 0'], $sent());
+    }),
+
     'a waiting reminder disappears when the outage ends, however it ends' => function () use ($with): void {
         foreach (['recovered', 'paused'] as $end) {
             $with(function ($run, $sent, $channel, Db $db, MonitorLifecycle $lifecycle) use ($end): void {

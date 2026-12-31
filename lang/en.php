@@ -330,7 +330,7 @@ return [
         ],
         'error' => [
             'recipients' => 'Please enter at most 20 valid e-mail addresses without accented letters.',
-            'url_credentials' => 'Credentials do not belong in the address. Use the custom header instead.',
+            'url_credentials' => 'Please enter the address without a user name and password.',
             'header' => 'Please enter a name and a value, separated by a colon.',
             'bot_token' => 'A bot token consists of a number, a colon and a long series of characters.',
             'chat_id' => 'Please enter a number or a name with @.',

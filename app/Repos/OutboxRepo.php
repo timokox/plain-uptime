@@ -65,13 +65,16 @@ final class OutboxRepo
         );
     }
 
-    /** Once an outage is over, waiting reminders would be wrong and hold up the news of the recovery. */
+    /**
+     * Once an outage is over, waiting reminders would be wrong and hold up the news of the recovery. Failed ones
+     * go as well, because sending them again would make no sense.
+     */
     public function deleteOutdatedReminders(): void
     {
         $this->db->run(
-            'DELETE FROM outbox WHERE event = :event AND status = :pending
+            'DELETE FROM outbox WHERE event = :event AND status <> :sent
                 AND incident_id IN (SELECT id FROM incidents WHERE ended_at IS NOT NULL)',
-            ['event' => MonitorEvent::REMINDER, 'pending' => self::STATUS_PENDING],
+            ['event' => MonitorEvent::REMINDER, 'sent' => self::STATUS_SENT],
         );
     }
 

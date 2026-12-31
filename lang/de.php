@@ -330,7 +330,7 @@ return [
         ],
         'error' => [
             'recipients' => 'Bitte geben Sie höchstens 20 gültige E-Mail-Adressen ohne Umlaute ein.',
-            'url_credentials' => 'Zugangsdaten gehören nicht in die Adresse. Verwenden Sie stattdessen den eigenen Header.',
+            'url_credentials' => 'Bitte geben Sie die Adresse ohne Benutzername und Passwort ein.',
             'header' => 'Bitte geben Sie Name und Wert ein, getrennt durch einen Doppelpunkt.',
             'bot_token' => 'Ein Bot-Token besteht aus einer Zahl, einem Doppelpunkt und einer langen Zeichenfolge.',
             'chat_id' => 'Bitte geben Sie eine Zahl oder einen Namen mit @ ein.',

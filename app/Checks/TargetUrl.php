@@ -59,6 +59,21 @@ final readonly class TargetUrl
     }
 
     /**
+     * A host without scheme, port and path. IPv6 may come without brackets.
+     *
+     * @throws CheckFailure "url_host"
+     */
+    public static function parseHost(string $host): string
+    {
+        $isIpv6 = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+        if (!$isIpv6 && preg_match('/\A(?:\[[0-9a-f:.]+\]|[a-z0-9_.-]+)\z/i', $host) !== 1) {
+            throw new CheckFailure('url_host');
+        }
+
+        return self::host($isIpv6 ? "[{$host}]" : $host);
+    }
+
+    /**
      * The target of a redirect, which may be relative to this address.
      *
      * @throws CheckFailure

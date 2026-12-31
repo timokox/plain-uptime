@@ -23,6 +23,7 @@ final readonly class MonitorTypes
         return new self([
             'http' => $http,
             'keyword' => new KeywordType($http),
+            'tcp' => new TcpType($guard),
         ]);
     }
 

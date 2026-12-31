@@ -9,6 +9,7 @@ $title = t($isNew ? 'monitors.new_title' : 'monitors.edit_title');
 $address = $isNew ? '/monitors' : "/monitors/{$monitor['id']}";
 $error = static fn (string $field): ?string => isset($errors[$field]) ? t($errors[$field]) : null;
 $firstError = array_key_first($errors);
+$isHttp = in_array($type, ['http', 'keyword'], true);
 
 $field = static fn (string $name, array $options = []): string => $view->partial('field', $options + [
     'name' => $name,
@@ -20,6 +21,7 @@ $field = static fn (string $name, array $options = []): string => $view->partial
     'autocomplete' => 'off',
     'isFocused' => $firstError === $name,
 ]);
+$isFirstFocused = static fn (string $name): bool => $firstError === $name || ($isNew && $firstError === null);
 $select = static fn (string $name, array $options, ?string $hint = null): string => $view->partial('select', [
     'name' => $name,
     'label' => t("monitors.field.$name"),
@@ -80,7 +82,12 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                 <p class="small muted"><?= e(t("monitors.what.$type")) ?></p>
             </div>
             <div class="part__fields">
-                <?= $field('url', ['type' => 'url', 'hint' => t('monitors.field.url_hint'), 'isFocused' => $firstError === 'url' || ($isNew && $firstError === null)]) ?>
+                <?php if ($type === 'tcp'): ?>
+                <?= $field('host', ['hint' => t('monitors.field.host_hint'), 'isFocused' => $isFirstFocused('host')]) ?>
+                <?= $field('port', ['type' => 'number', 'hint' => t('monitors.field.port_hint'), 'min' => 1, 'max' => 65535]) ?>
+                <?php else: ?>
+                <?= $field('url', ['type' => 'url', 'hint' => t('monitors.field.url_hint'), 'isFocused' => $isFirstFocused('url')]) ?>
+                <?php endif; ?>
                 <?php if ($type === 'keyword'): ?>
                 <?= $field('keyword', ['hint' => t('monitors.field.keyword_hint')]) ?>
                 <?= $select('keyword_mode', array_combine($keywordModes, $keywordTexts)) ?>
@@ -133,26 +140,33 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                     <p class="small muted"><?= e(t('monitors.part.success_text')) ?></p>
                 </div>
                 <div class="part__fields">
+                    <?php if ($isHttp): ?>
                     <?= $select('method', array_combine($methods, $methodTexts), t('monitors.field.method_hint')) ?>
                     <?= $field('expected_statuses', ['hint' => t('monitors.field.expected_statuses_hint')]) ?>
+                    <?php endif; ?>
+                    <?php if ($hasTimeout): ?>
                     <?= $field('timeout', [
                         'type' => 'number',
                         'hint' => t('monitors.field.timeout_hint', ['max' => MonitorForm::MAX_TIMEOUT]),
                         'min' => 1,
                         'max' => MonitorForm::MAX_TIMEOUT,
                     ]) ?>
+                    <?php endif; ?>
                     <?= $field('confirm_failures', [
                         'type' => 'number',
                         'hint' => t('monitors.field.confirm_failures_hint', ['max' => MonitorForm::MAX_CONFIRMATIONS]),
                         'min' => 1,
                         'max' => MonitorForm::MAX_CONFIRMATIONS,
                     ]) ?>
+                    <?php if ($isHttp): ?>
                     <label class="checkbox">
                         <input type="checkbox" name="is_following_redirects" value="1"<?php if ($input['is_following_redirects']): ?> checked<?php endif; ?>>
                         <span><?= e(t('monitors.field.redirects')) ?></span>
                     </label>
+                    <?php endif; ?>
                 </div>
             </section>
+            <?php if ($isHttp): ?>
             <fieldset class="part" aria-describedby="login-hint">
                 <legend class="visually-hidden"><?= e(t('monitors.field.login')) ?></legend>
                 <div class="part__why">
@@ -188,6 +202,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                     <?php endforeach; ?>
                 </div>
             </fieldset>
+            <?php endif; ?>
         </details>
 
         <div class="box__foot actions">

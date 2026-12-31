@@ -18,11 +18,11 @@ return [
             "SELECT name FROM sqlite_master WHERE type = :type AND name NOT LIKE 'sqlite_%' ORDER BY name",
             ['type' => $type],
         ), 'name');
-        assertSame(['checks', 'cron_runs', 'incidents', 'login_attempts', 'migrations', 'monitor_channels', 'monitors', 'notification_channels', 'outbox', 'password_resets', 'settings', 'stats_daily', 'stats_hourly', 'status_message_updates', 'status_messages', 'status_page_monitors', 'status_pages', 'users'], $names('table'));
+        assertSame(['checks', 'cron_runs', 'incidents', 'login_attempts', 'maintenance_groups', 'maintenance_monitors', 'maintenance_windows', 'migrations', 'monitor_channels', 'monitors', 'notification_channels', 'outbox', 'password_resets', 'settings', 'stats_daily', 'stats_hourly', 'status_message_updates', 'status_messages', 'status_page_monitors', 'status_pages', 'users'], $names('table'));
         assertSame(
             [
                 'checks_monitor_id_checked_at', 'incidents_monitor_id_started_at', 'incidents_open', 'incidents_started_at',
-                'login_attempts_attempted_at', 'login_attempts_bucket_attempted_at', 'monitor_channels_channel_id',
+                'login_attempts_attempted_at', 'login_attempts_bucket_attempted_at', 'maintenance_monitors_monitor_id', 'monitor_channels_channel_id',
                 'monitors_heartbeat_token', 'monitors_next_check_at', 'outbox_incident_id', 'outbox_message', 'outbox_monitor_id', 'outbox_status_next_attempt_at',
                 'password_resets_user_id', 'stats_hourly_hour_start', 'status_message_updates_status_message_id', 'status_messages_status_page_id', 'status_page_monitors_monitor_id', 'status_pages_slug',
             ],

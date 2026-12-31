@@ -115,6 +115,9 @@ if (preg_match('#\A/status/([^/]+)(?:/(badge|style|logo))?\z#', $request->path, 
     exit;
 }
 
+// Every page contains a token of the visitor. PHP only sends this header by itself with a session.
+header('Cache-Control: no-store');
+
 $root = Config::get('root');
 $session = new Session($request->basePath, $isHttps, $root . '/storage/sessions');
 $csrf = new Csrf($session);

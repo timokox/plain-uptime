@@ -25,6 +25,8 @@ use App\Core\Config;
     });
 
     date_default_timezone_set('UTC');
+    // Nobody needs to know which version runs here.
+    header_remove('X-Powered-By');
 
     // PHP writes its own fatal errors and every error_log() call to this file. If the file
     // is not writable, PHP falls back to the log of the web server.

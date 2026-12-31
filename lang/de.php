@@ -48,7 +48,14 @@ return [
     ],
     'profile' => [
         'title' => 'Profil',
-        'email' => 'E-Mail',
+        'account_title' => 'Benutzername und E-Mail',
+        'field' => [
+            'username' => 'Benutzername',
+            'email' => 'E-Mail',
+            'account_password' => 'Aktuelles Passwort zur Bestätigung',
+        ],
+        'username_hint' => '3 bis 64 Zeichen: Buchstaben, Ziffern und . _ @ -',
+        'email_hint' => 'An diese Adresse geht der Link zum Zurücksetzen des Passworts. Empfänger von Alarmen stellen Sie unter „Benachrichtigungen“ ein.',
         'local_time' => 'Ortszeit',
         'settings_title' => 'Sprache und Zeitzone',
         'language' => 'Sprache der Oberfläche',
@@ -58,10 +65,12 @@ return [
         'password_text' => 'Alle anderen Browser werden dabei abgemeldet.',
         'change_password' => 'Passwort ändern',
         'saved' => [
+            'account' => 'Benutzername und E-Mail sind gespeichert.',
             'settings' => 'Sprache und Zeitzone sind gespeichert.',
             'password' => 'Das Passwort ist geändert. Alle anderen Browser sind abgemeldet.',
         ],
         'error' => [
+            'username_taken' => 'Dieser Benutzername ist schon vergeben.',
             'current_password' => 'Das ist nicht Ihr aktuelles Passwort.',
             'locked' => 'Zu viele Fehlversuche. Bitte versuchen Sie es in 15 Minuten noch einmal.',
         ],
@@ -180,8 +189,9 @@ return [
             'resumed' => 'Der Monitor ist wieder aktiv.',
         ],
         'state_label' => 'Zustand',
+        'pending_hint' => 'Die erste automatische Prüfung startet mit dem nächsten Cron-Lauf, meist innerhalb einer Minute. Laden Sie die Seite danach neu.',
         'state' => [
-            'pending' => 'Prüfung steht aus',
+            'pending' => 'Wartet auf erste Prüfung',
             'up' => 'Erreichbar',
             'down' => 'Ausfall',
             'paused' => 'Pausiert',
@@ -191,6 +201,7 @@ return [
             'url' => 'Adresse (URL)',
             'url_hint' => 'Beginnt mit http:// oder https://',
             'method' => 'Methode',
+            'method_hint' => 'Für eine normale Website ist GET richtig.',
             'interval' => 'Intervall',
             'timeout' => 'Zeitlimit in Sekunden',
             'timeout_hint' => '1 bis :max, gilt für die ganze Prüfung mit allen Weiterleitungen',
@@ -214,6 +225,11 @@ return [
             'header_name_short' => 'Name',
             'header_value_short' => 'Wert',
             'header_stored' => 'Wert hinterlegt',
+        ],
+        'method' => [
+            'GET' => 'GET: Seite abrufen wie ein Browser (empfohlen)',
+            'HEAD' => 'HEAD: nur die Kopfdaten abrufen, manche Server lehnen das ab',
+            'POST' => 'POST: leere Anfrage senden, nur für Schnittstellen, die das erwarten',
         ],
         'reminder_none' => 'Keine',
         'interval' => [
@@ -457,7 +473,7 @@ return [
     ],
     'check' => [
         'now' => 'Jetzt prüfen',
-        'hint' => 'Die Prüfung dauert höchstens so lange wie das Zeitlimit. Das Ergebnis wird nur einmal angezeigt und nicht gespeichert.',
+        'hint' => 'Die Prüfung dauert höchstens so lange wie das Zeitlimit. Das Ergebnis wird nur einmal angezeigt. Gespeichert wird es nur, wenn der Monitor noch auf seine erste Prüfung wartet und das Ziel erreichbar ist.',
         'title' => 'Ergebnis der Prüfung',
         'ok' => 'Erreichbar',
         'failed' => 'Fehlgeschlagen',

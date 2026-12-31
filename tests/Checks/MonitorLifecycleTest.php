@@ -36,6 +36,26 @@ $with = static fn (callable $test) => withMigratedDb(static function (Db $db) us
 });
 
 return [
+    'a manual check counts only as the first success' => fn () => $with(function (Db $db, $lifecycle, $check, $events, int $id): void {
+        $monitors = new MonitorRepo($db);
+        $manual = static fn (int $at, ?string $error = null) => $lifecycle->record(
+            $monitors->find($id),
+            new CheckResult($error === null, error: $error),
+            $at,
+            $at,
+            isManual: true,
+        );
+        $count = static fn (): int => $db->value('SELECT COUNT(*) FROM checks');
+        assertSame([null, 'pending', 0], [$manual(10, 'timeout'), $monitors->find($id)['state'], $count()]);
+        $manual(20);
+        assertSame(['up', 320, 1], [$monitors->find($id)['state'], $monitors->find($id)['next_check_at'], $count()]);
+        assertSame([null, 1], [$manual(30), $count()]);
+        $check(400, 'timeout');
+        $check(460, 'timeout');
+        assertSame([null, 'down'], [$manual(500), $monitors->find($id)['state']]);
+        assertSame(1, count($events), 'no recovery without a message');
+    }),
+
     'a single failure creates no incident' => fn () => $with(function (Db $db, $lifecycle, $check, $events): void {
         $check(100);
         $check(400, 'timeout');

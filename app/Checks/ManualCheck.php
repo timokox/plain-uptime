@@ -9,7 +9,7 @@ use App\Core\Session;
 
 /**
  * The button "Check now". The result is shown once and not stored with the other results, because
- * checks at arbitrary times would distort the uptime.
+ * checks at arbitrary times would distort the uptime. See MonitorLifecycle::record() for the exception.
  */
 final readonly class ManualCheck
 {
@@ -24,7 +24,7 @@ final readonly class ManualCheck
     ) {}
 
     /** @param array<string, mixed> $monitor */
-    public function run(array $monitor): void
+    public function run(array $monitor): CheckResult
     {
         // PHP locks the session file. Without this, all other pages of the user would wait for the check.
         $this->session->close();
@@ -41,6 +41,8 @@ final readonly class ManualCheck
         }
 
         $this->session->set(self::SESSION_KEY, ['monitor_id' => $monitor['id'], ...get_object_vars($result)]);
+
+        return $result;
     }
 
     /** The result of the last run for this monitor, only once. */

@@ -94,13 +94,13 @@ final readonly class PasswordReset
     }
 
     /**
-     * Changes with the password, which ends all links that were sent before.
+     * Changes with the password and the address, which ends all links that were sent before.
      *
      * @param array<string, mixed> $user
      */
     private function proof(array $user): string
     {
-        return $this->signer->sign('password_reset', $user['id'] . "\0" . $user['password_hash']);
+        return $this->signer->sign('password_reset', $user['id'] . "\0" . $user['password_hash'] . "\0" . $user['email']);
     }
 
     /** Without a key or salt, because a random token of this length cannot be guessed. */

@@ -88,9 +88,8 @@ final class MonitorController
         }
 
         $values = MonitorForm::toValues($input, $this->credentials->encrypt($credentials));
-        // Spreads the checks, so that not all monitors are due in the same second.
-        $nextCheckAt = $this->now + random_int(0, $values['interval_seconds'] - 1);
-        $id = $this->monitors->create(MonitorRepo::TYPE_HTTP, $values, $nextCheckAt, $this->now);
+        // Due at once: with a long interval the first result could otherwise take hours.
+        $id = $this->monitors->create(MonitorRepo::TYPE_HTTP, $values, $this->now, $this->now);
         $this->channels->setForMonitor($id, $this->channelIds());
 
         return redirect(url("/monitors/{$id}", ['notice' => 'created']));
@@ -168,7 +167,8 @@ final class MonitorController
     public function check(array $params): string
     {
         $monitor = $this->monitor($params);
-        $this->manualCheck->run($monitor);
+        $result = $this->manualCheck->run($monitor);
+        $this->lifecycle->record($monitor, $result, $this->now, $this->now, isManual: true);
 
         return redirect(url("/monitors/{$monitor['id']}"));
     }

@@ -48,7 +48,14 @@ return [
     ],
     'profile' => [
         'title' => 'Profile',
-        'email' => 'E-mail',
+        'account_title' => 'User name and e-mail',
+        'field' => [
+            'username' => 'User name',
+            'email' => 'E-mail',
+            'account_password' => 'Current password to confirm',
+        ],
+        'username_hint' => '3 to 64 characters: letters, digits and . _ @ -',
+        'email_hint' => 'The link to reset the password goes to this address. Recipients of alerts are set under “Notifications”.',
         'local_time' => 'Local time',
         'settings_title' => 'Language and time zone',
         'language' => 'Language of the interface',
@@ -58,10 +65,12 @@ return [
         'password_text' => 'This logs out all other browsers.',
         'change_password' => 'Change password',
         'saved' => [
+            'account' => 'User name and e-mail have been saved.',
             'settings' => 'Language and time zone have been saved.',
             'password' => 'The password has been changed. All other browsers have been logged out.',
         ],
         'error' => [
+            'username_taken' => 'This user name is already taken.',
             'current_password' => 'This is not your current password.',
             'locked' => 'Too many failed attempts. Please try again in 15 minutes.',
         ],
@@ -180,8 +189,9 @@ return [
             'resumed' => 'The monitor is active again.',
         ],
         'state_label' => 'State',
+        'pending_hint' => 'The first automatic check starts with the next run of the cron job, usually within a minute. Reload the page after that.',
         'state' => [
-            'pending' => 'Check pending',
+            'pending' => 'Waiting for first check',
             'up' => 'Up',
             'down' => 'Down',
             'paused' => 'Paused',
@@ -191,6 +201,7 @@ return [
             'url' => 'Address (URL)',
             'url_hint' => 'Starts with http:// or https://',
             'method' => 'Method',
+            'method_hint' => 'GET is right for an ordinary website.',
             'interval' => 'Interval',
             'timeout' => 'Time limit in seconds',
             'timeout_hint' => '1 to :max, for the whole check including all redirects',
@@ -214,6 +225,11 @@ return [
             'header_name_short' => 'Name',
             'header_value_short' => 'Value',
             'header_stored' => 'Value is set',
+        ],
+        'method' => [
+            'GET' => 'GET: fetch the page like a browser (recommended)',
+            'HEAD' => 'HEAD: fetch only the headers, which some servers refuse',
+            'POST' => 'POST: send an empty request, only for interfaces that expect it',
         ],
         'reminder_none' => 'None',
         'interval' => [
@@ -457,7 +473,7 @@ return [
     ],
     'check' => [
         'now' => 'Check now',
-        'hint' => 'The check takes no longer than the time limit. The result is shown only once and not stored.',
+        'hint' => 'The check takes no longer than the time limit. The result is shown only once. It is stored only if the monitor is still waiting for its first check and the target is up.',
         'title' => 'Result of the check',
         'ok' => 'Up',
         'failed' => 'Failed',

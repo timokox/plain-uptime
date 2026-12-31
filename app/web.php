@@ -161,6 +161,7 @@ if ($isInstalled) {
         $profile = new ProfileController($view, $auth, $users, $throttle, $device, $user, $now);
         $router->get('/profile', $profile->show(...));
         $router->post('/profile', $profile->save(...));
+        $router->post('/profile/account', $profile->saveAccount(...));
         $router->post('/profile/password', $profile->changePassword(...));
 
         $guard = new AddressGuard(Config::get('allow_private_targets') === true);

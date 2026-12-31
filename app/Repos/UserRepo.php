@@ -77,6 +77,14 @@ final class UserRepo
         return (string) $this->db->value('SELECT password_hash FROM users ORDER BY id LIMIT 1');
     }
 
+    public function setAccount(int $id, string $username, string $email): void
+    {
+        $this->db->run(
+            'UPDATE users SET username = :username, email = :email WHERE id = :id',
+            ['username' => $username, 'email' => $email, 'id' => $id],
+        );
+    }
+
     public function setPreferences(int $id, string $locale, string $timezone): void
     {
         $this->db->run(

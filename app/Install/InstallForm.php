@@ -30,11 +30,16 @@ final class InstallForm
         ];
 
         return ['values' => $values, 'errors' => array_filter([
-            'username' => self::usernameError($values['username']),
-            'email' => self::emailError($values['email']),
+            ...self::accountErrors($values['username'], $values['email']),
             ...PasswordRules::errors($values['password'], $values['password_repeat']),
             'language' => in_array($values['language'], self::LANGUAGES, true) ? null : 'form.error.language',
         ])];
+    }
+
+    /** @return array<string, string|null> field => translation key, null when it is valid */
+    public static function accountErrors(string $username, string $email): array
+    {
+        return ['username' => self::usernameError($username), 'email' => self::emailError($email)];
     }
 
     /** The explicit choice wins, then the browser setting, then English. */

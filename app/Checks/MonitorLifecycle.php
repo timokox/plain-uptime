@@ -27,8 +27,9 @@ final readonly class MonitorLifecycle
      * @param array<string, mixed> $monitor as it was when the check started
      * @param int $runStartedAt the next check is planned from here, so that slow checks do not shift it
      * @param int|null $replacedCheckId failed result that a successful retry takes the place of
+     * @param bool $isManual counts only as the first success of a monitor that has no state yet
      * @return RecordedResult|null null when the monitor was deleted, paused or changed during the check,
-     *         whose result is then dropped
+     *         whose result is then dropped, and for a manual check that does not count
      */
     public function record(
         array $monitor,
@@ -36,6 +37,7 @@ final readonly class MonitorLifecycle
         int $checkedAt,
         int $runStartedAt,
         ?int $replacedCheckId = null,
+        bool $isManual = false,
     ): ?RecordedResult {
         return $this->db->transaction(function () use (
             $monitor,
@@ -43,6 +45,7 @@ final readonly class MonitorLifecycle
             $checkedAt,
             $runStartedAt,
             $replacedCheckId,
+            $isManual,
         ): ?RecordedResult {
             $current = $this->monitors->find($monitor['id']);
             if (
@@ -51,6 +54,9 @@ final readonly class MonitorLifecycle
                 || $current['target'] !== $monitor['target']
                 || $current['settings'] !== $monitor['settings']
             ) {
+                return null;
+            }
+            if ($isManual && (!$result->isOk || $current['state'] !== MonitorRepo::STATE_PENDING)) {
                 return null;
             }
 

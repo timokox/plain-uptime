@@ -82,7 +82,7 @@ The application cannot notice its own failure: if your host is down, the cron jo
 
 ## Monitors
 
-Under “Monitors” you choose which HTTP or HTTPS addresses are checked. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause.
+Under “Monitors” you choose which HTTP or HTTPS addresses are checked. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause. For an ordinary website, keep the method GET. HEAD fetches only the headers, and POST sends an empty request.
 
 Credentials and header values are stored encrypted with the `app_key` from `config/config.php` and are not shown again. Without this key they are lost. Do not put secret tokens into the address: it is stored and shown unencrypted.
 
@@ -90,7 +90,7 @@ Credentials and header values are stored encrypted with the `app_key` from `conf
 
 A single failure is not an outage yet. If time allows, the check is repeated after a few seconds, and if that succeeds, the failure is forgotten. Otherwise the next check follows after one minute at most. Only when as many checks in a row have failed as set under “Confirmations” does the monitor count as down. With 1 confirmation this happens at once, without a repetition.
 
-“Outages” lists all of them with start, end, duration and cause; the page of each monitor shows its own. The start is the time of the first failure, not of the confirmation. An outage also ends when you pause the monitor or change its address. “Check now” does not affect the state.
+“Outages” lists all of them with start, end, duration and cause; the page of each monitor shows its own. The start is the time of the first failure, not of the confirmation. An outage also ends when you pause the monitor or change its address. “Check now” does not affect the state, unless the monitor is still waiting for its first check and the target is up.
 
 ### Checking internal addresses
 

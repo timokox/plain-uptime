@@ -38,6 +38,9 @@ $results = $check === null ? [] : array_filter([
         <p><a href="<?= e(url('/monitors')) ?>"><?= e(t('monitors.back')) ?></a></p>
         <h1><?= e($title) ?></h1>
         <p><?= $view->partial('state', ['state' => $monitor['state']]) ?></p>
+        <?php if ($monitor['state'] === 'pending'): ?>
+        <p class="page__hint"><?= e(t('monitors.pending_hint')) ?></p>
+        <?php endif; ?>
         <?php if ($notice !== null): ?>
         <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t("monitors.notice.$notice")) ?></span></p>
         <?php endif; ?>

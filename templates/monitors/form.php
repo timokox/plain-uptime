@@ -20,11 +20,12 @@ $field = static fn (string $name, array $options = []): string => $view->partial
     'autocomplete' => 'off',
     'isFocused' => $firstError === $name,
 ]);
-$select = static fn (string $name, array $options): string => $view->partial('select', [
+$select = static fn (string $name, array $options, ?string $hint = null): string => $view->partial('select', [
     'name' => $name,
     'label' => t("monitors.field.$name"),
     'value' => $input[$name],
     'options' => $options,
+    'hint' => $hint,
     'error' => $error($name),
     'isFocused' => $firstError === $name,
 ]);
@@ -32,6 +33,7 @@ $reminderTexts = array_map(
     static fn (int $seconds): string => t($seconds === 0 ? 'monitors.reminder_none' : "monitors.interval.$seconds"),
     $reminders,
 );
+$methodTexts = array_map(static fn (string $method): string => t("monitors.method.$method"), $methods);
 $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.interval.$seconds"), $intervals);
 ?>
 <div class="page">
@@ -49,7 +51,7 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
         <?= $view->partial('csrf') ?>
         <?= $field('name') ?>
         <?= $field('url', ['type' => 'url', 'hint' => t('monitors.field.url_hint')]) ?>
-        <?= $select('method', array_combine($methods, $methods)) ?>
+        <?= $select('method', array_combine($methods, $methodTexts), t('monitors.field.method_hint')) ?>
         <?= $select('interval', array_combine($intervals, $intervalTexts)) ?>
         <?= $field('timeout', [
             'type' => 'number',

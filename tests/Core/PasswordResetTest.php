@@ -65,6 +65,14 @@ return [
         assertSame([null, null, null], [$reset->user($token, 10), $reset->user($second, 10), $reset->redeem($token, 10)]);
     }),
 
+    'a changed address ends every link' => fn () => $with(function (PasswordReset $reset, Db $db, UserRepo $users): void {
+        $reset->request('admin@example.org', 0);
+        $token = $reset->next(0)['token'];
+        $users->setAccount(1, 'boss', 'new@example.org');
+        assertSame([null, null], [$reset->user($token, 10), $reset->redeem($token, 10)]);
+        assertSame(['boss', 'new@example.org'], array_values($db->one('SELECT username, email FROM users')));
+    }),
+
     'waiting requests are not doubled, tried five times and dropped after an hour' => fn () => $with(function (PasswordReset $reset, Db $db): void {
         $reset->request('admin@example.org', 0);
         $reset->request('ADMIN@example.org', 1);

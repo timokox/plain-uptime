@@ -43,7 +43,8 @@ return [
         $start = microtime(true);
         $result = $check(testTarget('/slow/3000'), timeoutSeconds: 1);
         assertSame([false, null, 'timeout'], [$result->isOk, $result->statusCode, $result->error]);
-        assertTrue($result->responseMs >= 1000 && microtime(true) - $start < 2);
+        // The time limit started before the request did, so curl gets a little less than the whole second.
+        assertTrue($result->responseMs >= 950 && microtime(true) - $start < 2);
         assertSame('timeout', $check(testTarget('/slow/3000'), maxSeconds: 1)->error);
     },
 

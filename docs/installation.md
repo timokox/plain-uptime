@@ -1,6 +1,16 @@
 # Installation
 
-Plain Uptime is in early development. These steps upload the application and set up its database and administrator account. HTTP(S) addresses are checked regularly, and you are notified of outages, for example by e-mail or Telegram.
+([Deutsch](installation.de.md))
+
+You need about ten minutes, an FTP program and access to the control panel of your host. In short:
+
+1. [Unpack the ZIP file and upload the folder](#1-upload)
+2. [Point the domain at its folder `public/`](#2-set-the-web-root), if your host allows it
+3. [Open the address and fill in the installer](#3-run-the-installer), right after the upload
+4. [Open two addresses to test the protection](#4-check-the-protection)
+5. [Set up the cron job](#5-set-up-the-cron-job)
+
+If something does not work, see [Troubleshooting](troubleshooting.md).
 
 ## Requirements
 
@@ -10,7 +20,9 @@ Plain Uptime is in early development. These steps upload the application and set
 
 ## 1. Upload
 
-Upload the project by FTP. Make sure that hidden files named `.htaccess` are transferred as well; some FTP programs do not show them. PHP must be able to write to `config/` and `storage/`.
+Download `plain-uptime-<version>.zip` from the [releases](https://github.com/timokox/plain-uptime/releases) and unpack it on your computer. Upload the folder `plain-uptime` by FTP, with everything in it. Choose a folder that no other website uses.
+
+Make sure that hidden files named `.htaccess` are transferred as well; some FTP programs do not show them. PHP must be able to write to `config/` and `storage/`.
 
 ## 2. Set the web root
 
@@ -43,7 +55,7 @@ To test outgoing HTTPS, the installer sends one request to `https://example.com`
 
 ### Result page
 
-After a successful installation the page shows two ways to run the checks by cron: a command line and a web address containing a secret token. Set up one of them, see [Cron job](#cron-job).
+After a successful installation the page shows two ways to run the checks by cron: a command line and a web address containing a secret token. Set up one of them, see [step 5](#5-set-up-the-cron-job).
 
 Once installed, the installer is locked and answers with 403.
 
@@ -60,6 +72,12 @@ Open these two addresses in your browser, relative to the address of your instal
 | `public/` | 403 or 404 (not found) |
 
 Any other answer, including an empty page with status 200, means the files are not protected. Do not use the installation until this is fixed, for example by pointing the web root at `public/`.
+
+## 5. Set up the cron job
+
+Copy the command or the web address from the result page into the cron jobs of your host and let it run every minute. You will find both again later under “Settings”, “Cron job”. [Setting up the cron job](cron.md) describes it for common hosts, and what to do if your host has no cron jobs.
+
+Then create your first monitor and, under “Settings”, “Notifications”, a channel for the messages. After a minute or two the overview shows the first result and no warning about the cron job.
 
 ## Login
 
@@ -79,7 +97,7 @@ The link from “Forgotten your password?” by e-mail only changes the password
 
 ## Cron job
 
-Without a cron job nothing is checked automatically. Both ways are ready to copy under “Settings”, “Cron job”. Run one of them **every minute**:
+Without a cron job nothing is checked automatically. Both ways are ready to copy under “Settings”, “Cron job”; for the setup at common hosts, see [Setting up the cron job](cron.md). Run one of them **every minute**:
 
 - **Command** (recommended): `php /path/to/plain-uptime/bin/cron.php`. The path to PHP differs between hosts. The command has to run as the same user as the website, because only that user can read the database. This is normally the case with shared hosting; on your own server, use the cron job of the web server user, not that of root.
 - **Web address** with a token, if your host does not allow commands or an external service makes the call. A run then takes 25 seconds at most. Keep the address secret.
@@ -247,10 +265,16 @@ On the login page, choose “Forgotten your password?”.
 ## Updating
 
 1. Back up the database and `config/config.php`, see [Backup](#backup).
-2. Upload the new files over the old ones. Keep your `config/config.php` and the files in `storage/`.
-3. Log in. If the database has to be updated, the page “Update the database” appears; click “Update now”.
+2. Read in [CHANGELOG.md](../CHANGELOG.md) whether the new version needs anything special.
+3. Unpack the new ZIP file and upload its files over the old ones. **Do not delete the old folder first**, and choose “overwrite” or “merge” in your FTP program, not “replace folder”: `config/config.php` and the files in `storage/` have to stay. They are not in the ZIP file.
+4. Log in. If the database has to be updated, the page “Update the database” appears by itself; click “Update now”. All other pages are locked until then, and nothing is checked.
+5. “Settings”, “System” shows the new version.
 
-If you have command line access, you can run `php bin/migrate.php` instead of step 3.
+During the upload and up to a few minutes after it, the website may show errors, because many hosts keep PHP files in memory for a while. If it still does later, a file is missing: upload everything once more. Files that a new version no longer needs may stay, they do no harm.
+
+If you have command line access, you can run `php bin/migrate.php` instead of step 4.
+
+**Going back:** An older version cannot work with a newer database. Restore the files, the database and `config/config.php` from your backup together.
 
 ## Configuration
 

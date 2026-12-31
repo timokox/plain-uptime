@@ -1,6 +1,16 @@
 # Installation
 
-Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schritten laden Sie die Anwendung hoch und richten Datenbank und Administratorkonto ein. HTTP(S)-Adressen werden regelmäßig geprüft, bei einem Ausfall werden Sie benachrichtigt, zum Beispiel per E-Mail oder Telegram.
+([English](installation.md))
+
+Sie brauchen etwa zehn Minuten, ein FTP-Programm und Zugang zur Verwaltungsoberfläche Ihres Hosters. Kurz gefasst:
+
+1. [ZIP-Datei entpacken und den Ordner hochladen](#1-hochladen)
+2. [Die Domain auf dessen Ordner `public/` zeigen lassen](#2-webroot-festlegen), wenn Ihr Hoster das erlaubt
+3. [Die Adresse öffnen und den Installer ausfüllen](#3-installer-ausführen), direkt nach dem Hochladen
+4. [Zwei Adressen öffnen, um den Schutz zu prüfen](#4-schutz-prüfen)
+5. [Den Cronjob einrichten](#5-cronjob-einrichten)
+
+Wenn etwas nicht klappt, hilft die [Fehlersuche](troubleshooting.de.md).
 
 ## Voraussetzungen
 
@@ -10,7 +20,9 @@ Plain Uptime befindet sich in einem frühen Entwicklungsstadium. Mit diesen Schr
 
 ## 1. Hochladen
 
-Laden Sie das Projekt per FTP hoch. Achten Sie darauf, dass auch die versteckten Dateien mit dem Namen `.htaccess` übertragen werden; manche FTP-Programme zeigen sie nicht an. PHP muss in `config/` und `storage/` schreiben dürfen.
+Laden Sie `plain-uptime-<Version>.zip` von den [Veröffentlichungen](https://github.com/timokox/plain-uptime/releases) herunter und entpacken Sie die Datei auf Ihrem Computer. Laden Sie den Ordner `plain-uptime` mit seinem ganzen Inhalt per FTP hoch. Wählen Sie einen Ort, den keine andere Website verwendet.
+
+Achten Sie darauf, dass auch die versteckten Dateien mit dem Namen `.htaccess` übertragen werden; manche FTP-Programme zeigen sie nicht an. PHP muss in `config/` und `storage/` schreiben dürfen.
 
 ## 2. Webroot festlegen
 
@@ -43,7 +55,7 @@ Um ausgehendes HTTPS zu prüfen, sendet der Installer eine Anfrage an `https://e
 
 ### Ergebnisseite
 
-Nach erfolgreicher Installation zeigt die Seite zwei Wege, die Prüfungen per Cronjob auszuführen: eine Befehlszeile und eine Webadresse mit geheimem Token. Richten Sie einen davon ein, siehe [Cronjob](#cronjob).
+Nach erfolgreicher Installation zeigt die Seite zwei Wege, die Prüfungen per Cronjob auszuführen: eine Befehlszeile und eine Webadresse mit geheimem Token. Richten Sie einen davon ein, siehe [Schritt 5](#5-cronjob-einrichten).
 
 Nach der Installation ist der Installer gesperrt und antwortet mit 403.
 
@@ -60,6 +72,12 @@ Rufen Sie diese beiden Adressen im Browser auf, relativ zur Adresse Ihrer Instal
 | `public/` | 403 oder 404 (nicht gefunden) |
 
 Jede andere Antwort, auch eine leere Seite mit Status 200, bedeutet, dass die Dateien nicht geschützt sind. Verwenden Sie die Installation erst, wenn das behoben ist, etwa indem Sie das Webroot auf `public/` legen.
+
+## 5. Cronjob einrichten
+
+Kopieren Sie den Befehl oder die Webadresse von der Ergebnisseite in die Cronjobs Ihres Hosters und lassen Sie den Cronjob jede Minute laufen. Beides finden Sie später auch unter „Einstellungen“, „Cronjob“. [Cronjob einrichten](cron.de.md) beschreibt den Weg bei gängigen Hostern und was Sie tun können, wenn Ihr Hoster keine Cronjobs anbietet.
+
+Legen Sie dann Ihren ersten Monitor an und unter „Einstellungen“, „Benachrichtigungen“ einen Kanal für die Nachrichten. Nach ein bis zwei Minuten zeigt die Übersicht das erste Ergebnis und keine Warnung zum Cronjob.
 
 ## Anmeldung
 
@@ -79,7 +97,7 @@ Der Link aus „Passwort vergessen“ per E-Mail ändert nur das Passwort, der C
 
 ## Cronjob
 
-Ohne Cronjob wird nichts automatisch geprüft. Beide Wege stehen fertig zum Kopieren unter „Einstellungen“, „Cronjob“. Führen Sie einen davon **jede Minute** aus:
+Ohne Cronjob wird nichts automatisch geprüft. Beide Wege stehen fertig zum Kopieren unter „Einstellungen“, „Cronjob“; die Einrichtung bei gängigen Hostern beschreibt [Cronjob einrichten](cron.de.md). Führen Sie einen davon **jede Minute** aus:
 
 - **Befehl** (empfohlen): `php /pfad/zu/plain-uptime/bin/cron.php`. Der Pfad zu PHP ist je nach Hoster verschieden. Der Befehl muss unter demselben Benutzer laufen wie die Website, weil nur dieser die Datenbank lesen darf. Auf Shared Hosting ist das normalerweise der Fall, auf einem eigenen Server nehmen Sie den Cronjob des Webserver-Benutzers, nicht den von root.
 - **Webadresse** mit Token, falls Ihr Hoster keine Befehle erlaubt oder ein externer Dienst den Aufruf übernimmt. Ein Lauf dauert dann höchstens 25 Sekunden. Halten Sie die Adresse geheim.
@@ -247,10 +265,16 @@ Wählen Sie auf der Anmeldeseite „Passwort vergessen?“.
 ## Aktualisieren
 
 1. Sichern Sie die Datenbank und `config/config.php`, siehe [Datensicherung](#datensicherung).
-2. Laden Sie die neuen Dateien über die alten hoch. Behalten Sie Ihre `config/config.php` und die Dateien in `storage/`.
-3. Melden Sie sich an. Muss die Datenbank aktualisiert werden, erscheint die Seite „Datenbank aktualisieren“; klicken Sie auf „Jetzt aktualisieren“.
+2. Lesen Sie in [CHANGELOG.md](../CHANGELOG.md) (auf Englisch), ob die neue Version etwas Besonderes verlangt.
+3. Entpacken Sie die neue ZIP-Datei und laden Sie ihre Dateien über die alten hoch. **Löschen Sie den alten Ordner nicht vorher**, und wählen Sie im FTP-Programm „Überschreiben“ oder „Zusammenführen“, nicht „Ordner ersetzen“: `config/config.php` und die Dateien in `storage/` müssen erhalten bleiben. Sie sind nicht in der ZIP-Datei.
+4. Melden Sie sich an. Muss die Datenbank aktualisiert werden, erscheint die Seite „Datenbank aktualisieren“ von selbst; klicken Sie auf „Jetzt aktualisieren“. Bis dahin sind alle anderen Seiten gesperrt, und es wird nichts geprüft.
+5. „Einstellungen“, „System“ zeigt die neue Version.
 
-Mit Zugriff auf die Befehlszeile können Sie statt Schritt 3 `php bin/migrate.php` ausführen.
+Während des Hochladens und bis zu einige Minuten danach kann die Website Fehler zeigen, weil viele Hoster PHP-Dateien eine Zeit lang im Speicher behalten. Bleiben die Fehler bestehen, fehlt eine Datei: Laden Sie alles noch einmal hoch. Dateien, die eine neue Version nicht mehr braucht, können liegen bleiben, sie schaden nicht.
+
+Mit Zugriff auf die Befehlszeile können Sie statt Schritt 4 `php bin/migrate.php` ausführen.
+
+**Zurück zur alten Version:** Eine ältere Version kann mit einer neueren Datenbank nicht arbeiten. Stellen Sie Dateien, Datenbank und `config/config.php` gemeinsam aus Ihrer Sicherung wieder her.
 
 ## Konfiguration
 

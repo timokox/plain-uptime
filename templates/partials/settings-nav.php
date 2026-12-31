@@ -9,6 +9,7 @@ $pages = [
     '/mail' => 'mail.title',
     '/system' => 'system.cron_title',
     '/system/data' => 'system.data.title',
+    '/system/transfer' => 'transfer.title',
     '/system/info' => 'info.title',
     '/profile' => 'profile.title',
 ];

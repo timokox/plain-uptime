@@ -7,6 +7,8 @@ declare(strict_types=1);
 use App\Checks\AddressGuard;
 use App\Checks\CredentialStore;
 use App\Checks\ManualCheck;
+use App\Checks\MonitorExport;
+use App\Checks\MonitorImport;
 use App\Checks\MonitorLifecycle;
 use App\Checks\MonitorTypes;
 use App\Checks\TimeBudget;
@@ -26,6 +28,7 @@ use App\Controllers\StatusMessageController;
 use App\Controllers\StatusPageController;
 use App\Controllers\SystemController;
 use App\Controllers\TemplateController;
+use App\Controllers\TransferController;
 use App\Controllers\TwoFactorController;
 use App\Controllers\UpdateController;
 use App\Core\Auth;
@@ -365,6 +368,17 @@ if ($isInstalled) {
             (string) ($_SERVER['SERVER_SOFTWARE'] ?? ''),
         );
         $router->get('/system/info', $info->show(...));
+        $transfer = new TransferController(
+            $view,
+            $monitorRepo,
+            new MonitorExport($types, $credentials),
+            new MonitorImport($db, $monitorRepo, $channelRepo, $types),
+            $now,
+        );
+        $router->get('/system/transfer', $transfer->show(...));
+        $router->get('/system/transfer/export', $transfer->download(...));
+        $router->post('/system/transfer/preview', $transfer->preview(...));
+        $router->post('/system/transfer/import', $transfer->import(...));
         $router->get('/incidents', (new IncidentController($view, $incidentRepo, $now))->index(...));
         // Bookmarks from before the overview.
         $router->get('/monitors', static fn (array $params): string => redirect(url('/')));

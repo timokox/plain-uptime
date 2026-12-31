@@ -98,6 +98,19 @@ final class ChannelRepo
         });
     }
 
+    /**
+     * Links new monitors with the channels that the form for new monitors preselects. Needs a transaction.
+     *
+     * @param list<int> $monitorIds
+     */
+    public function addDefaultsTo(array $monitorIds): void
+    {
+        $this->link($monitorIds, array_column(
+            $this->db->all('SELECT id FROM notification_channels WHERE is_default = 1'),
+            'id',
+        ));
+    }
+
     /** @return list<array<string, mixed>> */
     public function ofMonitor(int $monitorId): array
     {

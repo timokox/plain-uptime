@@ -6,7 +6,6 @@ namespace App\Controllers;
 
 use App\Checks\Credentials;
 use App\Checks\CredentialStore;
-use App\Checks\CronStatus;
 use App\Checks\HttpSettings;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
@@ -15,18 +14,17 @@ use App\Core\HttpException;
 use App\Core\View;
 use App\Notify\ChannelForm;
 use App\Repos\ChannelRepo;
-use App\Repos\CronRunRepo;
 use App\Repos\IncidentRepo;
 use App\Repos\MonitorRepo;
 use App\Stats\Statistics;
 use App\Stats\Totals;
 
-/** Pages to list, create, change, pause and delete monitors. */
+/** Pages to show, create, change, pause and delete monitors. */
 final class MonitorController
 {
     private const int SHOWN_RESULTS = 20;
     private const int SHOWN_INCIDENTS = 10;
-    private const array NOTICES = ['created', 'changed', 'deleted', 'paused', 'resumed'];
+    private const array NOTICES = ['created', 'changed', 'paused', 'resumed'];
 
     public function __construct(
         private readonly View $view,
@@ -37,23 +35,9 @@ final class MonitorController
         private readonly CredentialStore $credentials,
         private readonly MonitorForm $form,
         private readonly ManualCheck $manualCheck,
-        private readonly CronRunRepo $runs,
         private readonly Statistics $statistics,
         private readonly int $now,
     ) {}
-
-    /** @param array<string, string> $params */
-    public function index(array $params): string
-    {
-        $cron = CronStatus::fromRuns($this->runs->latest(CronStatus::RUNS), $this->now);
-
-        return $this->view->render('monitors/index', [
-            'monitors' => $this->monitors->all(),
-            'cron' => $cron,
-            'isCronTooSlow' => $cron->isTooSlowFor($this->monitors->shortestInterval()),
-            'notice' => self::notice(),
-        ]);
-    }
 
     /** @param array<string, string> $params */
     public function show(array $params): string
@@ -66,12 +50,13 @@ final class MonitorController
             'hasLogin' => $credentials?->username !== null,
             'headerNames' => array_keys($credentials->headers ?? []),
             'isUnreadable' => $credentials === null,
-            'totals' => $this->totals($monitor['id']),
+            ...$this->statistics($monitor['id']),
             'channels' => $this->channels->ofMonitor($monitor['id']),
             'incidents' => $this->incidents->ofMonitor($monitor['id'], $this->now, self::SHOWN_INCIDENTS),
             'latest' => $this->monitors->latestResults($monitor['id'], self::SHOWN_RESULTS),
             'notice' => self::notice(),
             'check' => $this->manualCheck->takeResult($monitor['id']),
+            'now' => $this->now,
         ]);
     }
 
@@ -164,7 +149,7 @@ final class MonitorController
     {
         $this->monitors->delete($this->monitor($params)['id']);
 
-        return redirect(url('/monitors', ['notice' => 'deleted']));
+        return redirect(url('/', ['notice' => 'deleted']));
     }
 
     /** @param array<string, string> $params */
@@ -208,20 +193,27 @@ final class MonitorController
             ),
             'isUnreadable' => $monitor !== null && $stored === null,
             'methods' => HttpSettings::METHODS,
+            'groups' => $this->monitors->groups(),
             'intervals' => MonitorForm::INTERVALS,
             'reminders' => MonitorForm::REMINDERS,
         ]);
     }
 
-    /** @return array<int, Totals> by number of days */
-    private function totals(int $monitorId): array
+    /** @return array<string, mixed> figures and chart for the chosen period */
+    private function statistics(int $monitorId): array
     {
-        $totals = array_map(
-            fn (int $days): Totals => $this->statistics->totals($days, $this->now, $monitorId)[$monitorId] ?? new Totals(),
-            Statistics::PERIODS,
-        );
+        $isPeriod = in_array($_GET['days'] ?? null, array_map(strval(...), Statistics::PERIODS), true);
+        $days = $isPeriod ? (int) $_GET['days'] : Statistics::PERIODS[0];
+        $outages = $this->incidents->during($monitorId, Statistics::periodStart($days, $this->now), $this->now);
 
-        return array_combine(Statistics::PERIODS, $totals);
+        return [
+            'days' => $days,
+            'periods' => Statistics::PERIODS,
+            'totals' => $this->statistics->totals($days, $this->now, $monitorId)[$monitorId] ?? new Totals(),
+            'outages' => $outages,
+            'downSeconds' => array_sum(array_column($outages, 'ended_at')) - array_sum(array_column($outages, 'started_at')),
+            'chart' => $this->statistics->responseTimes($monitorId, $days, $this->now),
+        ];
     }
 
     /**

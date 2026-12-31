@@ -4,7 +4,9 @@
 const version = new URL(import.meta.url).search;
 
 const modules = {
+    'auto-refresh': () => import(`./modules/auto-refresh.js${version}`),
     captcha: () => import(`./modules/captcha.js${version}`),
+    'response-chart': () => import(`./modules/response-chart.js${version}`),
 };
 
 for (const element of document.querySelectorAll('[data-module]')) {

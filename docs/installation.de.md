@@ -71,18 +71,18 @@ Unter Ihrem Benutzernamen oben können Sie Benutzername, E-Mail-Adresse und Pass
 
 ## Cronjob
 
-Ohne Cronjob wird nichts automatisch geprüft. Beide Wege stehen fertig zum Kopieren unter „System“. Führen Sie einen davon **jede Minute** aus:
+Ohne Cronjob wird nichts automatisch geprüft. Beide Wege stehen fertig zum Kopieren unter „Einstellungen“, „Cronjob“. Führen Sie einen davon **jede Minute** aus:
 
 - **Befehl** (empfohlen): `php /pfad/zu/plain-uptime/bin/cron.php`. Der Pfad zu PHP ist je nach Hoster verschieden. Der Befehl muss unter demselben Benutzer laufen wie die Website, weil nur dieser die Datenbank lesen darf. Auf Shared Hosting ist das normalerweise der Fall, auf einem eigenen Server nehmen Sie den Cronjob des Webserver-Benutzers, nicht den von root.
 - **Webadresse** mit Token, falls Ihr Hoster keine Befehle erlaubt oder ein externer Dienst den Aufruf übernimmt. Ein Lauf dauert dann höchstens 25 Sekunden. Halten Sie die Adresse geheim.
 
-Unter „System“ sehen Sie die letzten Läufe und das erkannte Intervall. Bleibt der Cronjob aus oder läuft er seltener als ein Monitor geprüft werden soll, erscheint dort und in der Monitorliste eine Warnung. Was nicht in einen Lauf passt, kommt im nächsten zuerst an die Reihe. Während eines ausstehenden Datenbank-Updates wird nicht geprüft.
+Dort sehen Sie auch die letzten Läufe und das erkannte Intervall. Bleibt der Cronjob aus oder läuft er seltener als ein Monitor geprüft werden soll, erscheint dort und in der Übersicht eine Warnung. Was nicht in einen Lauf passt, kommt im nächsten zuerst an die Reihe. Während eines ausstehenden Datenbank-Updates wird nicht geprüft.
 
 Die Anwendung kann ihren eigenen Ausfall nicht bemerken: Fällt Ihr Hoster aus, läuft auch der Cronjob nicht.
 
 ## Monitore
 
-Unter „Monitore“ legen Sie fest, welche HTTP- oder HTTPS-Adressen geprüft werden. „Jetzt prüfen“ startet eine einzelne Prüfung und zeigt Ergebnis, Antwortzeit und gegebenenfalls die Fehlerursache an. Für eine normale Website bleibt es bei der Methode GET. HEAD ruft nur die Kopfdaten ab, POST sendet eine leere Anfrage.
+Die Übersicht zeigt zuerst laufende Ausfälle und darunter alle Monitore mit den letzten 24 Stunden in halben Stunden. Sie aktualisiert sich alle 30 Sekunden selbst. „Monitor anlegen“ fragt nach einer HTTP- oder HTTPS-Adresse, alles andere ist voreingestellt. Monitore mit derselben Gruppe stehen zusammen. „Jetzt prüfen“ startet eine einzelne Prüfung und zeigt Ergebnis, Antwortzeit und gegebenenfalls die Fehlerursache an. Die Methode steht unter „Erweiterte Einstellungen“: Für eine normale Website bleibt es bei GET. HEAD ruft nur die Kopfdaten ab, POST sendet eine leere Anfrage.
 
 Zugangsdaten und Header-Werte werden mit dem `app_key` aus `config/config.php` verschlüsselt gespeichert und nicht wieder angezeigt. Ohne diesen Schlüssel sind sie verloren. Tragen Sie geheime Tokens nicht in die Adresse ein: Sie wird unverschlüsselt gespeichert und angezeigt.
 
@@ -94,9 +94,9 @@ Ein einzelner Fehler ist noch kein Ausfall. Wenn die Zeit reicht, wird die Prüf
 
 ### Verfügbarkeit und gespeicherte Daten
 
-Die Seite eines Monitors zeigt die Verfügbarkeit der letzten 24 Stunden, 7 und 30 Tage: den Anteil der erfolgreichen Prüfungen, auf zwei Nachkommastellen abgerundet. Zeiträume beginnen mit einer vollen Stunde. Pausen zählen nicht mit.
+Die Seite eines Monitors zeigt für die letzten 24 Stunden, 7, 30 oder 90 Tage den Verlauf der Antwortzeit, die Ausfälle und die Verfügbarkeit: den Anteil der erfolgreichen Prüfungen, auf zwei Nachkommastellen abgerundet. Zeiträume beginnen mit einer vollen Stunde. Pausen zählen nicht mit.
 
-Einzelne Prüfungen bleiben 14 Tage gespeichert, einstellbar unter „System“. Bevor sie gelöscht werden, fasst der Cronjob sie je Stunde und je Tag (UTC) zusammen. Stundenwerte bleiben 90 Tage, Tageswerte und Ausfälle dauerhaft erhalten. Bei 50 Monitoren mit Minutenintervall bleibt die Datenbank bei etwa 60 MB.
+Einzelne Prüfungen bleiben 14 Tage gespeichert, einstellbar unter „Einstellungen“, „Datenaufbewahrung“. Bevor sie gelöscht werden, fasst der Cronjob sie je Stunde und je Tag (UTC) zusammen. Stundenwerte bleiben 90 Tage, Tageswerte und Ausfälle dauerhaft erhalten. Bei 50 Monitoren mit Minutenintervall bleibt die Datenbank bei etwa 60 MB.
 
 ### Interne Adressen prüfen
 
@@ -110,11 +110,11 @@ Lassen Sie die Sperre auf Shared Hosting eingeschaltet. Monitore könnten sonst 
 
 ## Benachrichtigungen
 
-Unter „Benachrichtigungen“ richten Sie Kanäle ein. Ein Kanal sendet eine Nachricht, sobald ein Ausfall bestätigt ist, und eine, wenn das Ziel wieder erreichbar ist. Neue Kanäle gelten für alle vorhandenen Monitore und sind bei neuen vorausgewählt; beides lässt sich im Formular ändern. „Testnachricht senden“ zeigt sofort, ob ein Kanal funktioniert.
+Unter „Einstellungen“, „Benachrichtigungen“ richten Sie Kanäle ein. Ein Kanal sendet eine Nachricht, sobald ein Ausfall bestätigt ist, und eine, wenn das Ziel wieder erreichbar ist. Neue Kanäle gelten für alle vorhandenen Monitore und sind bei neuen vorausgewählt; beides lässt sich im Formular ändern. „Testnachricht senden“ zeigt sofort, ob ein Kanal funktioniert.
 
 Im Formular eines Monitors können Sie außerdem eine **Erinnerung bei anhaltendem Ausfall** einschalten, alle 15 Minuten bis alle 24 Stunden, gerechnet ab Beginn des Ausfalls. Solange eine frühere Nachricht zu diesem Ausfall noch auf den Versand wartet, kommt keine weitere hinzu.
 
-Nachrichten werden am Ende eines Cron-Laufs gesendet, ein langsamer Mailserver hält deshalb keine Prüfung auf. Schlägt der Versand fehl, wird er nach 1, 5, 15 und 60 Minuten wiederholt. Nach fünf Fehlversuchen steht die Nachricht unter „System“ und lässt sich dort erneut senden. Bricht ein Lauf genau im Moment des Versands ab, kann eine Nachricht doppelt ankommen.
+Nachrichten werden am Ende eines Cron-Laufs gesendet, ein langsamer Mailserver hält deshalb keine Prüfung auf. Schlägt der Versand fehl, wird er nach 1, 5, 15 und 60 Minuten wiederholt. Nach fünf Fehlversuchen steht die Nachricht auf der Seite „Cronjob“ und lässt sich dort erneut senden. Bricht ein Lauf genau im Moment des Versands ab, kann eine Nachricht doppelt ankommen.
 
 ### E-Mail
 

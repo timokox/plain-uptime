@@ -49,4 +49,31 @@ return [
         assertThrows(PDOException::class, fn () => $incidents->open($id, 200, 'dns', null));
         assertSame(null, $incidents->endOpen($create($db, 'Blog'), 300, IncidentRepo::END_PAUSED));
     }),
+
+    'open incidents come with the longest first' => fn () => withMigratedDb(function (Db $db) use ($create): void {
+        $incidents = new IncidentRepo($db);
+        $incidents->open($create($db, 'Shop'), 300, 'dns', null);
+        $incidents->open($create($db, 'Blog'), 200, 'dns', null);
+        $ended = $create($db, 'Ended');
+        $incidents->open($ended, 100, 'dns', null);
+        $incidents->endOpen($ended, 150, IncidentRepo::END_RECOVERED);
+        assertSame([['Blog', 800], ['Shop', 700]], array_map(
+            static fn (array $row): array => [$row['monitor_name'], $row['duration_seconds']],
+            $incidents->ongoing(1_000),
+        ));
+    }),
+
+    'outages of a period are cut to it' => fn () => withMigratedDb(function (Db $db) use ($create): void {
+        $incidents = new IncidentRepo($db);
+        $id = $create($db, 'Shop');
+        foreach ([[100, 200], [300, 500], [600, 700], [800, null]] as [$start, $end]) {
+            $incidents->open($id, $start, 'dns', null);
+            if ($end !== null) {
+                $incidents->endOpen($id, $end, IncidentRepo::END_RECOVERED);
+            }
+        }
+        $incidents->open($create($db, 'Blog'), 650, 'dns', null);
+        assertSame([[400, 500], [600, 700], [800, 1_000]], array_map(array_values(...), $incidents->during($id, 400, 1_000)));
+        assertSame([[900, 1_000]], array_map(array_values(...), $incidents->during($id, 900, 1_000)));
+    }),
 ];

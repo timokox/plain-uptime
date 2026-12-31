@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 $title = t('login.title');
 ?>
-<div class="page">
+<div class="gate">
     <h1><?= e($title) ?></h1>
-    <form class="form" method="post" action="<?= e(url('/login')) ?>">
+    <form class="box box__body form" method="post" action="<?= e(url('/login')) ?>">
         <?php if ($alert !== null): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e($alert) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => $alert]) ?>
         <?php endif; ?>
         <?php if ($challenge !== null): ?>
         <div class="captcha" data-module="captcha" hidden>

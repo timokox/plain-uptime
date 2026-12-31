@@ -15,23 +15,19 @@ $passwordFields = [
     ['name' => 'password_repeat', 'autocomplete' => 'new-password', 'hint' => null],
 ];
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="settings">
+<?= $view->partial('settings-nav') ?>
+<div class="stack">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
         <?php if ($saved !== null): ?>
-        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t("profile.saved.$saved")) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'up', 'text' => t("profile.saved.$saved")]) ?>
         <?php endif; ?>
-        <dl class="facts">
-            <div class="facts__row">
-                <dt><?= e(t('profile.local_time')) ?></dt>
-                <dd><?= e(formatTime($now)) ?></dd>
-            </div>
-        </dl>
     </header>
 
-    <section class="page__section" aria-labelledby="account-title">
-        <h2 id="account-title"><?= e(t('profile.account_title')) ?></h2>
-        <form class="form" method="post" action="<?= e(url('/profile/account')) ?>" novalidate>
+    <section class="box" aria-labelledby="account-title">
+        <div class="box__head"><h2 id="account-title"><?= e(t('profile.account_title')) ?></h2></div>
+        <form class="box__body form" method="post" action="<?= e(url('/profile/account')) ?>" novalidate>
             <?= $view->partial('csrf') ?>
             <?php foreach ($accountFields as $field): ?>
             <?= $view->partial('field', $field + [
@@ -44,10 +40,11 @@ $passwordFields = [
         </form>
     </section>
 
-    <section class="page__section" aria-labelledby="settings-title">
-        <h2 id="settings-title"><?= e(t('profile.settings_title')) ?></h2>
-        <form class="form" method="post" action="<?= e(url('/profile')) ?>">
+    <section class="box" aria-labelledby="settings-title">
+        <div class="box__head"><h2 id="settings-title"><?= e(t('profile.settings_title')) ?></h2></div>
+        <form class="box__body form" method="post" action="<?= e(url('/profile')) ?>">
             <?= $view->partial('csrf') ?>
+            <p><?= e(t('profile.local_time')) ?>: <?= e(formatTime($now)) ?></p>
             <div class="field">
                 <label class="field__label" for="language"><?= e(t('profile.language')) ?></label>
                 <select class="field__input" id="language" name="language"<?php if ($error('language') !== null): ?> aria-invalid="true" aria-describedby="language-error"<?php endif; ?>>
@@ -78,11 +75,11 @@ $passwordFields = [
         </form>
     </section>
 
-    <section class="page__section" aria-labelledby="password-title">
-        <h2 id="password-title"><?= e(t('profile.password_title')) ?></h2>
-        <p><?= e(t('profile.password_text')) ?></p>
-        <form class="form" method="post" action="<?= e(url('/profile/password')) ?>">
+    <section class="box" aria-labelledby="password-title">
+        <div class="box__head"><h2 id="password-title"><?= e(t('profile.password_title')) ?></h2></div>
+        <form class="box__body form" method="post" action="<?= e(url('/profile/password')) ?>">
             <?= $view->partial('csrf') ?>
+            <p><?= e(t('profile.password_text')) ?></p>
             <?php foreach ($passwordFields as $field): ?>
             <?= $view->partial('field', $field + [
                 'type' => 'password',
@@ -95,4 +92,5 @@ $passwordFields = [
             <button class="button" type="submit"><?= e(t('profile.change_password')) ?></button>
         </form>
     </section>
+</div>
 </div>

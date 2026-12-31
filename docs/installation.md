@@ -71,18 +71,18 @@ Under your user name at the top you can change your user name, e-mail address an
 
 ## Cron job
 
-Without a cron job nothing is checked automatically. Both ways are ready to copy under “System”. Run one of them **every minute**:
+Without a cron job nothing is checked automatically. Both ways are ready to copy under “Settings”, “Cron job”. Run one of them **every minute**:
 
 - **Command** (recommended): `php /path/to/plain-uptime/bin/cron.php`. The path to PHP differs between hosts. The command has to run as the same user as the website, because only that user can read the database. This is normally the case with shared hosting; on your own server, use the cron job of the web server user, not that of root.
 - **Web address** with a token, if your host does not allow commands or an external service makes the call. A run then takes 25 seconds at most. Keep the address secret.
 
-“System” shows the latest runs and the detected interval. If the cron job stops, or runs less often than a monitor is meant to be checked, a warning appears there and in the list of monitors. Whatever does not fit into a run comes first in the next one. Nothing is checked while a database update is pending.
+The same page shows the latest runs and the detected interval. If the cron job stops, or runs less often than a monitor is meant to be checked, a warning appears there and in the overview. Whatever does not fit into a run comes first in the next one. Nothing is checked while a database update is pending.
 
 The application cannot notice its own failure: if your host is down, the cron job does not run either.
 
 ## Monitors
 
-Under “Monitors” you choose which HTTP or HTTPS addresses are checked. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause. For an ordinary website, keep the method GET. HEAD fetches only the headers, and POST sends an empty request.
+The overview shows current outages first, and below them all monitors with the last 24 hours in half hours. It refreshes itself every 30 seconds. “Create monitor” asks for an HTTP or HTTPS address, and everything else has defaults. Monitors of the same group stand together. “Check now” runs a single check and shows the result, the response time and, if it failed, the cause. The method is under “Advanced settings”: for an ordinary website, keep GET. HEAD fetches only the headers, and POST sends an empty request.
 
 Credentials and header values are stored encrypted with the `app_key` from `config/config.php` and are not shown again. Without this key they are lost. Do not put secret tokens into the address: it is stored and shown unencrypted.
 
@@ -94,9 +94,9 @@ A single failure is not an outage yet. If time allows, the check is repeated aft
 
 ### Uptime and stored data
 
-The page of a monitor shows the uptime of the last 24 hours, 7 and 30 days: the share of successful checks, rounded down to two decimals. Periods begin with a full hour. Paused time does not count.
+The page of a monitor shows the response times, the outages and the uptime of the last 24 hours, 7, 30 or 90 days. Uptime is the share of successful checks, rounded down to two decimals. Periods begin with a full hour. Paused time does not count.
 
-Single checks are kept for 14 days, which you can change under “System”. Before they are deleted, the cron job sums them up per hour and per day (UTC). Hourly figures are kept for 90 days, daily figures and outages for good. With 50 monitors checked every minute, the database stays at about 60 MB.
+Single checks are kept for 14 days, which you can change under “Settings”, “Data retention”. Before they are deleted, the cron job sums them up per hour and per day (UTC). Hourly figures are kept for 90 days, daily figures and outages for good. With 50 monitors checked every minute, the database stays at about 60 MB.
 
 ### Checking internal addresses
 
@@ -110,11 +110,11 @@ Leave the protection on with shared hosting. Monitors could otherwise reach inte
 
 ## Notifications
 
-Under “Notifications” you set up channels. A channel sends one message when an outage is confirmed and one when the target is up again. New channels apply to all existing monitors and are preselected for new ones; both can be changed in the form. “Send test message” shows at once whether a channel works.
+Under “Settings”, “Notifications” you set up channels. A channel sends one message when an outage is confirmed and one when the target is up again. New channels apply to all existing monitors and are preselected for new ones; both can be changed in the form. “Send test message” shows at once whether a channel works.
 
 In the form of a monitor you can also switch on a **reminder during a lasting outage**, from every 15 minutes to every 24 hours, counted from the start of the outage. As long as an earlier message about the outage is still waiting to be sent, no further one is added.
 
-Messages are sent at the end of a cron run, so a slow mail server does not hold up any checks. If sending fails, it is tried again after 1, 5, 15 and 60 minutes. After five failed attempts the message is listed under “System”, where you can send it again. If a run is cut off at the very moment of sending, a message can arrive twice.
+Messages are sent at the end of a cron run, so a slow mail server does not hold up any checks. If sending fails, it is tried again after 1, 5, 15 and 60 minutes. After five failed attempts the message is listed on the page “Cron job”, where you can send it again. If a run is cut off at the very moment of sending, a message can arrive twice.
 
 ### E-mail
 

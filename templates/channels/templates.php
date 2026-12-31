@@ -11,22 +11,24 @@ $placeholderFacts = array_combine(
     array_map(static fn (string $name): string => t("templates.placeholder.$name"), $placeholders),
 );
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="settings">
+<?= $view->partial('settings-nav') ?>
+<div class="stack">
+    <header class="gate__intro">
         <p><a href="<?= e(url($address)) ?>"><?= e($channel['name']) ?></a></p>
         <h1><?= e($title) ?></h1>
-        <p class="page__hint"><?= e(t('templates.intro')) ?></p>
+        <p class="muted"><?= e(t('templates.intro')) ?></p>
         <?php if ($errors !== []): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('templates.invalid')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('templates.invalid')]) ?>
         <?php endif; ?>
     </header>
 
-    <section class="page__section" aria-labelledby="placeholders-title">
-        <h2 id="placeholders-title"><?= e(t('templates.placeholders')) ?></h2>
+    <section class="box" aria-labelledby="placeholders-title">
+        <div class="box__head"><h2 id="placeholders-title"><?= e(t('templates.placeholders')) ?></h2></div>
         <?= $view->partial('facts', ['facts' => $placeholderFacts]) ?>
     </section>
 
-    <form class="form" method="post" action="<?= e(url("$address/templates")) ?>" novalidate>
+    <form class="box box__body form" method="post" action="<?= e(url("$address/templates")) ?>" novalidate>
         <?= $view->partial('csrf') ?>
         <?php foreach ($defaults as $name => $default): ?>
         <fieldset class="fieldset">
@@ -61,4 +63,5 @@ $placeholderFacts = array_combine(
             <a class="button is-secondary" href="<?= e(url($address)) ?>"><?= e(t('monitors.cancel')) ?></a>
         </div>
     </form>
+</div>
 </div>

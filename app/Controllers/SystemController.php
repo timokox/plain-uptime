@@ -46,11 +46,18 @@ final class SystemController
             'runs' => $runs,
             'messages' => $this->outbox->withErrors(self::SHOWN_MESSAGES),
             'isRetried' => ($_GET['notice'] ?? null) === 'retried',
-            'keptDays' => $this->statistics->keptDays(),
-            'keptDaysOptions' => Statistics::KEPT_DAYS,
-            'isKeptSaved' => ($_GET['notice'] ?? null) === 'kept',
             'cronCommand' => CronSetup::command(Config::get('root')),
             'cronUrl' => CronSetup::url((string) $this->origin, Config::get('base_path'), Config::get('cron_token')),
+        ]);
+    }
+
+    /** @param array<string, string> $params */
+    public function showData(array $params): string
+    {
+        return $this->view->render('data', [
+            'keptDays' => $this->statistics->keptDays(),
+            'keptDaysOptions' => Statistics::KEPT_DAYS,
+            'isSaved' => ($_GET['notice'] ?? null) === 'kept',
         ]);
     }
 
@@ -64,7 +71,7 @@ final class SystemController
         }
         $this->statistics->setKeptDays((int) $days);
 
-        return redirect(url('/system', ['notice' => 'kept']) . '#data-title');
+        return redirect(url('/system/data', ['notice' => 'kept']));
     }
 
     /** @param array<string, string> $params */

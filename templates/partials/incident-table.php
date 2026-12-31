@@ -5,7 +5,7 @@ declare(strict_types=1);
 // Expects $incidents, $hasMonitor (whether to show which monitor it was) and $labelledBy (ID of the heading).
 ?>
 <div class="table-scroll" tabindex="0" role="region" aria-labelledby="<?= e($labelledBy) ?>">
-    <table class="table">
+    <table class="table is-stacked">
         <thead>
             <tr>
                 <?php if ($hasMonitor): ?>
@@ -23,8 +23,8 @@ declare(strict_types=1);
                 <?php if ($hasMonitor): ?>
                 <td><a href="<?= e(url("/monitors/{$incident['monitor_id']}")) ?>"><?= e($incident['monitor_name']) ?></a></td>
                 <?php endif; ?>
-                <td><?= e(formatTime($incident['started_at'])) ?></td>
-                <td>
+                <td class="is-short" data-label="<?= e(t('incidents.started_at')) ?>"><?= e(formatTime($incident['started_at'])) ?></td>
+                <td class="is-short" data-label="<?= e(t('incidents.ended_at')) ?>">
                     <?php if ($incident['ended_at'] === null): ?>
                     <span class="state is-down"><?= $view->partial('icons/error') ?><?= e(t('incidents.ongoing')) ?></span>
                     <?php else: ?>
@@ -32,8 +32,8 @@ declare(strict_types=1);
                     <span class="table__note"><?= e(t("incidents.end_reason.{$incident['end_reason']}")) ?></span>
                     <?php endif; ?>
                 </td>
-                <td><?= e(formatDuration($incident['duration_seconds'])) ?></td>
-                <td>
+                <td class="is-short" data-label="<?= e(t('incidents.duration')) ?>"><?= e(formatDuration($incident['duration_seconds'])) ?></td>
+                <td data-label="<?= e(t('incidents.cause')) ?>">
                     <?= e(t("check.error.{$incident['cause']}")) ?>
                     <?php if ($incident['detail'] !== null): ?>
                     <span class="table__note"><?= e($incident['detail']) ?></span>

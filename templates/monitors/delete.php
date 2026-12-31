@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 $title = t('monitors.delete_title', ['name' => $monitor['name']]);
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="gate is-wide">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
-        <p class="page__hint"><?= e($monitor['target']) ?></p>
+        <p class="muted"><?= e($monitor['target']) ?></p>
         <p><?= e(t('monitors.delete_text')) ?></p>
     </header>
     <form class="actions" method="post" action="<?= e(url("/monitors/{$monitor['id']}/delete")) ?>">

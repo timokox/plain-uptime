@@ -94,6 +94,49 @@ final class StatsRepo
     }
 
     /**
+     * Single results counted in equal slots of time. The first one starts at $from.
+     *
+     * @return list<array{monitor_id: int, slot: int, checks: int, successes: int}>
+     */
+    public function slots(int $from, int $seconds): array
+    {
+        return $this->db->all(
+            'SELECT monitor_id, (checked_at - :slots_from) / :seconds AS slot, COUNT(*) AS checks, SUM(is_ok) AS successes
+            FROM monitors CROSS JOIN checks ON monitor_id = monitors.id AND checked_at >= :from
+            GROUP BY monitor_id, slot',
+            ['slots_from' => $from, 'seconds' => $seconds, 'from' => $from],
+        );
+    }
+
+    /**
+     * Average response time in equal slots of time.
+     *
+     * @param int $summedUpTo see totals(); 0 uses single results only
+     * @return array<int, int> slot => milliseconds, without slots that have no successful check
+     */
+    public function responseTimes(int $monitorId, int $from, int $seconds, int $summedUpTo): array
+    {
+        return array_column($this->db->all(
+            'SELECT (at - :slots_from) / :seconds AS slot, SUM(total) / SUM(amount) AS average FROM (
+                SELECT hour_start AS at, response_sum AS total, response_count AS amount FROM stats_hourly
+                WHERE monitor_id = :monitor_id AND hour_start >= :from AND hour_start < :summed_up_to
+                UNION ALL
+                SELECT checked_at, response_ms, 1 FROM checks
+                WHERE monitor_id = :checks_monitor_id AND checked_at >= :checks_from AND is_ok = 1 AND response_ms IS NOT NULL
+            ) GROUP BY slot HAVING SUM(amount) > 0',
+            [
+                'slots_from' => $from,
+                'seconds' => $seconds,
+                'monitor_id' => $monitorId,
+                'from' => $from,
+                'summed_up_to' => $summedUpTo,
+                'checks_monitor_id' => $monitorId,
+                'checks_from' => max($from, $summedUpTo),
+            ],
+        ), 'average', 'slot');
+    }
+
+    /**
      * Deletes about $limit results per monitor at most.
      *
      * @return int number of deleted results

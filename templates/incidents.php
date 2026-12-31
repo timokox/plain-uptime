@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 $title = t('incidents.title');
 ?>
-<div class="page">
-    <header class="page__intro">
-        <h1 id="incidents-title"><?= e($title) ?></h1>
-        <p class="page__hint"><?= e(t('incidents.intro')) ?></p>
+<div class="stack">
+    <header class="head">
+        <div class="head__text">
+            <h1 id="incidents-title"><?= e($title) ?></h1>
+            <p class="muted"><?= e(t('incidents.intro')) ?></p>
+        </div>
     </header>
 
     <?php if ($incidents === []): ?>
-    <p class="page__hint"><?= e(t('incidents.empty')) ?></p>
+    <div class="box empty">
+        <p><?= e(t('incidents.empty')) ?></p>
+    </div>
     <?php else: ?>
-    <?= $view->partial('incident-table', ['incidents' => $incidents, 'hasMonitor' => true, 'labelledBy' => 'incidents-title']) ?>
+    <div class="box">
+        <?= $view->partial('incident-table', ['incidents' => $incidents, 'hasMonitor' => true, 'labelledBy' => 'incidents-title']) ?>
+    </div>
     <?php endif; ?>
 
     <?php if ($page > 1 || $hasOlder): ?>

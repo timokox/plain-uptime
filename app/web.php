@@ -13,11 +13,11 @@ use App\Checks\MonitorLifecycle;
 use App\Checks\TimeBudget;
 use App\Controllers\AuthController;
 use App\Controllers\ChannelController;
-use App\Controllers\HomeController;
 use App\Controllers\IncidentController;
 use App\Controllers\InstallController;
 use App\Controllers\MailController;
 use App\Controllers\MonitorController;
+use App\Controllers\OverviewController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecoverController;
 use App\Controllers\ResetController;
@@ -81,7 +81,7 @@ $root = Config::get('root');
 $session = new Session($request->basePath, $isHttps, $root . '/storage/sessions');
 $csrf = new Csrf($session);
 $view = new View($root . '/templates');
-$view->share(['tokenField' => Csrf::FIELD]);
+$view->share(['tokenField' => Csrf::FIELD, 'path' => $request->path]);
 $router = new Router();
 $user = null;
 $isUpdatePending = false;
@@ -111,7 +111,6 @@ if ($isInstalled) {
     $mailStore = new MailStore($settings, $crypto);
     $migrator = new Migrator($db, $root . '/migrations', new Lock($root . '/storage/locks', 'migrate'));
 
-    $home = new HomeController($view);
     $login = new AuthController(
         $view,
         $csrf,
@@ -149,7 +148,6 @@ if ($isInstalled) {
         $now,
     );
 
-    $router->get('/', $home->index(...));
     $router->get('/login', $login->show(...), isPublic: true);
     $router->post('/login', $login->submit(...), isPublic: true);
     $router->get('/recover', $recover->show(...), isPublic: true);
@@ -189,10 +187,11 @@ if ($isInstalled) {
                 $guard,
                 $webBudget,
             ),
-            $cronRuns,
             $statistics,
             $now,
         );
+        $overview = new OverviewController($view, $monitorRepo, $incidentRepo, $channelRepo, $cronRuns, $statistics, $now);
+        $router->get('/', $overview->index(...));
         $system = new SystemController(
             $view,
             $cronRuns,
@@ -238,10 +237,12 @@ if ($isInstalled) {
         $router->get('/mail', $mail->show(...));
         $router->post('/mail', $mail->save(...));
         $router->post('/system/messages/{id}/retry', $system->retry(...));
+        $router->get('/system/data', $system->showData(...));
         $router->post('/system/data', $system->saveKeptDays(...));
         $router->get('/system', $system->show(...));
         $router->get('/incidents', (new IncidentController($view, $incidentRepo, $now))->index(...));
-        $router->get('/monitors', $monitors->index(...));
+        // Bookmarks from before the overview.
+        $router->get('/monitors', static fn (array $params): string => redirect(url('/')));
         $router->post('/monitors', $monitors->create(...));
         $router->get('/monitors/new', $monitors->showNew(...));
         $router->get('/monitors/{id}', $monitors->show(...));

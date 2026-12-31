@@ -4,14 +4,9 @@ declare(strict_types=1);
 
 $title = t("$textKey.title");
 ?>
-<article class="notice">
+<article class="gate">
     <h1><?= e($title) ?></h1>
-    <p class="notice__text"><?= e(t("$textKey.text")) ?></p>
-    <dl class="facts">
-        <div class="facts__row">
-            <dt><?= e(t('error.code_label')) ?></dt>
-            <dd><span class="state is-warning"><?= $view->partial('icons/warning') ?><?= e($status) ?></span></dd>
-        </div>
-    </dl>
-    <p><a href="<?= e(url('/')) ?>"><?= e(t('error.back_home')) ?></a></p>
+    <p><?= e(t("$textKey.text")) ?></p>
+    <p class="small muted"><?= e(t('error.code_label')) ?> <?= e($status) ?></p>
+    <p><a class="button" href="<?= e(url('/')) ?>"><?= e(t('error.back_home')) ?></a></p>
 </article>

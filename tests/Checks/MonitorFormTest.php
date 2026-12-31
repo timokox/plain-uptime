@@ -29,6 +29,7 @@ return [
         assertSame(true, $credentials->isEmpty());
         assertSame([
             'name' => 'Shop',
+            'group_name' => '',
             'target' => 'https://example.org/',
             'interval_seconds' => 300,
             'timeout_seconds' => 10,
@@ -44,7 +45,7 @@ return [
 
     'an empty request names every required field' => function () use ($form): void {
         assertSame(
-            ['name', 'url', 'method', 'interval', 'timeout', 'confirm_failures', 'reminder', 'expected_statuses'],
+            ['url', 'method', 'interval', 'timeout', 'confirm_failures', 'reminder', 'expected_statuses'],
             array_keys($form->validate([])['errors']),
         );
     },
@@ -56,8 +57,8 @@ return [
 
     'values outside the limits are refused' => function () use ($errors): void {
         foreach ([
-            ['name', str_repeat('ü', 101)], ['name', "a\nb"], ['name', "\xff"], ['name', ['x']],
-            ['url', 'example.org'], ['url', 'http://127.0.0.1/'], ['url', 'http://[::1]/'], ['url', 'http://user@example.org/'],
+            ['name', str_repeat('ü', 101)], ['name', "a\nb"], ['name', "\xff"], ['group', str_repeat('ü', 101)], ['group', "a\nb"],
+            ['url', 'ftp://example.org'], ['url', 'javascript:alert(1)'], ['url', 'http://127.0.0.1/'], ['url', 'http://[::1]/'], ['url', 'http://user@example.org/'],
             ['method', 'DELETE'], ['method', 'get'],
             ['reminder', ''], ['reminder', '60'], ['interval', '59'], ['interval', '30'], ['interval', ''],
             ['timeout', '0'], ['timeout', '21'], ['timeout', '1.5'], ['timeout', '010'], ['timeout', '-1'],
@@ -67,6 +68,11 @@ return [
             assertSame([$field], array_keys($errors([$field => $value])), $field . ' ' . json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE));
         }
         assertSame([], $errors(['name' => str_repeat('ü', 100)]));
+    },
+
+    'the address alone is enough' => function () use ($form, $post): void {
+        $input = $form->validate([...$post, 'name' => ' ', 'url' => ' Example.org/shop ', 'group' => ' Kunden '])['input'];
+        assertSame(['example.org', 'https://example.org/shop', 'Kunden'], [$input['name'], $input['url'], $input['group']]);
     },
 
     'internal addresses are possible when the setting allows them' => function () use ($post): void {

@@ -67,6 +67,26 @@ final class IncidentRepo
         );
     }
 
+    /** @return list<array<string, mixed>> open ones, the longest first, see latest() */
+    public function ongoing(int $now): array
+    {
+        return $this->db->all(
+            'SELECT incidents.id, monitor_id, name AS monitor_name, started_at, cause, detail, ' . self::DURATION . '
+            FROM incidents JOIN monitors ON monitors.id = monitor_id WHERE ended_at IS NULL ORDER BY started_at, incidents.id',
+            ['now' => $now],
+        );
+    }
+
+    /** @return list<array{started_at: int, ended_at: int}> parts of outages since $from, cut to the period */
+    public function during(int $monitorId, int $from, int $now): array
+    {
+        return $this->db->all(
+            'SELECT MAX(started_at, :from) AS started_at, COALESCE(ended_at, :now) AS ended_at FROM incidents
+            WHERE monitor_id = :monitor_id AND COALESCE(ended_at, :open_until) > :ended_after ORDER BY started_at',
+            ['from' => $from, 'now' => $now, 'monitor_id' => $monitorId, 'open_until' => $now, 'ended_after' => $from],
+        );
+    }
+
     /** @return list<array<string, mixed>> newest first, with the name of the monitor; an open one lasts until $now */
     public function latest(int $now, int $limit, int $offset = 0): array
     {

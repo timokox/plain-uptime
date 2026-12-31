@@ -7,24 +7,46 @@
 :root {
     color-scheme: light dark;
 
-    --color-background: light-dark(#f3f6f5, #121816);
-    --color-text: light-dark(#17211d, #e4ebe7);
-    --color-muted: light-dark(#50605a, #9dada6);
-    --color-line: light-dark(#c6d0cc, #33403b);
-    --color-link: light-dark(#1b4f7c, #8fbfe8);
+    --color-background: light-dark(#edf1f2, #0f1719);
+    --color-surface: light-dark(#ffffff, #172225);
+    --color-sunken: light-dark(#f5f8f8, #121b1e);
+    --color-text: light-dark(#14262b, #e3ecee);
+    --color-muted: light-dark(#52666c, #9bb0b6);
+    --color-line: light-dark(#d5dfe1, #2a3a3f);
+    --color-field-line: light-dark(#738990, #6b8188);
+
+    --color-bar: light-dark(#12343c, #0a2126);
+    --color-bar-text: #e8f2f3;
+    --color-bar-muted: #a9c6cb;
+    --color-bar-accent: #6cc8d3;
+
+    --color-accent: light-dark(#0a6470, #6cc8d3);
+    --color-accent-strong: light-dark(#084b54, #93dbe4);
+    --color-accent-soft: light-dark(#dff0f1, #1a383d);
+    --color-on-accent: light-dark(#ffffff, #0a2126);
+
+    /* Text, area and tint of each state. */
     --color-up: light-dark(#17663f, #6cc997);
-    --color-warning: light-dark(#7a4a00, #e0ae55);
-    --color-down: light-dark(#a3241c, #f29a8e);
-    --color-field: light-dark(#ffffff, #0c110f);
-    --color-field-line: light-dark(#74857e, #72857c);
+    --color-up-fill: light-dark(#5bb78f, #3f9a73);
+    --color-up-soft: light-dark(#e2f3ea, #15322a);
+    --color-down: light-dark(#a92716, #ff9c8b);
+    --color-down-fill: light-dark(#d6402b, #f0634d);
+    --color-down-soft: light-dark(#fcebe8, #3a1d19);
+    --color-warning: light-dark(#7a4a00, #e9b75e);
+    --color-warning-soft: light-dark(#fdf1d9, #352812);
+    --color-none-fill: light-dark(#cfdadd, #34464c);
 
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --text-small: 0.875rem;
 
     --space-s: 0.5rem;
     --space-m: 1rem;
-    --space-l: 2rem;
-    --space-xl: clamp(3rem, 12vh, 7rem);
+    --space-l: 1.5rem;
+    --space-box: 1.25rem;
+
+    --radius: 8px;
+    --radius-small: 5px;
 }
 
 .theme-light {
@@ -49,8 +71,19 @@ p,
 dl,
 dd,
 ul,
-pre {
+ol,
+pre,
+fieldset {
     margin: 0;
+}
+
+fieldset {
+    border: 0;
+}
+
+ul {
+    padding: 0;
+    list-style: none;
 }
 
 html {
@@ -61,23 +94,23 @@ html {
 body {
     background: var(--color-background);
     color: var(--color-text);
-    font: 1rem/1.55 var(--font-sans);
+    font: 1rem/1.5 var(--font-sans);
     overflow-wrap: break-word;
 }
 
 h1 {
-    font-size: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
-    font-weight: 650;
-    letter-spacing: -0.025em;
-    line-height: 1.08;
+    font-size: 1.75rem;
+    font-weight: 680;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
     text-wrap: balance;
 }
 
 h2 {
-    font-size: 1.5rem;
+    font-size: 1.0625rem;
     font-weight: 650;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
+    line-height: 1.35;
 }
 
 h3 {
@@ -86,20 +119,28 @@ h3 {
 }
 
 a {
-    color: var(--color-link);
+    color: var(--color-accent);
     text-underline-offset: 0.2em;
 }
 
 a:hover {
-    text-decoration-thickness: 2px;
+    color: var(--color-accent-strong);
 }
 
 :focus-visible {
-    outline: 3px solid var(--color-link);
-    outline-offset: 3px;
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
 }
 
 /* Target of the skip link, focused by script or fragment only. */
 main:focus {
     outline: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    a,
+    button,
+    .row {
+        transition: background-color 120ms, border-color 120ms, color 120ms;
+    }
 }

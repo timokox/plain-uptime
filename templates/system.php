@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$title = t('system.title');
+$title = t('system.cron_title');
 $minutes = $cron->intervalMinutes();
 $interval = match ($minutes) {
     null => t('system.interval_unknown'),
@@ -10,30 +10,31 @@ $interval = match ($minutes) {
     default => t('system.interval_other', ['minutes' => $minutes]),
 };
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="settings">
+<?= $view->partial('settings-nav') ?>
+<div class="stack">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
     </header>
 
-    <section class="page__section" aria-labelledby="cron-title">
-        <h2 id="cron-title"><?= e(t('system.cron_title')) ?></h2>
-        <?php if ($cron->state === 'running'): ?>
-        <p class="alert is-up"><?= $view->partial('icons/check') ?><span><?= e(t('cron.running')) ?></span></p>
-        <?php endif; ?>
-        <?= $view->partial('cron-warning', ['cron' => $cron, 'isTooSlow' => $isCronTooSlow, 'hasLink' => false]) ?>
-        <?php if ($cron->lastRunAt !== null): ?>
+    <?php if ($cron->state === 'running'): ?>
+    <?= $view->partial('alert', ['kind' => 'up', 'text' => t('cron.running')]) ?>
+    <?php endif; ?>
+    <?= $view->partial('cron-warning', ['cron' => $cron, 'isTooSlow' => $isCronTooSlow, 'hasLink' => false]) ?>
+    <?php if ($cron->lastRunAt !== null): ?>
+    <div class="box">
         <?= $view->partial('facts', ['facts' => [
             t('system.last_run') => formatTime($cron->lastRunAt),
             t('system.interval') => $interval,
         ]]) ?>
-        <?php endif; ?>
-    </section>
+    </div>
+    <?php endif; ?>
 
     <?php if ($messages !== [] || $isRetried): ?>
-    <section class="page__section" aria-labelledby="messages-title">
-        <h2 id="messages-title"><?= e(t('system.messages.title')) ?></h2>
+    <section class="box" aria-labelledby="messages-title">
+        <div class="box__head"><h2 id="messages-title"><?= e(t('system.messages.title')) ?></h2></div>
         <?php if ($isRetried): ?>
-        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t('system.messages.retried')) ?></span></p>
+        <div class="box__body"><?= $view->partial('alert', ['kind' => 'up', 'text' => t('system.messages.retried')]) ?></div>
         <?php endif; ?>
         <?php if ($messages !== []): ?>
         <div class="table-scroll" tabindex="0" role="region" aria-labelledby="messages-title">
@@ -78,39 +79,17 @@ $interval = match ($minutes) {
     </section>
     <?php endif; ?>
 
-    <section class="page__section" aria-labelledby="setup-title">
-        <h2 id="setup-title"><?= e(t('system.setup_title')) ?></h2>
-        <p><?= e(t('system.setup_text')) ?></p>
-        <?= $view->partial('cron-setup', ['cronCommand' => $cronCommand, 'cronUrl' => $cronUrl]) ?>
-    </section>
-
-    <section class="page__section" aria-labelledby="data-title">
-        <h2 id="data-title"><?= e(t('system.data.title')) ?></h2>
-        <?php if ($isKeptSaved): ?>
-        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t('system.data.saved')) ?></span></p>
-        <?php endif; ?>
-        <p><?= e(t('system.data.text')) ?></p>
-        <form class="form" method="post" action="<?= e(url('/system/data')) ?>">
-            <?= $view->partial('csrf') ?>
-            <?= $view->partial('select', [
-                'name' => 'kept_days',
-                'label' => t('system.data.kept_days'),
-                'hint' => t('system.data.kept_days_hint'),
-                'value' => (string) $keptDays,
-                'options' => array_combine($keptDaysOptions, array_map(
-                    static fn (int $days): string => t('system.data.days', ['count' => $days]),
-                    $keptDaysOptions,
-                )),
-                'error' => null,
-                'isFocused' => false,
-            ]) ?>
-            <button class="button" type="submit"><?= e(t('monitors.save')) ?></button>
-        </form>
+    <section class="box" aria-labelledby="setup-title">
+        <div class="box__head"><h2 id="setup-title"><?= e(t('system.setup_title')) ?></h2></div>
+        <div class="box__body">
+            <p><?= e(t('system.setup_text')) ?></p>
+            <?= $view->partial('cron-setup', ['cronCommand' => $cronCommand, 'cronUrl' => $cronUrl]) ?>
+        </div>
     </section>
 
     <?php if ($runs !== []): ?>
-    <section class="page__section" aria-labelledby="runs-title">
-        <h2 id="runs-title"><?= e(t('system.runs_title')) ?></h2>
+    <section class="box" aria-labelledby="runs-title">
+        <div class="box__head"><h2 id="runs-title"><?= e(t('system.runs_title')) ?></h2></div>
         <div class="table-scroll" tabindex="0" role="region" aria-labelledby="runs-title">
             <table class="table">
                 <thead>
@@ -141,4 +120,5 @@ $interval = match ($minutes) {
         </div>
     </section>
     <?php endif; ?>
+</div>
 </div>

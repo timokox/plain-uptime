@@ -30,22 +30,22 @@ return [
 
     't returns the text of the configured locale' => function (): void {
         Config::set('locale', 'de');
-        assertSame('Es läuft', t('home.title'));
+        assertSame('Übersicht', t('overview.title'));
         Config::set('locale', 'en');
-        assertSame('It works', t('home.title'));
+        assertSame('Overview', t('overview.title'));
     },
 
     't falls back to English for an unknown or unsafe locale' => function (): void {
         foreach (['xx', '../lang/de', ''] as $locale) {
             Config::set('locale', $locale);
-            assertSame('It works', t('home.title'));
+            assertSame('Overview', t('overview.title'));
         }
     },
 
     't returns the key when there is no text' => function (): void {
         assertSame('nothing.here', t('nothing.here'));
-        assertSame('home', t('home'));
-        assertSame('home.title.deeper', t('home.title.deeper'));
+        assertSame('overview', t('overview'));
+        assertSame('overview.title.deeper', t('overview.title.deeper'));
     },
 
     't replaces the longest placeholder first and leaves inserted values alone' => function (): void {

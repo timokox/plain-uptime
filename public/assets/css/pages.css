@@ -1,40 +1,475 @@
 /* Layout of individual pages. */
 
-/* Start page and error pages: one short message, aligned with the header. */
-.notice {
+.stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-l);
-    max-width: 48rem;
-    padding: var(--space-xl) clamp(1rem, 6vw, 5rem);
 }
 
-.notice__text {
-    max-width: 34rem;
-    margin-top: calc(-1 * var(--space-m));
-    font-size: 1.1875rem;
+.stack.is-form {
+    max-width: 60rem;
 }
 
-/* Installer, login and settings: a single column that is read and filled in from top to bottom. */
-.page {
+/* Login, installer and everything else without the main navigation: one calm column in the middle. */
+.gate {
     display: grid;
-    grid-template-columns: minmax(0, 44rem);
-    gap: 3rem;
-    padding: clamp(2rem, 8vh, 4.5rem) clamp(1rem, 6vw, 5rem) 5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-l);
+    max-width: 28rem;
+    margin-inline: auto;
+    padding-top: clamp(0rem, 6vh, 4rem);
 }
 
-.page__intro,
-.page__section {
+.gate.is-wide {
+    max-width: 46rem;
+}
+
+.gate__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-s);
+}
+
+.gate__links {
+    display: grid;
+    gap: var(--space-s);
+}
+
+.gate:not(.is-wide) .form > .button {
+    width: 100%;
+}
+
+/* Overview: open outages first */
+
+.outages {
+    border: 1px solid var(--color-down-fill);
+    border-radius: var(--radius);
+    background: var(--color-down-soft);
+}
+
+.outages__item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem var(--space-box);
+}
+
+.outages__item + .outages__item {
+    border-top: 1px solid var(--color-down-fill);
+}
+
+.outages__what {
+    display: grid;
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.outages__what a {
+    color: inherit;
+    font-weight: 650;
+}
+
+.outages__since {
+    display: grid;
+}
+
+.outages__since b {
+    color: var(--color-down);
+    font-size: 1.25rem;
+    font-weight: 680;
+    line-height: 1.3;
+}
+
+@media (min-width: 48rem) {
+    .outages__since {
+        text-align: right;
+    }
+}
+
+.tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem var(--space-m);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tools__search {
+    display: flex;
+    flex: 1 1 20rem;
+    gap: var(--space-s);
+    justify-content: end;
+}
+
+.tools__search select {
+    flex: 0 1 auto;
+    width: auto;
+    max-width: 45%;
+}
+
+.tools__search input {
+    flex: 1 1 8rem;
+    max-width: 16rem;
+}
+
+@media (max-width: 47.99rem) {
+    .tools__search {
+        flex-wrap: wrap;
+    }
+
+    .tools__search input {
+        max-width: none;
+    }
+}
+
+@media (max-width: 29.99rem) {
+    .tools__search select {
+        width: 100%;
+        max-width: none;
+    }
+}
+
+/* All rows share one time axis, so outages at the same time stand below each other. */
+
+.board {
+    overflow: hidden;
+}
+
+.board__axis,
+.row {
+    display: grid;
+    gap: 0.35rem 1.25rem;
+    align-items: center;
+    padding-inline: var(--space-box);
+}
+
+.board__axis {
+    padding-block: 0.7rem;
+    color: var(--color-muted);
+    font-size: var(--text-small);
+}
+
+.board__axis > :not(.board__times) {
+    display: none;
+}
+
+.board__times {
+    display: flex;
+    justify-content: space-between;
+    font-variant-numeric: tabular-nums;
+}
+
+.board__group {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.5rem var(--space-box);
+    border-block: 1px solid var(--color-line);
+    background: var(--color-background);
+}
+
+.board__group h2 {
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+}
+
+.row {
+    position: relative;
+    grid-template-columns: repeat(3, auto) minmax(0, 1fr);
+    padding-block: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.row + .row,
+.board__axis + .board__rows > .row:first-child {
+    border-top: 1px solid var(--color-line);
+}
+
+.row:hover {
+    background: var(--color-sunken);
+}
+
+.row.is-down {
+    background: var(--color-down-soft);
+    box-shadow: inset 4px 0 var(--color-down-fill);
+}
+
+.row__name {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.row__name a {
+    color: inherit;
+    font-weight: 620;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+/* The whole row is the link. */
+.row__name a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+}
+
+.row__name a:hover {
+    text-decoration: underline;
+}
+
+.row__name a:focus-visible {
+    outline: none;
+}
+
+.row__name a:focus-visible::after {
+    outline: 3px solid var(--color-accent);
+    outline-offset: -3px;
+}
+
+.row__target {
+    display: block;
+    overflow: hidden;
+    color: var(--color-muted);
+    font-size: var(--text-small);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row__state,
+.row .history {
+    grid-column: 1 / -1;
+}
+
+.row__label {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-small);
+}
+
+@media (min-width: 60rem) {
+    .board__axis,
+    .row {
+        grid-template-columns: 7.5rem minmax(10rem, 1.1fr) minmax(16rem, 2fr) 4.75rem 4.75rem 5rem;
+    }
+
+    .board__axis > :not(.board__times) {
+        display: block;
+    }
+
+    .board__axis > :nth-child(n + 4),
+    .row > :nth-child(n + 4) {
+        text-align: right;
+    }
+
+    .row > * {
+        grid-column: auto;
+    }
+
+    .row__name,
+    .row__state,
+    .row .history {
+        grid-column: auto;
+    }
+
+    .row__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* Failures are taller, so they stand out without colour as well. */
+.history {
+    display: flex;
+    gap: 2px;
+    align-items: end;
+    height: 1.9rem;
+}
+
+.history i {
+    flex: 1;
+    height: 60%;
+    border-radius: 1.5px;
+    background: var(--color-up-fill);
+}
+
+.history .is-down {
+    height: 100%;
+    background: var(--color-down-fill);
+}
+
+.history .is-none {
+    height: 20%;
+    background: var(--color-none-fill);
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    color: var(--color-muted);
+    font-size: var(--text-small);
+}
+
+.legend .history {
+    display: inline-flex;
+    width: 0.6rem;
+    height: 1rem;
+    margin-right: 0.4rem;
+    vertical-align: -0.15rem;
+}
+
+/* No monitor yet */
+.empty {
     display: grid;
     gap: var(--space-m);
+    justify-items: center;
+    padding: clamp(2rem, 8vh, 5rem) var(--space-box);
+    text-align: center;
 }
 
-.page__section > h3 {
-    margin-top: var(--space-m);
+.empty p,
+.empty h1 {
+    max-width: 34rem;
 }
 
-.page__hint {
+/* A single monitor */
+
+.band {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+    align-items: center;
+    padding: 0.75rem var(--space-box);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+.band .state {
+    font-size: 1.125rem;
+    font-weight: 650;
+}
+
+.band.is-up {
+    background: var(--color-up-soft);
+    box-shadow: inset 0 0 0 1px var(--color-up-fill);
+}
+
+.band.is-down {
+    background: var(--color-down-soft);
+    box-shadow: inset 0 0 0 1px var(--color-down-fill);
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-l);
+    align-items: start;
+}
+
+@media (min-width: 60rem) {
+    .columns {
+        grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+}
+
+.figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--space-m) 1.5rem;
+    align-items: end;
+    padding: var(--space-box) var(--space-box) 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.figures dt {
+    color: var(--color-muted);
+    font-size: var(--text-small);
+}
+
+.figures dd {
+    font-size: 1.25rem;
+    font-weight: 620;
+}
+
+.figures .is-main dd {
+    font-size: 1.75rem;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+.chart {
+    width: 100%;
+    height: 16rem;
+}
+
+/* The script reads the colours from here, because a canvas knows no custom properties. */
+.chart__line {
+    color: var(--color-accent);
+}
+
+.chart__outage {
+    color: var(--color-down-fill);
+}
+
+.chart__text {
     color: var(--color-muted);
 }
+
+.chart__grid {
+    color: var(--color-line);
+}
+
+/* Settings */
+
+.settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-l);
+    align-items: start;
+}
+
+.settings__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.settings__nav a {
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-small);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.settings__nav a:hover {
+    background: var(--color-accent-soft);
+}
+
+.settings__nav [aria-current] {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-weight: 650;
+}
+
+@media (min-width: 60rem) {
+    .settings {
+        grid-template-columns: 13rem minmax(0, 60rem);
+    }
+
+    .settings__nav {
+        display: grid;
+    }
+}
+
+/* Installer */
 
 .languages {
     display: flex;
@@ -51,20 +486,17 @@
     text-decoration: none;
 }
 
-.checks {
-    padding: 0;
-    border-top: 1px solid var(--color-line);
-    list-style: none;
-}
-
 /* Label and result share a line, the explanation follows below. */
 .checks__item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: var(--space-m);
     align-items: start;
-    padding-block: 0.7rem;
-    border-bottom: 1px solid var(--color-line);
+    padding: 0.7rem var(--space-box);
+}
+
+.checks__item + .checks__item {
+    border-top: 1px solid var(--color-line);
 }
 
 .checks__label {
@@ -74,57 +506,15 @@
 .checks__text {
     grid-column: 1 / -1;
     color: var(--color-muted);
+    font-size: var(--text-small);
 }
 
 .steps {
     display: grid;
     gap: var(--space-m);
-    margin: 0;
     padding-left: 1.5rem;
 }
 
 .steps .code {
     margin-block: var(--space-s);
-}
-
-.monitors {
-    padding: 0;
-    border-top: 1px solid var(--color-line);
-    list-style: none;
-}
-
-/* With enough room, name and state share a line, and address and interval the next one. */
-.monitors__item {
-    display: grid;
-    gap: 0.1rem var(--space-m);
-    align-items: baseline;
-    padding-block: 0.8rem;
-    border-bottom: 1px solid var(--color-line);
-}
-
-.monitors__name {
-    font-weight: 650;
-    overflow-wrap: anywhere;
-}
-
-.monitors__target,
-.monitors__interval,
-.monitors__last {
-    color: var(--color-muted);
-    font-size: 0.9375rem;
-}
-
-.monitors__target {
-    overflow-wrap: anywhere;
-}
-
-@media (min-width: 36rem) {
-    .monitors__item {
-        grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .monitors__item .state,
-    .monitors__interval {
-        justify-self: end;
-    }
 }

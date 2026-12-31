@@ -9,21 +9,23 @@ $error = static fn (string $field): ?string => isset($errors[$field]) ? t($error
 $firstError = array_key_first($errors);
 $languageTexts = array_map(static fn (string $language): string => t("install.language.$language"), $languages);
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="settings">
+<?= $view->partial('settings-nav') ?>
+<div class="stack">
+    <header class="gate__intro">
         <p><a href="<?= e(url('/channels')) ?>"><?= e(t('channels.back')) ?></a></p>
         <h1><?= e($title) ?></h1>
         <?php if (!$isNew): ?>
-        <p class="page__hint"><?= e(t("channels.type.$type")) ?><?php if ($destination !== null): ?>: <?= e($destination) ?><?php endif; ?></p>
+        <p class="muted"><?= e(t("channels.type.$type")) ?><?php if ($destination !== null): ?>: <?= e($destination) ?><?php endif; ?></p>
         <?php endif; ?>
         <?php if ($notice !== null): ?>
-        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t("channels.notice.$notice")) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'up', 'text' => t("channels.notice.$notice")]) ?>
         <?php endif; ?>
         <?php if ($errors !== []): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('channels.invalid')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('channels.invalid')]) ?>
         <?php endif; ?>
         <?php if ($isUnreadable): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('notify.error.settings_unreadable')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('notify.error.settings_unreadable')]) ?>
         <?php endif; ?>
         <?php if ($isMailMissing): ?>
         <p class="alert is-warning"><?= $view->partial('icons/warning') ?><span><?= e(t('channels.mail_missing')) ?> <a href="<?= e(url('/mail')) ?>"><?= e(t('mail.title')) ?></a></span></p>
@@ -31,34 +33,35 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
     </header>
 
     <?php if (!$isNew): ?>
-    <section class="page__section" aria-labelledby="test-title">
-        <h2 id="test-title"><?= e(t('channels.test.title')) ?></h2>
-        <?php if ($test !== null && $test['error'] === null): ?>
-        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t('channels.test.ok')) ?></span></p>
-        <?php elseif ($test !== null): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t("notify.error.{$test['error']}")) ?></span></p>
-        <?php if ($test['detail'] !== null): ?>
-        <?= $view->partial('facts', ['facts' => [t('check.detail') => $test['detail']]]) ?>
-        <?php endif; ?>
-        <?php elseif ($channel['error'] !== null): ?>
-        <?= $view->partial('facts', ['facts' => array_filter([
-            t('channels.last_error') => t("notify.error.{$channel['error']}"),
-            t('check.detail') => $channel['error_detail'],
-        ])]) ?>
-        <?php endif; ?>
-        <div class="actions">
-            <form method="post" action="<?= e(url("$address/test")) ?>">
-                <?= $view->partial('csrf') ?>
-                <button class="button" type="submit"><?= e(t('channels.test.send')) ?></button>
-            </form>
-            <a class="button is-secondary" href="<?= e(url("$address/templates")) ?>"><?= e(t('templates.title')) ?></a>
-            <a class="button is-secondary" href="<?= e(url("$address/delete")) ?>"><?= e(t('monitors.delete')) ?></a>
+    <section class="box" aria-labelledby="test-title">
+        <div class="box__head"><h2 id="test-title"><?= e(t('channels.test.title')) ?></h2></div>
+        <div class="box__body">
+            <?php if ($test !== null && $test['error'] === null): ?>
+            <?= $view->partial('alert', ['kind' => 'up', 'text' => t('channels.test.ok')]) ?>
+            <?php elseif ($test !== null): ?>
+            <?= $view->partial('alert', ['kind' => 'error', 'text' => t("notify.error.{$test['error']}")]) ?>
+            <?php if ($test['detail'] !== null): ?>
+            <?= $view->partial('facts', ['facts' => [t('check.detail') => $test['detail']]]) ?>
+            <?php endif; ?>
+            <?php elseif ($channel['error'] !== null): ?>
+            <?= $view->partial('facts', ['facts' => array_filter([
+                t('channels.last_error') => t("notify.error.{$channel['error']}"),
+                t('check.detail') => $channel['error_detail'],
+            ])]) ?>
+            <?php endif; ?>
+            <div class="actions">
+                <form method="post" action="<?= e(url("$address/test")) ?>">
+                    <?= $view->partial('csrf') ?>
+                    <button class="button" type="submit"><?= e(t('channels.test.send')) ?></button>
+                </form>
+                <a class="button is-secondary" href="<?= e(url("$address/templates")) ?>"><?= e(t('templates.title')) ?></a>
+                </div>
+            <p class="muted"><?= e(t('channels.test.hint')) ?></p>
         </div>
-        <p class="page__hint"><?= e(t('channels.test.hint')) ?></p>
     </section>
     <?php endif; ?>
 
-    <form class="form" method="post" action="<?= e(url($address)) ?>" novalidate>
+    <form class="box box__body form" method="post" action="<?= e(url($address)) ?>" novalidate>
         <?= $view->partial('csrf') ?>
         <?php if ($isNew): ?>
         <input type="hidden" name="type" value="<?= e($type) ?>">
@@ -131,4 +134,15 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
             <a class="button is-secondary" href="<?= e(url('/channels')) ?>"><?= e(t('monitors.cancel')) ?></a>
         </div>
     </form>
+
+    <?php if (!$isNew): ?>
+    <section class="box entry" aria-labelledby="delete-title">
+        <div class="entry__text">
+            <h2 id="delete-title"><?= e(t('channels.delete_section')) ?></h2>
+            <p class="small muted"><?= e(t('channels.delete_text')) ?></p>
+        </div>
+        <a class="button is-danger" href="<?= e(url("$address/delete")) ?>"><?= e(t('monitors.delete')) ?></a>
+    </section>
+    <?php endif; ?>
+</div>
 </div>

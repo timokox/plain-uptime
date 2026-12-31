@@ -170,3 +170,11 @@ function asset(string $file): string
 {
     return Config::get('base_path') . '/assets/' . ltrim($file, '/') . '?v=' . rawurlencode(Config::get('version'));
 }
+
+/** Time of day in the language and time zone of the user. */
+function formatClock(int $timestamp): string
+{
+    return new DateTimeImmutable("@{$timestamp}")
+        ->setTimezone(new DateTimeZone(Config::get('timezone')))
+        ->format(t('format.time'));
+}

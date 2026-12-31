@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 $title = t('recover.title');
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="gate is-wide">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
         <p><?= e(t($isProven ? 'recover.proven' : 'recover.text', ['username' => $username])) ?></p>
         <?php if ($isMissing && !$isProven): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('recover.missing')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('recover.missing')]) ?>
         <?php endif; ?>
     </header>
 
-    <form class="form" method="post" action="<?= e(url('/recover')) ?>">
+    <form class="box box__body form" method="post" action="<?= e(url('/recover')) ?>">
         <?= $view->partial('csrf', ['token' => $token]) ?>
         <?php if ($isProven): ?>
         <?= $view->partial('new-password', ['errors' => $errors]) ?>

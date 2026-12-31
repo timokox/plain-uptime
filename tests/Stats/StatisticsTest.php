@@ -114,4 +114,37 @@ return [
         $statistics->maintain(START + 2 * HOUR + 60, $plenty);
         assertSame(50.0, $statistics->totals(1, START + 2 * HOUR + 60)[1]->uptime());
     }),
+
+    'the history marks half hours with failures and leaves out those without checks' => fn () => $with(function (Statistics $statistics, $add): void {
+        $now = START + DAY + 100;
+        assertSame(START + 1_800, Statistics::historyStart($now));
+        $add(1, START + 1_799, null);
+        $add(1, START + 1_800, 100, 100, null);
+        $add(1, START + 2 * 1_800, 100);
+        $add(1, $now, 100);
+        assertSame([1 => [0 => false, 1 => true, 47 => true]], $statistics->history($now));
+    }),
+
+    'the chart has the same averages before and after summing up' => fn () => $with(function (Statistics $statistics, $add) use ($plenty): void {
+        $now = START + 2 * DAY + 90;
+        $add(1, START + DAY, 100, 200, null, 600);
+        $add(1, START + 2 * DAY, 50);
+        $add(2, START + DAY, 9_000);
+        $before = $statistics->responseTimes(1, 7, $now);
+        $statistics->maintain($now, $plenty);
+        assertSame($before, $statistics->responseTimes(1, 7, $now));
+        assertSame([169, 169], [count($before['times']), count($before['values'])]);
+        assertSame([300, null, 50], [$before['values'][144], $before['values'][145], $before['values'][168]]);
+        assertSame([START + 2 * DAY], array_slice($before['times'], -1));
+    }),
+
+    'a single day is drawn from single checks and no period has too many points' => fn () => $with(function (Statistics $statistics, $add) use ($plenty): void {
+        $now = START + 2 * DAY + 90;
+        $add(1, START + 2 * DAY - 7_200, 100, 300);
+        $statistics->maintain($now, $plenty);
+        assertSame([100, 300], array_values(array_filter($statistics->responseTimes(1, 1, $now)['values'])));
+        foreach (Statistics::PERIODS as $days) {
+            assertTrue(count($statistics->responseTimes(1, $days, $now)['times']) <= 361, "$days days");
+        }
+    }),
 ];

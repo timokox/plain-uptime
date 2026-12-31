@@ -6,8 +6,8 @@ declare(strict_types=1);
 ?>
 <h3><?= e(t('cron.command')) ?></h3>
 <pre class="code"><code><?= e($cronCommand) ?></code></pre>
-<p class="page__hint"><?= e(t('cron.command_hint')) ?></p>
+<p class="small muted"><?= e(t('cron.command_hint')) ?></p>
 
 <h3><?= e(t('cron.url')) ?></h3>
 <pre class="code"><code><?= e($cronUrl) ?></code></pre>
-<p class="page__hint"><?= e(t('cron.url_hint')) ?></p>
+<p class="small muted"><?= e(t('cron.url_hint')) ?></p>

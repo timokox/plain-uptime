@@ -11,7 +11,6 @@ Early development. A browser installer sets up the database and the administrato
 None of these exist yet.
 
 - Keyword, TLS certificate, TCP port, DNS and heartbeat monitors
-- Uptime figures and response time charts
 - Public status pages and maintenance windows
 
 ## Requirements

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Expects $cron (CronStatus), $isTooSlow for at least one monitor and $hasLink to the system page.
+// Expects $cron (CronStatus), $isTooSlow for at least one monitor and $hasLink to the page of the cron job.
 $warning = match (true) {
     $cron->state === 'never' => t('cron.never'),
     $cron->state === 'missing' => t('cron.missing', ['time' => formatTime($cron->lastRunAt)]),
@@ -11,5 +11,9 @@ $warning = match (true) {
 };
 ?>
 <?php if ($warning !== null): ?>
-<p class="alert is-warning"><?= $view->partial('icons/warning') ?><span><?= e($warning) ?><?php if ($hasLink): ?> <a href="<?= e(url('/system')) ?>"><?= e(t('cron.open_system')) ?></a><?php endif; ?></span></p>
+<?= $view->partial('alert', [
+    'kind' => 'warning',
+    'text' => $warning,
+    'link' => $hasLink ? [url('/system') => t('cron.open_system')] : [],
+]) ?>
 <?php endif; ?>

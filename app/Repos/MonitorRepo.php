@@ -18,7 +18,7 @@ final class MonitorRepo
     public const string STATE_DOWN = 'down';
     public const string STATE_PAUSED = 'paused';
 
-    private const string COLUMNS = 'id, name, type, target, settings, interval_seconds, timeout_seconds,
+    private const string COLUMNS = 'id, name, group_name, type, target, settings, interval_seconds, timeout_seconds,
         confirm_failures, reminder_seconds, state, state_changed_at, consecutive_failures, first_failed_at,
         last_checked_at, next_check_at, created_at';
 
@@ -35,6 +35,15 @@ final class MonitorRepo
         );
     }
 
+    /** @return list<string> */
+    public function groups(): array
+    {
+        return array_column(
+            $this->db->all("SELECT DISTINCT group_name FROM monitors WHERE group_name <> '' ORDER BY group_name COLLATE NOCASE"),
+            'group_name',
+        );
+    }
+
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {
@@ -44,7 +53,7 @@ final class MonitorRepo
     }
 
     /**
-     * @param array{name: string, target: string, settings: array<string, mixed>, interval_seconds: int,
+     * @param array{name: string, group_name?: string, target: string, settings: array<string, mixed>, interval_seconds: int,
      *        timeout_seconds: int, confirm_failures: int, reminder_seconds: ?int} $values
      * @return int ID of the new monitor
      */
@@ -67,12 +76,12 @@ final class MonitorRepo
     public function update(int $id, array $values, int $now): void
     {
         $this->db->run(
-            'UPDATE monitors SET name = :name, target = :target, settings = :settings,
+            'UPDATE monitors SET name = :name, group_name = :group_name, target = :target, settings = :settings,
                 interval_seconds = :interval_seconds, timeout_seconds = :timeout_seconds,
                 confirm_failures = :confirm_failures, reminder_seconds = :reminder_seconds,
                 next_check_at = MIN(next_check_at, :latest_check_at)
             WHERE id = :id',
-            [...self::encode($values), 'latest_check_at' => $now + $values['interval_seconds'], 'id' => $id],
+            [...self::encode(['group_name' => '', ...$values]), 'latest_check_at' => $now + $values['interval_seconds'], 'id' => $id],
         );
     }
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** Flattens nested texts to ['home.title' => 'text']. */
+/** Flattens nested texts to ['overview.title' => 'text']. */
 $flatten = static function (array $texts, string $prefix = '') use (&$flatten): array {
     $flat = [];
     foreach ($texts as $key => $value) {

@@ -17,8 +17,12 @@ final readonly class Statistics
 {
     public const array KEPT_DAYS = [7, 14, 30, 90];
     /** Days a period can cover. */
-    public const array PERIODS = [1, 7, 30];
+    public const array PERIODS = [1, 7, 30, 90];
+    /** Parts of the last 24 hours in the overview. */
+    public const int HISTORY_SLOTS = 48;
 
+    /** Days => length of a slot in the chart, for a few hundred points at most. */
+    private const array CHART_SLOTS = [1 => 300, 7 => 3600, 30 => 3 * 3600, 90 => 6 * 3600];
     private const int DEFAULT_KEPT_DAYS = 14;
     private const int KEPT_HOURLY_DAYS = 90;
     private const int HOUR = 3600;
@@ -63,7 +67,55 @@ final readonly class Statistics
      */
     public function totals(int $days, int $now, ?int $monitorId = null): array
     {
-        return $this->stats->totals(self::hour($now) - $days * self::DAY, $this->progress() ?? 0, $monitorId);
+        return $this->stats->totals(self::periodStart($days, $now), $this->progress() ?? 0, $monitorId);
+    }
+
+    /** Start of the history that the overview shows. It ends with the current half hour. */
+    public static function historyStart(int $now): int
+    {
+        $seconds = intdiv(self::DAY, self::HISTORY_SLOTS);
+
+        return $now - $now % $seconds + $seconds - self::DAY;
+    }
+
+    /**
+     * The last 24 hours in HISTORY_SLOTS parts.
+     *
+     * @return array<int, array<int, bool>> monitor ID => slot => whether all checks succeeded; slots without checks are missing
+     */
+    public function history(int $now): array
+    {
+        $history = [];
+        foreach ($this->stats->slots(self::historyStart($now), intdiv(self::DAY, self::HISTORY_SLOTS)) as $row) {
+            $history[$row['monitor_id']][$row['slot']] = $row['checks'] === $row['successes'];
+        }
+
+        return $history;
+    }
+
+    /**
+     * Points of the chart. Slots without a successful check are null.
+     *
+     * @param int $days one of PERIODS
+     * @return array{times: list<int>, values: list<?int>}
+     */
+    public function responseTimes(int $monitorId, int $days, int $now): array
+    {
+        $seconds = self::CHART_SLOTS[$days];
+        $from = self::periodStart($days, $now);
+        // Hours are too coarse for a single day, and its single results are always there.
+        $averages = $this->stats->responseTimes($monitorId, $from, $seconds, $days === 1 ? 0 : $this->progress() ?? 0);
+        $slots = range(0, intdiv($now - $from, $seconds));
+
+        return [
+            'times' => array_map(static fn (int $slot): int => $from + $slot * $seconds, $slots),
+            'values' => array_map(static fn (int $slot): ?int => $averages[$slot] ?? null, $slots),
+        ];
+    }
+
+    public static function periodStart(int $days, int $now): int
+    {
+        return self::hour($now) - $days * self::DAY;
     }
 
     public function keptDays(): int

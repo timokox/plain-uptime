@@ -16,20 +16,21 @@ $field = static fn (string $name, array $options = []): string => $view->partial
 ]);
 $encryptionTexts = array_map(static fn (string $name): string => t("mail.encryption.$name"), $encryptions);
 ?>
-<div class="page">
-    <header class="page__intro">
-        <p><a href="<?= e(url('/channels')) ?>"><?= e(t('channels.back')) ?></a></p>
+<div class="settings">
+<?= $view->partial('settings-nav') ?>
+<div class="stack">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
-        <p class="page__hint"><?= e(t('mail.intro')) ?></p>
+        <p class="muted"><?= e(t('mail.intro')) ?></p>
         <?php if ($errors !== []): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('channels.invalid')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('channels.invalid')]) ?>
         <?php endif; ?>
         <?php if ($isUnreadable): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('notify.error.settings_unreadable')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('notify.error.settings_unreadable')]) ?>
         <?php endif; ?>
     </header>
 
-    <form class="form" method="post" action="<?= e(url('/mail')) ?>" novalidate>
+    <form class="box box__body form" method="post" action="<?= e(url('/mail')) ?>" novalidate>
         <?= $view->partial('csrf') ?>
         <?= $field('base_url', ['type' => 'url', 'hint' => t('mail.field.base_url_hint')]) ?>
         <?= $field('from', ['type' => 'email', 'hint' => t('mail.field.from_hint')]) ?>
@@ -61,4 +62,5 @@ $encryptionTexts = array_map(static fn (string $name): string => t("mail.encrypt
             <a class="button is-secondary" href="<?= e(url('/channels')) ?>"><?= e(t('monitors.cancel')) ?></a>
         </div>
     </form>
+</div>
 </div>

@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 $title = t('recover.title');
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="gate">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
         <?php if ($isSent): ?>
-        <p class="alert is-up" role="status"><?= $view->partial('icons/check') ?><span><?= e(t('reset.sent')) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'up', 'text' => t('reset.sent')]) ?>
         <p><?= e(t('reset.sent_hint')) ?></p>
         <?php else: ?>
         <p><?= e(t('reset.text')) ?></p>
         <?php endif; ?>
         <?php if ($minutesLocked !== null): ?>
-        <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t('reset.locked', ['minutes' => $minutesLocked])) ?></span></p>
+        <?= $view->partial('alert', ['kind' => 'error', 'text' => t('reset.locked', ['minutes' => $minutesLocked])]) ?>
         <?php endif; ?>
     </header>
 
     <?php if (!$isSent): ?>
-    <form class="form" method="post" action="<?= e(url('/reset')) ?>">
+    <form class="box box__body form" method="post" action="<?= e(url('/reset')) ?>">
         <?= $view->partial('csrf', ['token' => $token]) ?>
         <?= $view->partial('field', [
             'name' => 'email',

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 $title = t('monitors.delete_title', ['name' => $channel['name']]);
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="gate is-wide">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
         <p><?= e(t('channels.delete_text')) ?></p>
     </header>

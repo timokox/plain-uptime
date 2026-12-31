@@ -18,8 +18,8 @@ $fields = [
     ['name' => 'password_repeat', 'type' => 'password', 'autocomplete' => 'new-password', 'hint' => null],
 ];
 ?>
-<div class="page">
-    <header class="page__intro">
+<div class="gate is-wide">
+    <header class="gate__intro">
         <h1><?= e($title) ?></h1>
         <p><?= e(t('install.intro', ['name' => $name])) ?></p>
         <nav class="languages" aria-label="<?= e(t('install.language_switch')) ?>">
@@ -30,11 +30,11 @@ $fields = [
     </header>
 
     <?php if ($alert !== null): ?>
-    <p class="alert" role="alert"><?= $view->partial('icons/error') ?><span><?= e(t($alert)) ?></span></p>
+    <?= $view->partial('alert', ['kind' => 'error', 'text' => t($alert)]) ?>
     <?php endif; ?>
 
-    <section class="page__section" aria-labelledby="checks-title">
-        <h2 id="checks-title"><?= e(t('install.checks_title')) ?></h2>
+    <section class="box" aria-labelledby="checks-title">
+        <div class="box__head"><h2 id="checks-title"><?= e(t('install.checks_title')) ?></h2></div>
         <ul class="checks">
             <?php foreach ($checks as $check): ?>
             <li class="checks__item">
@@ -45,14 +45,14 @@ $fields = [
             <?php endforeach; ?>
         </ul>
         <?php if ($isBlocked): ?>
-        <p><a class="button" href="<?= e(url('/install', ['lang' => $locale])) ?>"><?= e(t('install.check_again')) ?></a></p>
+        <p class="box__foot"><a class="button" href="<?= e(url('/install', ['lang' => $locale])) ?>"><?= e(t('install.check_again')) ?></a></p>
         <?php endif; ?>
     </section>
 
     <?php if (!$isBlocked): ?>
-    <section class="page__section" aria-labelledby="form-title">
-        <h2 id="form-title"><?= e(t('install.form_title')) ?></h2>
-        <form class="form" method="post" action="<?= e(url('/install', ['lang' => $locale])) ?>">
+    <section class="box" aria-labelledby="form-title">
+        <div class="box__head"><h2 id="form-title"><?= e(t('install.form_title')) ?></h2></div>
+        <form class="box__body form" method="post" action="<?= e(url('/install', ['lang' => $locale])) ?>">
             <?= $view->partial('csrf', ['token' => $token]) ?>
             <?php foreach ($fields as $field): ?>
             <?= $view->partial('field', $field + [

@@ -33,7 +33,8 @@ final readonly class MonitorForm
     {
         return [
             'name' => '',
-            'url' => 'https://',
+            'group' => '',
+            'url' => '',
             'method' => 'GET',
             'interval' => '300',
             'timeout' => '10',
@@ -55,6 +56,7 @@ final readonly class MonitorForm
 
         return [
             'name' => $monitor['name'],
+            'group' => $monitor['group_name'],
             'url' => $monitor['target'],
             'method' => $settings['method'],
             'interval' => (string) $monitor['interval_seconds'],
@@ -89,7 +91,8 @@ final readonly class MonitorForm
         $text = static fn (string $field): string => self::text($post[$field] ?? null);
         $input = [
             'name' => trim($text('name')),
-            'url' => trim($text('url')),
+            'group' => trim($text('group')),
+            'url' => self::withScheme(trim($text('url'))),
             'method' => $text('method'),
             'interval' => $text('interval'),
             'timeout' => trim($text('timeout')),
@@ -103,6 +106,8 @@ final readonly class MonitorForm
         [$url, $urlError] = $this->url($input['url']);
         if ($url !== null) {
             $input['url'] = (string) $url;
+            // The address alone is enough to start.
+            $input['name'] = $input['name'] === '' ? mb_substr($url->host, 0, self::MAX_NAME_LENGTH) : $input['name'];
         }
         $isSameServer = $url !== null && $storedTarget !== null
             && $url->origin() === TargetUrl::parse($storedTarget)->origin();
@@ -125,6 +130,7 @@ final readonly class MonitorForm
             'input' => $input,
             'errors' => array_filter([
                 'name' => self::nameError($input['name']),
+                'group' => self::nameError($input['group']),
                 'url' => $urlError,
                 'method' => in_array($input['method'], HttpSettings::METHODS, true) ? null : 'monitors.error.choice',
                 'interval' => self::isNumberIn($input['interval'], self::INTERVALS) ? null : 'monitors.error.choice',
@@ -150,6 +156,7 @@ final readonly class MonitorForm
     {
         return [
             'name' => $input['name'],
+            'group_name' => $input['group'],
             'target' => $input['url'],
             'interval_seconds' => (int) $input['interval'],
             'timeout_seconds' => (int) $input['timeout'],
@@ -261,7 +268,6 @@ final readonly class MonitorForm
     private static function nameError(string $name): ?string
     {
         return match (true) {
-            $name === '' => 'form.error.required',
             !self::isPlainText($name), mb_strlen($name) > self::MAX_NAME_LENGTH => 'monitors.error.name',
             default => null,
         };
@@ -299,5 +305,11 @@ final readonly class MonitorForm
     private static function text(mixed $value): string
     {
         return is_string($value) ? $value : '';
+    }
+
+    /** People type "example.org". */
+    private static function withScheme(string $url): string
+    {
+        return $url === '' || str_contains($url, '://') ? $url : 'https://' . $url;
     }
 }

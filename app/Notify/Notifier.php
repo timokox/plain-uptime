@@ -54,20 +54,21 @@ final readonly class Notifier
     /**
      * A copy, because a delayed message has to describe the moment of the event.
      *
-     * @return array<string, mixed>|null null when the monitor was deleted
+     * @return array<string, mixed>|null null when the monitor or its outage was deleted
      */
     private function payload(MonitorEvent $event): ?array
     {
         $monitor = $this->monitors->find($event->monitorId);
-        $incident = $this->incidents->find($event->incidentId);
-        if ($monitor === null || $incident === null) {
+        $incident = $event->incidentId === null ? null : $this->incidents->find($event->incidentId);
+        if ($monitor === null || ($incident === null && $event->incidentId !== null)) {
             return null;
         }
 
         return [
             'occurred_at' => $event->occurredAt,
             'monitor' => ['id' => $monitor['id'], 'name' => $monitor['name'], 'target' => $monitor['target']],
-            'incident' => [
+            'expires_at' => $monitor['expires_at'],
+            'incident' => $incident === null ? null : [
                 'id' => $incident['id'],
                 'started_at' => $incident['started_at'],
                 'ended_at' => $incident['ended_at'],

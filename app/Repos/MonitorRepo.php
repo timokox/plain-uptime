@@ -20,7 +20,7 @@ final class MonitorRepo
 
     private const string COLUMNS = 'id, name, group_name, type, target, settings, interval_seconds, timeout_seconds,
         confirm_failures, reminder_seconds, state, state_changed_at, consecutive_failures, first_failed_at,
-        last_checked_at, next_check_at, created_at';
+        last_checked_at, next_check_at, created_at, heartbeat_token, last_ping_at, expires_at, warned_expires_at';
 
     public function __construct(private readonly Db $db)
     {
@@ -99,9 +99,10 @@ final class MonitorRepo
         $this->reset($id, $now, 'state = :paused');
     }
 
-    /** Forgets the state, but leaves a paused monitor alone. */
+    /** For a new target. Forgets the certificate and the state, but a paused monitor stays paused. */
     public function startOver(int $id, int $now): void
     {
+        $this->db->run('UPDATE monitors SET expires_at = NULL, warned_expires_at = NULL WHERE id = :id', ['id' => $id]);
         $this->reset($id, $now, 'state <> :paused');
     }
 
@@ -164,6 +165,21 @@ final class MonitorRepo
                 'next_check_at' => $nextCheckAt,
                 'id' => $id,
             ],
+        );
+    }
+
+    /** @param int $expiresAt end of the certificate */
+    public function setExpiry(int $id, int $expiresAt): void
+    {
+        $this->db->run('UPDATE monitors SET expires_at = :expires_at WHERE id = :id', ['expires_at' => $expiresAt, 'id' => $id]);
+    }
+
+    /** @param int $expiresAt end of the certificate that people have been warned about */
+    public function setWarnedExpiry(int $id, int $expiresAt): void
+    {
+        $this->db->run(
+            'UPDATE monitors SET warned_expires_at = :expires_at WHERE id = :id',
+            ['expires_at' => $expiresAt, 'id' => $id],
         );
     }
 

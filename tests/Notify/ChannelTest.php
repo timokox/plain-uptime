@@ -44,7 +44,7 @@ return [
         ], $headers);
         assertSame([
             'id' => 5, 'event' => 'monitor.down', 'occurred_at' => 100, 'subject' => 'Down', 'text' => 'Text',
-            'url' => 'https://s.example/m', 'monitor' => $monitor, 'incident' => ['id' => 9],
+            'url' => 'https://s.example/m', 'monitor' => $monitor, 'incident' => ['id' => 9], 'expires_at' => null,
         ], json_decode($body, true));
     },
 

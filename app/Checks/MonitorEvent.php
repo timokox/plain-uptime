@@ -11,11 +11,14 @@ final readonly class MonitorEvent
     public const string UP = 'monitor.up';
     /** The outage goes on. */
     public const string REMINDER = 'monitor.reminder';
+    /** The certificate ends soon. This is no outage. */
+    public const string EXPIRING = 'monitor.expiring';
 
     public function __construct(
         public string $type,
         public int $monitorId,
-        public int $incidentId,
+        /** Null when the event is not about an outage. */
+        public ?int $incidentId,
         public int $occurredAt,
     ) {}
 }

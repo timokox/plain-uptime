@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Checks\MonitorForm;
+use App\Checks\TlsType;
 
 $isNew = $monitor === null;
 $title = t($isNew ? 'monitors.new_title' : 'monitors.edit_title');
@@ -83,9 +84,22 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
                 <p class="small muted"><?= e(t("monitors.what.$type")) ?></p>
             </div>
             <div class="part__fields">
-                <?php if ($type === 'tcp'): ?>
+                <?php if (in_array($type, ['tcp', 'tls'], true)): ?>
                 <?= $field('host', ['hint' => t('monitors.field.host_hint'), 'isFocused' => $isFirstFocused('host')]) ?>
-                <?= $field('port', ['type' => 'number', 'hint' => t('monitors.field.port_hint'), 'min' => 1, 'max' => 65535]) ?>
+                <?= $field('port', [
+                    'type' => 'number',
+                    'hint' => t($type === 'tls' ? 'monitors.field.tls_port_hint' : 'monitors.field.port_hint'),
+                    'min' => 1,
+                    'max' => 65535,
+                ]) ?>
+                <?php if ($type === 'tls'): ?>
+                <?= $field('warn_days', [
+                    'type' => 'number',
+                    'hint' => t('monitors.field.warn_days_hint', ['max' => TlsType::MAX_WARN_DAYS]),
+                    'min' => 1,
+                    'max' => TlsType::MAX_WARN_DAYS,
+                ]) ?>
+                <?php endif; ?>
                 <?php elseif ($type === 'dns'): ?>
                 <?= $field('domain', ['hint' => t('monitors.field.domain_hint'), 'isFocused' => $isFirstFocused('domain')]) ?>
                 <?= $select('record_type', array_combine($recordTypes, $recordTexts)) ?>

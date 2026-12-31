@@ -56,6 +56,7 @@ final readonly class WebhookChannel implements Channel
             'url' => $message->url,
             'monitor' => $message->monitor,
             'incident' => $message->incident,
+            'expires_at' => $message->expiresAt,
         ]);
         $headers = [Json::HEADER];
         if ($settings['header'] !== '') {

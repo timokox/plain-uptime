@@ -88,6 +88,7 @@ Die Art der Prüfung wählen Sie beim Anlegen, später lässt sie sich nicht meh
 
 - **Website**: jede HTTP- oder HTTPS-Adresse. Es zählt der Statuscode.
 - **Text auf einer Seite**: wie eine Website, zusätzlich muss ein Text im Quelltext der Seite vorkommen oder fehlen. Durchsucht wird nur das erste Megabyte.
+- **TLS-Zertifikat**: ob das Zertifikat eines Servers vertrauenswürdig ist, zum Namen passt und nicht abgelaufen ist. Alles andere ist ein Ausfall. Eine einstellbare Zahl von Tagen vor dem Ablauf kommt je Zertifikat eine Warnung. Das geht mit allen Diensten, die von Anfang an verschlüsseln, zum Beispiel HTTPS, SMTPS und IMAPS, aber nicht mit STARTTLS.
 - **Port**: ob ein TCP-Port Verbindungen annimmt. Gesendet wird nichts. Viele Hoster sperren ausgehende Verbindungen zu anderen Ports als 80 und 443, dann schlägt die Prüfung immer fehl.
 - **DNS**: ob eine Domain die erwarteten Einträge der Art A, AAAA, CNAME, MX, NS oder TXT hat. Weitere Einträge stören nicht. DNS-Prüfungen laufen am Ende eines Laufs nacheinander, weil PHP nicht mehrere gleichzeitig abfragen kann. Sie brauchen die PHP-Funktion `dns_get_record`.
 
@@ -140,7 +141,7 @@ Tokens, Webhook-Adressen und ntfy-Themen werden verschlüsselt gespeichert und n
 
 ### Eigene Texte
 
-„Texte anpassen“ auf der Seite eines Kanals ändert Betreff und Text für Ausfall, Erinnerung und Erholung. Leere Felder verwenden den Standardtext. Platzhalter wie `:monitor` oder `:duration` werden ersetzt, die Seite listet alle auf.
+„Texte anpassen“ auf der Seite eines Kanals ändert Betreff und Text für Ausfall, Erinnerung, Erholung und bald ablaufende Zertifikate. Leere Felder verwenden den Standardtext. Platzhalter wie `:monitor` oder `:duration` werden ersetzt, die Seite listet alle auf.
 
 ### Webhook
 
@@ -155,11 +156,12 @@ Jede Nachricht ist eine POST-Anfrage mit JSON. Jeder Status von 200 bis 299 gilt
   "text": "Shop ist nicht erreichbar. …",
   "url": "https://status.example.org/monitors/7",
   "monitor": {"id": 7, "name": "Shop", "target": "https://shop.example.org/"},
-  "incident": {"id": 12, "started_at": 1782900000, "ended_at": null, "cause": "status", "detail": "HTTP 503"}
+  "incident": {"id": 12, "started_at": 1782900000, "ended_at": null, "cause": "status", "detail": "HTTP 503"},
+  "expires_at": null
 }
 ```
 
-`event` ist `monitor.down`, `monitor.reminder`, `monitor.up` oder `channel.test`. Bei einem Test sind `id`, `monitor` und `incident` `null`. Zeiten sind Unix-Sekunden in UTC. Eine doppelt zugestellte Nachricht hat dieselbe `id`.
+`event` ist `monitor.down`, `monitor.reminder`, `monitor.up`, `monitor.expiring` oder `channel.test`. Bei einem Test sind `id`, `monitor` und `incident` `null`, bei `monitor.expiring` nur `incident`. `expires_at` ist der Ablauf des Zertifikats und `null` bei Monitoren, die keines prüfen. Zeiten sind Unix-Sekunden in UTC. Eine doppelt zugestellte Nachricht hat dieselbe `id`.
 
 Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den Wert `sha256=` und den HMAC-SHA256 des Inhalts als Hexadezimalzahl. Berechnen Sie ihn über den unveränderten Inhalt und vergleichen Sie beide in konstanter Zeit, in PHP mit `hash_equals()`.
 

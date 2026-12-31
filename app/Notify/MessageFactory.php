@@ -18,9 +18,10 @@ final readonly class MessageFactory
         MonitorEvent::DOWN => 'down',
         MonitorEvent::REMINDER => 'reminder',
         MonitorEvent::UP => 'up',
+        MonitorEvent::EXPIRING => 'expiring',
     ];
     /** What a text may contain, each with a colon in front. */
-    public const array PLACEHOLDERS = ['monitor', 'target', 'state', 'error', 'start', 'time', 'duration', 'url'];
+    public const array PLACEHOLDERS = ['monitor', 'target', 'state', 'error', 'start', 'time', 'duration', 'expires', 'url'];
 
     public function __construct(private SettingsRepo $settings)
     {
@@ -33,6 +34,8 @@ final readonly class MessageFactory
     public function fromEntry(array $channel, array $entry): Message
     {
         ['monitor' => $monitor, 'incident' => $incident, 'occurred_at' => $occurredAt] = $entry['payload'];
+        // Missing in messages from before the update that introduced it.
+        $expiresAt = $entry['payload']['expires_at'] ?? null;
 
         return inLanguage($channel['locale'], $channel['timezone'], function () use (
             $channel,
@@ -40,18 +43,17 @@ final readonly class MessageFactory
             $monitor,
             $incident,
             $occurredAt,
+            $expiresAt,
         ): Message {
-            $cause = t("check.error.{$incident['cause']}");
             $url = $this->link("/monitors/{$monitor['id']}");
             $values = [
                 'monitor' => $monitor['name'],
                 'target' => $monitor['target'],
-                'state' => t($entry['event'] === MonitorEvent::UP ? 'monitors.state.up' : 'monitors.state.down'),
+                'state' => t(Message::isAboutOutage($entry['event']) ? 'monitors.state.down' : 'monitors.state.up'),
                 'url' => $url ?? '',
-                'start' => formatTime($incident['started_at']),
                 'time' => formatTime($occurredAt),
-                'duration' => formatDuration(max(0, $occurredAt - $incident['started_at'])),
-                'error' => $incident['detail'] === null ? $cause : "{$cause} ({$incident['detail']})",
+                'expires' => $expiresAt === null ? '' : formatTime($expiresAt),
+                ...self::outageValues($incident, $occurredAt),
             ];
             $name = self::TEXTS[$entry['event']];
             $own = $channel['templates'][$name] ?? [];
@@ -67,6 +69,7 @@ final readonly class MessageFactory
                 $entry['id'],
                 $monitor,
                 $incident,
+                $expiresAt,
             );
         });
     }
@@ -81,6 +84,24 @@ final readonly class MessageFactory
             $now,
             $this->link("/channels/{$channel['id']}"),
         ));
+    }
+
+    /**
+     * @param array<string, mixed>|null $incident
+     * @return array{start: string, duration: string, error: string} empty for messages that are not about an outage
+     */
+    private static function outageValues(?array $incident, int $occurredAt): array
+    {
+        if ($incident === null) {
+            return ['start' => '', 'duration' => '', 'error' => ''];
+        }
+        $cause = t("check.error.{$incident['cause']}");
+
+        return [
+            'start' => formatTime($incident['started_at']),
+            'duration' => formatDuration(max(0, $occurredAt - $incident['started_at'])),
+            'error' => $incident['detail'] === null ? $cause : "{$cause} ({$incident['detail']})",
+        ];
     }
 
     private function link(string $path): ?string

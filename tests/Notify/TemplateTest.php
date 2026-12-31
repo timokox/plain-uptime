@@ -2,11 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Checks\CheckResult;
+use App\Checks\MonitorLifecycle;
 use App\Core\Db;
 use App\Notify\Message;
 use App\Notify\MessageFactory;
+use App\Notify\Notifier;
 use App\Notify\TemplateForm;
 use App\Repos\ChannelRepo;
+use App\Repos\IncidentRepo;
+use App\Repos\MonitorRepo;
+use App\Repos\OutboxRepo;
 use App\Repos\SettingsRepo;
 
 /** A message about an outage of one hour, written with the given templates. */
@@ -34,7 +40,7 @@ return [
         $message = $write(['down' => ['subject' => ':state: :monitor', 'body' => $body . '|:unknown']]);
         assertSame('Down: Shop :url', $message->subject);
         assertSame(
-            'Shop :url|https://example.org/|Down|The host name was not found.|1 Jul 2026, 10:00|1 Jul 2026, 11:00|1 h'
+            'Shop :url|https://example.org/|Down|The host name was not found.|1 Jul 2026, 10:00|1 Jul 2026, 11:00|1 h|'
                 . '|https://s.example/index.php?r=/monitors/7|:unknown',
             $message->text,
         );
@@ -42,6 +48,37 @@ return [
         assertSame('Up', $write(['up' => ['subject' => ':state']], 'monitor.up')->subject);
         assertSame('[]', $write(['down' => ['body' => '[:url]']], hasUrl: false)->text);
     },
+
+    'the warning about a certificate has its end and nothing about an outage' => fn () => withMigratedDb(function (Db $db): void {
+        $monitors = new MonitorRepo($db);
+        $id = $monitors->create('tls', [
+            'name' => 'Shop', 'target' => 'example.org:443', 'interval_seconds' => 60, 'timeout_seconds' => 5,
+            'confirm_failures' => 1, 'reminder_seconds' => 900, 'settings' => ['warn_days' => 14],
+        ], 0, 0);
+        addTestChannel($db, [$id]);
+        $notifier = new Notifier($monitors, new IncidentRepo($db), new OutboxRepo($db));
+        $lifecycle = new MonitorLifecycle($db, $monitors, new IncidentRepo($db), $notifier->notify(...));
+        $channel = new RecordingChannel();
+        $now = 1_782_900_000;
+        foreach ([$now, $now + 60] as $time) {
+            $lifecycle->record($monitors->find($id), new CheckResult(true, expiresAt: $now + 86_400), $time, $time);
+            $notifier->remind($time);
+            testDispatcher($db, $channel)->run($time, static fn (): float => 50.0);
+        }
+        assertSame(1, count($channel->sent));
+        $message = $channel->sent[0];
+        assertSame(['monitor.expiring', 'Certificate expires soon: Shop', null, $now + 86_400, false, 'ef6c00'], [
+            $message->event, $message->subject, $message->incident, $message->expiresAt, $message->isOutage(), $message->colour(),
+        ]);
+        assertSame("The TLS certificate of Shop expires soon.\n\nAddress: example.org:443\nValid until: 2 Jul 2026, 12:00", $message->text);
+
+        // An operator's own text may name things that only an outage has.
+        $entry = ['id' => 1, 'event' => 'monitor.expiring', 'payload' => [
+            'occurred_at' => $now, 'monitor' => ['id' => 1, 'name' => 'Shop', 'target' => 'x'], 'incident' => null, 'expires_at' => $now,
+        ]];
+        $own = ['locale' => 'en', 'timezone' => 'UTC', 'templates' => ['expiring' => ['body' => ':state[:error:start:duration]']]];
+        assertSame('Up[]', (new MessageFactory(new SettingsRepo($db)))->fromEntry($own, $entry)->text);
+    }),
 
     'missing parts use the standard text, and events are independent' => function () use ($write): void {
         $message = $write(['down' => ['subject' => 'Own']]);

@@ -88,6 +88,7 @@ The kind of check is chosen when a monitor is created and cannot be changed late
 
 - **Website**: any HTTP or HTTPS address. The status code decides.
 - **Text on a page**: like a website, and a text has to be in the source of the page, or must not be. Only the first megabyte is searched.
+- **TLS certificate**: whether the certificate of a server is trusted, belongs to the name and has not expired. Anything else is an outage. You get one warning for each certificate a chosen number of days before it expires. It works with every service that encrypts from the start, such as HTTPS, SMTPS and IMAPS, but not with STARTTLS.
 - **Port**: whether a TCP port accepts connections. Nothing is sent. Many hosts block outgoing connections to ports other than 80 and 443; the check then always fails.
 - **DNS**: whether a domain has the expected A, AAAA, CNAME, MX, NS or TXT records. Further records do no harm. DNS checks run one after another at the end of a run, because PHP cannot ask for several at once. They need the PHP function `dns_get_record`.
 
@@ -140,7 +141,7 @@ Tokens, webhook addresses and ntfy topics are stored encrypted and not shown aga
 
 ### Your own texts
 
-“Change texts” on the page of a channel changes the subject and text for outages, reminders and recoveries. Empty fields use the standard text. Placeholders such as `:monitor` or `:duration` are replaced; the page lists them all.
+“Change texts” on the page of a channel changes the subject and text for outages, reminders, recoveries and certificates that expire soon. Empty fields use the standard text. Placeholders such as `:monitor` or `:duration` are replaced; the page lists them all.
 
 ### Webhook
 
@@ -155,11 +156,12 @@ Every message is a POST request with JSON. Any status from 200 to 299 counts as 
   "text": "Shop is down. …",
   "url": "https://status.example.org/monitors/7",
   "monitor": {"id": 7, "name": "Shop", "target": "https://shop.example.org/"},
-  "incident": {"id": 12, "started_at": 1782900000, "ended_at": null, "cause": "status", "detail": "HTTP 503"}
+  "incident": {"id": 12, "started_at": 1782900000, "ended_at": null, "cause": "status", "detail": "HTTP 503"},
+  "expires_at": null
 }
 ```
 
-`event` is `monitor.down`, `monitor.reminder`, `monitor.up` or `channel.test`. For a test, `id`, `monitor` and `incident` are `null`. Times are Unix seconds in UTC. A message that arrives twice has the same `id`.
+`event` is `monitor.down`, `monitor.reminder`, `monitor.up`, `monitor.expiring` or `channel.test`. For a test, `id`, `monitor` and `incident` are `null`; for `monitor.expiring`, only `incident` is. `expires_at` is the end of the certificate and `null` for monitors that do not check one. Times are Unix seconds in UTC. A message that arrives twice has the same `id`.
 
 With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC-SHA256 of the request body as a hexadecimal number. Calculate it over the unchanged body and compare the two in constant time, in PHP with `hash_equals()`.
 

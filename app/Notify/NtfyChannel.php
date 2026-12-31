@@ -65,6 +65,7 @@ final readonly class NtfyChannel implements Channel
             'tags' => match (true) {
                 $message->isOutage() => ['rotating_light'],
                 $message->event === MonitorEvent::UP => ['white_check_mark'],
+                $message->event === MonitorEvent::EXPIRING => ['warning'],
                 default => [],
             },
         ];

@@ -24,11 +24,19 @@ final readonly class Message
         public ?array $monitor = null,
         /** @var array<string, mixed>|null see Notifier */
         public ?array $incident = null,
+        /** End of the certificate, null when the monitor does not look at one. */
+        public ?int $expiresAt = null,
     ) {}
 
     public function isOutage(): bool
     {
-        return in_array($this->event, [MonitorEvent::DOWN, MonitorEvent::REMINDER], true);
+        return self::isAboutOutage($this->event);
+    }
+
+    /** Whether the target is down at the time of the event. */
+    public static function isAboutOutage(string $event): bool
+    {
+        return in_array($event, [MonitorEvent::DOWN, MonitorEvent::REMINDER], true);
     }
 
     /** Six hexadecimal digits, for services that mark messages with a colour. */
@@ -37,6 +45,7 @@ final readonly class Message
         return match (true) {
             $this->isOutage() => 'c62828',
             $this->event === MonitorEvent::UP => '2e7d32',
+            $this->event === MonitorEvent::EXPIRING => 'ef6c00',
             default => '607d8b',
         };
     }

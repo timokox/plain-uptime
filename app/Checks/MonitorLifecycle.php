@@ -12,6 +12,8 @@ use Closure;
 /** Everything that changes the state of a monitor. State, incident and event always change together. */
 final readonly class MonitorLifecycle
 {
+    private const int DAY_SECONDS = 86_400;
+
     /**
      * @param (Closure(MonitorEvent): void)|null $onEvent called inside the transaction, so it may only write
      *        to the database and must not send anything itself
@@ -73,6 +75,9 @@ final readonly class MonitorLifecycle
                 $runStartedAt + $state->secondsToNextCheck,
             );
             $this->handleEvent($current['id'], $state, $checkedAt);
+            if ($result->expiresAt !== null) {
+                $this->handleExpiry($current, $result->expiresAt, $checkedAt);
+            }
 
             return new RecordedResult($checkId, $state);
         });
@@ -114,6 +119,24 @@ final readonly class MonitorLifecycle
         if ($incidentId !== null && $this->onEvent !== null) {
             ($this->onEvent)(new MonitorEvent((string) $state->event, $monitorId, $incidentId, $now));
         }
+    }
+
+    /**
+     * Warns once for each certificate. Several servers behind one name can have different ones and answer in
+     * turn, so only a certificate that ends later than the last one with a warning counts as new.
+     *
+     * @param array<string, mixed> $monitor
+     */
+    private function handleExpiry(array $monitor, int $expiresAt, int $now): void
+    {
+        $this->monitors->setExpiry($monitor['id'], $expiresAt);
+        $isNear = $expiresAt - $now <= ($monitor['settings']['warn_days'] ?? 0) * self::DAY_SECONDS;
+        // Without a receiver the warning is left to the cron job.
+        if ($this->onEvent === null || !$isNear || $expiresAt <= ($monitor['warned_expires_at'] ?? 0)) {
+            return;
+        }
+        $this->monitors->setWarnedExpiry($monitor['id'], $expiresAt);
+        ($this->onEvent)(new MonitorEvent(MonitorEvent::EXPIRING, $monitor['id'], null, $now));
     }
 
     /** The first failure of the series names the cause, later ones may only be consequences. */

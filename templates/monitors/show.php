@@ -12,9 +12,21 @@ $isPaused = $state === 'paused';
 $milliseconds = static fn (?int $count): string => $count === null ? '–' : t('check.milliseconds', ['count' => $count]);
 $yesNo = static fn (bool $is): string => t($is ? 'monitors.yes' : 'monitors.no');
 
+$isWarning = isset($settings['warn_days']);
+$expiresAt = $monitor['expires_at'];
+$isExpiringSoon = $isWarning && $expiresAt !== null && $expiresAt > $now && $expiresAt - $now <= $settings['warn_days'] * 86_400;
+$expiry = match (true) {
+    $expiresAt !== null => formatTime($expiresAt),
+    // A successful check always finds the date, unless curl cannot tell it.
+    $isWarning && $state === 'up' => t('monitors.expires_unknown'),
+    default => '',
+};
+
 $facts = [
     t('monitors.target') => $monitor['target'],
     t('monitors.type_label') => t("monitors.type.{$monitor['type']}"),
+    t('monitors.expires') => $expiry,
+    t('monitors.field.warn_days') => $settings['warn_days'] ?? '',
     t('monitors.field.record_type') => $settings['record_type'] ?? '',
     t('monitors.field.expected') => implode(', ', $settings['expected'] ?? []),
     t('monitors.field.keyword') => $settings['keyword'] ?? '',
@@ -82,6 +94,10 @@ $chartData = json_encode([
     <?php endif; ?>
     <?php if ($isUnreadable): ?>
     <?= $view->partial('alert', ['kind' => 'error', 'text' => t('monitors.unreadable')]) ?>
+    <?php endif; ?>
+
+    <?php if ($isExpiringSoon): ?>
+    <?= $view->partial('alert', ['kind' => 'warning', 'text' => t('monitors.expires_soon', ['time' => formatTime($expiresAt), 'duration' => formatDuration($expiresAt - $now)])]) ?>
     <?php endif; ?>
 
     <div class="band is-<?= e($state) ?>">

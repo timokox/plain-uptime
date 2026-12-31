@@ -19,11 +19,13 @@ final readonly class MonitorTypes
     public static function create(AddressGuard $guard, CredentialStore $credentials, string $userAgent): self
     {
         $http = new HttpType($guard, $credentials, $userAgent);
+        $tcp = new TcpType($guard);
 
         return new self([
             'http' => $http,
             'keyword' => new KeywordType($http),
-            'tcp' => new TcpType($guard),
+            'tls' => new TlsType($tcp),
+            'tcp' => $tcp,
             'dns' => new DnsType(),
         ]);
     }

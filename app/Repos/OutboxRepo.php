@@ -26,9 +26,10 @@ final class OutboxRepo
     /**
      * Adds a message for every active channel of the monitor. Has to run in the transaction that changes the state.
      *
+     * @param int|null $incidentId null when the message is not about an outage
      * @param array<string, mixed> $payload
      */
-    public function add(int $monitorId, int $incidentId, string $event, array $payload, int $now): void
+    public function add(int $monitorId, ?int $incidentId, string $event, array $payload, int $now): void
     {
         $this->insert($monitorId, $incidentId, $event, $payload, $now);
     }
@@ -187,7 +188,7 @@ final class OutboxRepo
      */
     private function insert(
         int $monitorId,
-        int $incidentId,
+        ?int $incidentId,
         string $event,
         array $payload,
         int $now,

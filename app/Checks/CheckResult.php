@@ -16,5 +16,7 @@ final readonly class CheckResult
         public ?string $detail = null,
         public ?int $connectMs = null,
         public ?int $tlsMs = null,
+        /** End of the certificate, null when the check does not look at one. */
+        public ?int $expiresAt = null,
     ) {}
 }

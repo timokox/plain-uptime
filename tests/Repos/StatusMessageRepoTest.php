@@ -10,7 +10,7 @@ use App\Status\StatusMessageForm;
 $with = static fn (callable $test) => withMigratedDb(static function (Db $db) use ($test): void {
     $pages = new StatusPageRepo($db);
     foreach (['a', 'b'] as $slug) {
-        $pages->create(['slug' => $slug, 'title' => $slug, 'locale' => 'en', 'timezone' => 'UTC', 'is_indexed' => 0], [], 1);
+        $pages->create(['slug' => $slug, 'title' => $slug, 'locale' => 'en', 'timezone' => 'UTC', 'is_indexed' => 0, 'password_hash' => null, 'accent' => null, 'logo' => null], [], 1);
     }
     $test(new StatusMessageRepo($db), $pages, $db);
 });

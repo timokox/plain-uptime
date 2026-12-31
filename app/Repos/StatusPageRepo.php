@@ -12,7 +12,7 @@ use App\Core\Db;
  */
 final class StatusPageRepo
 {
-    private const string COLUMNS = 'id, slug, title, locale, timezone, is_indexed, revision';
+    private const string COLUMNS = 'id, slug, title, locale, timezone, is_indexed, revision, password_hash, accent, logo';
 
     public function __construct(private readonly Db $db)
     {
@@ -41,7 +41,7 @@ final class StatusPageRepo
     }
 
     /**
-     * @param array{slug: string, title: string, locale: string, timezone: string, is_indexed: int} $values
+     * @param array{slug: string, title: string, locale: string, timezone: string, is_indexed: int, password_hash: ?string, accent: ?string, logo: ?string} $values
      * @param array<int, string> $names monitor ID => public name, in the order of the page
      * @return int|null ID of the new page, null when another page has this slug
      */
@@ -59,7 +59,7 @@ final class StatusPageRepo
     }
 
     /**
-     * @param array{slug: string, title: string, locale: string, timezone: string, is_indexed: int} $values
+     * @param array{slug: string, title: string, locale: string, timezone: string, is_indexed: int, password_hash: ?string, accent: ?string, logo: ?string} $values
      * @param array<int, string> $names see create()
      * @return bool false when another page has this slug
      */
@@ -71,7 +71,8 @@ final class StatusPageRepo
             }
             $this->db->run(
                 'UPDATE status_pages SET slug = :slug, title = :title, locale = :locale, timezone = :timezone,
-                    is_indexed = :is_indexed, revision = revision + 1
+                    is_indexed = :is_indexed, password_hash = :password_hash, accent = :accent, logo = :logo,
+                    revision = revision + 1
                 WHERE id = :id',
                 [...$values, 'id' => $id],
             );

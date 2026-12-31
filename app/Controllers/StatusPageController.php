@@ -11,9 +11,11 @@ use App\Notify\ChannelForm;
 use App\Repos\MonitorRepo;
 use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
+use App\Status\LogoStore;
 use App\Status\PageCache;
 use App\Status\StatusPageForm;
 use DateTimeZone;
+use SensitiveParameter;
 
 /** Pages to list, create, change and delete public status pages. Visitors get theirs from app/status.php. */
 final class StatusPageController
@@ -32,6 +34,7 @@ final class StatusPageController
         private readonly StatusMessageRepo $messages,
         private readonly MonitorRepo $monitors,
         private readonly PageCache $cache,
+        private readonly LogoStore $logos,
         private readonly array $user,
         private readonly string $baseUrl,
         private readonly int $now,
@@ -52,6 +55,7 @@ final class StatusPageController
             'locale' => $this->user['locale'],
             'timezone' => $this->user['timezone'],
             'is_indexed' => false,
+            'accent' => '',
             'monitors' => [],
         ]);
     }
@@ -59,16 +63,7 @@ final class StatusPageController
     /** @param array<string, string> $params */
     public function create(array $params): string
     {
-        ['input' => $input, 'errors' => $errors, 'names' => $names] = $this->validate();
-        if ($errors === []) {
-            $id = $this->pages->create(self::values($input), $names, $this->now);
-            if ($id !== null) {
-                return redirect(url("/status-pages/{$id}", ['notice' => 'created']));
-            }
-            $errors = ['slug' => 'status_pages.error.slug_taken'];
-        }
-
-        return $this->formPage($input, $errors);
+        return $this->save(null);
     }
 
     /** @param array<string, string> $params */
@@ -80,24 +75,13 @@ final class StatusPageController
             $rows[$monitor['id']] = ['is_shown' => true, 'name' => $monitor['name'], 'position' => (string) ($index + 1)];
         }
 
-        return $this->formPage([...$page, 'is_indexed' => $page['is_indexed'] === 1, 'monitors' => $rows], [], $page);
+        return $this->formPage([...$page, 'is_indexed' => $page['is_indexed'] === 1, 'accent' => $page['accent'] ?? '', 'monitors' => $rows], [], $page);
     }
 
     /** @param array<string, string> $params */
     public function update(array $params): string
     {
-        $page = $this->page($params);
-        ['input' => $input, 'errors' => $errors, 'names' => $names] = $this->validate();
-        if ($errors === []) {
-            if ($this->pages->update($page['id'], self::values($input), $names)) {
-                $this->cache->forget($page['id']);
-
-                return redirect(url("/status-pages/{$page['id']}", ['notice' => 'changed']));
-            }
-            $errors = ['slug' => 'status_pages.error.slug_taken'];
-        }
-
-        return $this->formPage($input, $errors, $page);
+        return $this->save($this->page($params));
     }
 
     /** @param array<string, string> $params */
@@ -112,14 +96,49 @@ final class StatusPageController
         $page = $this->page($params);
         $this->pages->delete($page['id']);
         $this->cache->forget($page['id']);
+        $this->logos->delete($page['logo']);
 
         return redirect(url('/status-pages', ['notice' => 'deleted']));
     }
 
-    /** @return array{input: array<string, mixed>, errors: array<string, string>, names: array<int, string>} */
-    private function validate(): array
+    /** @param array<string, mixed>|null $page null for a new one */
+    private function save(?array $page): string
     {
-        return StatusPageForm::validate($_POST, array_column($this->monitors->all(), 'id'));
+        ['input' => $input, 'errors' => $errors, 'names' => $names, 'password' => $password] = StatusPageForm::validate(
+            $_POST,
+            array_column($this->monitors->all(), 'id'),
+        );
+        $upload = $_FILES['logo'] ?? null;
+        $isLogoSent = LogoStore::isSent($upload);
+        $logoError = $isLogoSent ? LogoStore::error($upload) : null;
+        if ($logoError !== null) {
+            $errors['logo'] = $logoError;
+        }
+
+        if ($errors === []) {
+            $newLogo = $isLogoSent ? $this->logos->add($upload['tmp_name']) : null;
+            $logo = $newLogo ?? ($input['is_logo_removed'] ? null : $page['logo'] ?? null);
+            $values = self::values($input, $password, $page) + ['logo' => $logo];
+            $id = $page === null
+                ? $this->pages->create($values, $names, $this->now)
+                : ($this->pages->update($page['id'], $values, $names) ? $page['id'] : null);
+            if ($id !== null) {
+                $this->cache->forget($id);
+                if (($page['logo'] ?? null) !== $logo) {
+                    $this->logos->delete($page['logo'] ?? null);
+                }
+
+                return redirect(url("/status-pages/{$id}", ['notice' => $page === null ? 'created' : 'changed']));
+            }
+            $this->logos->delete($newLogo);
+            $errors = ['slug' => 'status_pages.error.slug_taken'];
+        }
+        if ($isLogoSent) {
+            // Browsers do not keep the chosen file.
+            $errors += ['logo' => 'status_pages.error.logo_again'];
+        }
+
+        return $this->formPage($input, $errors, $page);
     }
 
     /**
@@ -143,6 +162,7 @@ final class StatusPageController
             'monitorNames' => array_replace(array_intersect_key($input['monitors'], $names), $names),
             'address' => $page === null ? null : $this->baseUrl . relativeUrl("/status/{$page['slug']}"),
             'badgeAddress' => $page === null ? null : $this->baseUrl . relativeUrl("/status/{$page['slug']}/badge"),
+            'logo' => $page === null ? null : $this->logos->find($page['logo']),
             'languages' => InstallForm::LANGUAGES,
             'timezones' => DateTimeZone::listIdentifiers(),
             'notice' => self::notice(),
@@ -151,9 +171,11 @@ final class StatusPageController
 
     /**
      * @param array<string, mixed> $input
-     * @return array{slug: string, title: string, locale: string, timezone: string, is_indexed: int}
+     * @param string $password empty to keep the stored one
+     * @param array<string, mixed>|null $page
+     * @return array<string, scalar|null> values for StatusPageRepo, except for the logo
      */
-    private static function values(array $input): array
+    private static function values(array $input, #[SensitiveParameter] string $password, ?array $page): array
     {
         return [
             'slug' => $input['slug'],
@@ -161,6 +183,12 @@ final class StatusPageController
             'locale' => $input['locale'],
             'timezone' => $input['timezone'],
             'is_indexed' => (int) $input['is_indexed'],
+            'accent' => $input['accent'] === '' ? null : $input['accent'],
+            'password_hash' => match (true) {
+                $password !== '' => password_hash($password, PASSWORD_DEFAULT),
+                $input['is_password_removed'] => null,
+                default => $page['password_hash'] ?? null,
+            },
         ];
     }
 

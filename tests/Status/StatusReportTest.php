@@ -21,7 +21,7 @@ $with = static fn (callable $test) => withMigratedDb(static function (Db $db) us
         $db->insert('monitors', ['name' => "secret-{$name}", 'type' => 'http', 'target' => "https://secret-{$name}.example", 'state' => 'up', 'next_check_at' => 1, 'created_at' => 1]);
     }
     $pages = new StatusPageRepo($db);
-    $id = $pages->create(['slug' => 's', 'title' => 'S', 'locale' => 'en', 'timezone' => 'UTC', 'is_indexed' => 0], [1 => 'Website'], 1);
+    $id = $pages->create(['slug' => 's', 'title' => 'S', 'locale' => 'en', 'timezone' => 'UTC', 'is_indexed' => 0, 'password_hash' => null, 'accent' => null, 'logo' => null], [1 => 'Website'], 1);
     $statistics = new Statistics($db, new StatsRepo($db), new SettingsRepo($db));
     $runs = new CronRunRepo($db);
     $add = static function (int $monitor, int $at, int $good, int $bad = 0) use ($db): void {

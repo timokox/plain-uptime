@@ -43,4 +43,13 @@ return [
         assertSame(['title', 'slug', 'locale', 'timezone', 'monitors'], array_keys($result['errors']));
         assertSame('status_pages.error.monitors', StatusPageForm::validate([], [])['errors']['monitors']);
     },
+
+    'password and colour are optional, and the password never comes back' => function () use ($post, $errors): void {
+        assertSame([], $errors(['password' => '', 'accent' => '']));
+        assertSame(['password' => 'status_pages.error.password_short'], $errors(['password' => '1234567']));
+        assertSame(['accent' => 'status_pages.error.accent'], $errors(['accent' => 'red']));
+        $result = StatusPageForm::validate(['password' => 'visitor-secret', 'accent' => '0A6470'] + $post, [1, 2, 3, 4]);
+        assertSame(['visitor-secret', '#0a6470'], [$result['password'], $result['input']['accent']]);
+        assertTrue(!str_contains(json_encode($result['input'], JSON_THROW_ON_ERROR), 'visitor-secret'));
+    },
 ];

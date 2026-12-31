@@ -12,7 +12,7 @@ $with = static fn (callable $test) => withMigratedDb(static function (Db $db) us
     }
     $test(new StatusPageRepo($db), $db);
 });
-$values = ['slug' => 'shop', 'title' => 'Shop', 'locale' => 'en', 'timezone' => 'UTC', 'is_indexed' => 0];
+$values = ['slug' => 'shop', 'title' => 'Shop', 'locale' => 'en', 'timezone' => 'UTC', 'is_indexed' => 0, 'password_hash' => null, 'accent' => null, 'logo' => null];
 
 return [
     'a page keeps its order and its public names' => fn () => $with(function (StatusPageRepo $pages) use ($values): void {

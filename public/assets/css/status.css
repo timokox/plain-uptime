@@ -19,6 +19,18 @@
     padding-block: clamp(1.5rem, 5vw, 2.75rem) clamp(3rem, 8vw, 4.5rem);
 }
 
+/* On white, because most logos are made for it. */
+.status-header__logo {
+    width: auto;
+    max-width: 12rem;
+    height: auto;
+    max-height: 4rem;
+    margin-bottom: 1rem;
+    padding: 0.5rem;
+    border-radius: var(--radius-small);
+    background: #fff;
+}
+
 .status {
     display: grid;
     gap: 2.25rem;
@@ -160,4 +172,10 @@
 
 .message.is-open {
     box-shadow: inset 4px 0 0 var(--color-partial-fill);
+}
+
+.status__gate {
+    width: min(100%, 30rem);
+    margin-top: -1.9rem;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
 }

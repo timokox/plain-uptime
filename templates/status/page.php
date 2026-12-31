@@ -12,11 +12,7 @@ $open = array_filter($messages, static fn (array $message): bool => $message['re
 $resolved = array_filter($messages, static fn (array $message): bool => $message['resolved_at'] !== null);
 $days = ['days' => StatusReport::DAYS];
 ?>
-<header class="status-header">
-    <div class="status-header__inner">
-        <h1><?= e($title) ?></h1>
-    </div>
-</header>
+<?= $view->partial('status-header') ?>
 <main class="status">
     <p class="health is-<?= e($health->value) ?>"><?= $view->partial('icons/' . ($icons[$health->value] ?? 'pending')) ?><b><?= e(t("status.health.{$health->value}")) ?></b></p>
 

@@ -67,6 +67,7 @@ use App\Repos\StatusMessageRepo;
 use App\Repos\StatusPageRepo;
 use App\Repos\UserRepo;
 use App\Stats\Statistics;
+use App\Status\LogoStore;
 use App\Status\PageCache;
 
 header('Content-Type: text/html; charset=utf-8');
@@ -100,9 +101,9 @@ if (preg_match('#\A/hb/([^/]+)\z#', $request->path, $matches) === 1) {
     exit;
 }
 
-// Visitors of a status page get no session and no cookie either.
-if (preg_match('#\A/status/([^/]+)(/badge)?\z#', $request->path, $matches) === 1) {
-    echo (require __DIR__ . '/status.php')($matches[1], isset($matches[2]), $request->method, $now);
+// Visitors of a status page get no session.
+if (preg_match('#\A/status/([^/]+)(?:/(badge|style|logo))?\z#', $request->path, $matches) === 1) {
+    echo (require __DIR__ . '/status.php')($matches[1], $matches[2] ?? '', $request->method, $now);
     exit;
 }
 
@@ -276,6 +277,7 @@ if ($isInstalled) {
             $statusMessageRepo,
             $monitorRepo,
             $pageCache,
+            new LogoStore($root . '/storage/logos'),
             $user,
             $settings->get(MessageFactory::BASE_URL) ?? $suggestedUrl,
             $now,
@@ -338,6 +340,12 @@ if ($isInstalled) {
 }
 
 try {
+    // PHP drops the whole form, the token included, when an upload exceeds post_max_size.
+    if ($request->method === 'POST' && $_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0
+        && str_starts_with(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data')) {
+        throw new HttpException(413);
+    }
+
     // Checked here for every POST, so that no controller can forget it.
     if ($request->method === 'POST' && !$csrf->isValid($_POST, $_SERVER)) {
         throw new HttpException(403);

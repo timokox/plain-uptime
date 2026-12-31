@@ -474,6 +474,18 @@
     }
 }
 
+/* Logo of a status page, on white like there */
+.logo-preview {
+    width: auto;
+    max-width: 12rem;
+    height: auto;
+    max-height: 4rem;
+    padding: 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-small);
+    background: #fff;
+}
+
 /* Monitors of a status page: whether to show it, its public name and its place. */
 .shown-monitor {
     display: grid;

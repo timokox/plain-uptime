@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Layout of the public pages: no script, no login and no link to the administration. Expects $isIndexed.
+// Layout of the public pages: no script, no login and no link to the administration. Expects $isIndexed and $styleAddress (or null).
 ?>
 <!DOCTYPE html>
 <html lang="<?= e(t('meta.lang')) ?>">
@@ -16,6 +16,9 @@ declare(strict_types=1);
     <link rel="stylesheet" href="<?= e(asset('css/base.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/components.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/status.css')) ?>">
+    <?php if ($styleAddress !== null): ?>
+    <link rel="stylesheet" href="<?= e($styleAddress) ?>">
+    <?php endif; ?>
 </head>
 <body>
 <?= $content ?>

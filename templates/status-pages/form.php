@@ -28,9 +28,13 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
         <div class="box__head"><h2 id="address-title"><?= e(t('status_pages.address')) ?></h2></div>
         <div class="box__body">
             <p><a href="<?= e(url("/status/{$page['slug']}")) ?>"><?= e($address) ?></a></p>
+            <?php if ($page['password_hash'] !== null): ?>
+            <p class="muted"><?= e(t('status_pages.badge_protected')) ?></p>
+            <?php else: ?>
             <p><?= e(t('status_pages.badge')) ?></p>
             <p><img src="<?= e(url("/status/{$page['slug']}/badge")) ?>" height="22" alt="<?= e(t('status_pages.badge_preview')) ?>"></p>
             <pre class="code"><?= e('<a href="' . e($address) . '"><img src="' . e($badgeAddress) . '" height="22" alt="Status"></a>') ?></pre>
+            <?php endif; ?>
         </div>
     </section>
     <?php endif; ?>
@@ -56,7 +60,7 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
     </section>
     <?php endif; ?>
 
-    <form class="box box__body form" method="post" action="<?= e(url($action)) ?>" novalidate>
+    <form class="box box__body form" method="post" action="<?= e(url($action)) ?>" enctype="multipart/form-data" novalidate>
         <?= $view->partial('csrf') ?>
         <?= $view->partial('field', [
             'name' => 'title',
@@ -98,6 +102,55 @@ $languageTexts = array_map(static fn (string $language): string => t("install.la
             <input type="checkbox" name="is_indexed" value="1"<?php if ($input['is_indexed']): ?> checked<?php endif; ?>>
             <span><?= e(t('status_pages.field.is_indexed')) ?></span>
         </label>
+
+        <?= $view->partial('field', [
+            'name' => 'password',
+            'type' => 'password',
+            'label' => t('status_pages.field.password'),
+            'value' => '',
+            'hint' => t($isNew || $page['password_hash'] === null ? 'status_pages.field.password_hint' : 'channels.stored'),
+            'error' => $error('password'),
+            'autocomplete' => 'new-password',
+            'isFocused' => $firstError === 'password',
+            'isRequired' => false,
+        ]) ?>
+        <?php if (!$isNew && $page['password_hash'] !== null): ?>
+        <label class="checkbox">
+            <input type="checkbox" name="is_password_removed" value="1"<?php if ($input['is_password_removed'] ?? false): ?> checked<?php endif; ?>>
+            <span><?= e(t('status_pages.field.password_remove')) ?></span>
+        </label>
+        <?php endif; ?>
+        <?= $view->partial('field', [
+            'name' => 'accent',
+            'type' => 'text',
+            'label' => t('status_pages.field.accent'),
+            'value' => $input['accent'],
+            'hint' => t('status_pages.field.accent_hint'),
+            'error' => $error('accent'),
+            'autocomplete' => 'off',
+            'isFocused' => $firstError === 'accent',
+            'isRequired' => false,
+        ]) ?>
+        <?php if ($logo !== null): ?>
+        <p><img class="logo-preview" src="<?= e(url("/status/{$page['slug']}/logo", ['v' => $page['revision']])) ?>" width="<?= e($logo['width']) ?>" height="<?= e($logo['height']) ?>" alt="<?= e(t('status_pages.field.logo_current')) ?>"></p>
+        <?php endif; ?>
+        <?= $view->partial('field', [
+            'name' => 'logo',
+            'type' => 'file',
+            'label' => t('status_pages.field.logo'),
+            'value' => '',
+            'hint' => t('status_pages.field.logo_hint'),
+            'error' => $error('logo'),
+            'autocomplete' => 'off',
+            'isFocused' => $firstError === 'logo',
+            'isRequired' => false,
+        ]) ?>
+        <?php if ($logo !== null): ?>
+        <label class="checkbox">
+            <input type="checkbox" name="is_logo_removed" value="1"<?php if ($input['is_logo_removed'] ?? false): ?> checked<?php endif; ?>>
+            <span><?= e(t('status_pages.field.logo_remove')) ?></span>
+        </label>
+        <?php endif; ?>
 
         <fieldset class="fieldset" aria-describedby="monitors-hint<?php if (isset($errors['monitors'])): ?> monitors-error<?php endif; ?>">
             <legend class="fieldset__title"><?= e(t('monitors.title')) ?></legend>

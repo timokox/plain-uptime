@@ -19,6 +19,7 @@ final class LoginThrottle
     private const int MAX_PER_DEVICE = 10;
     private const int MAX_SOLVED_PER_NETWORK = 100;
     private const int MAX_PASSWORD_CHANGES = 10;
+    private const int MAX_PER_STATUS_PAGE = 10;
     private const int MAX_RESETS_PER_NETWORK = 5;
     private const int MAX_RESETS_PER_EMAIL = 3;
 
@@ -54,6 +55,16 @@ final class LoginThrottle
     public function passwordChangeLimits(int $userId): array
     {
         return [$this->bucket('password', (string) $userId) => self::MAX_PASSWORD_CHANGES];
+    }
+
+    /**
+     * Passwords for a status page, tried from one network.
+     *
+     * @return array<string, int> bucket => limit
+     */
+    public function statusPageLimits(int $pageId, string $address): array
+    {
+        return [$this->bucket('status', $pageId . "\0" . ClientIp::network($address)) => self::MAX_PER_STATUS_PAGE];
     }
 
     /**

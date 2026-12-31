@@ -29,6 +29,9 @@ $title = t('status_pages.title');
                 <a href="<?= e(url("/status-pages/{$page['id']}")) ?>"><b><?= e($page['title']) ?></b></a>
                 <span class="small muted">/status/<?= e($page['slug']) ?> · <?= e(t($page['monitor_count'] === 1 ? 'status_pages.monitors_one' : 'status_pages.monitors_other', ['count' => $page['monitor_count']])) ?></span>
             </div>
+            <?php if ($page['password_hash'] !== null): ?>
+            <span class="small muted"><?= e(t('status_pages.protected')) ?></span>
+            <?php endif; ?>
             <a class="button is-secondary" href="<?= e(url("/status/{$page['slug']}")) ?>"><?= e(t('status_pages.open')) ?><span class="visually-hidden">: <?= e($page['title']) ?></span></a>
         </div>
         <?php endforeach; ?>

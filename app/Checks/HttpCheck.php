@@ -30,6 +30,9 @@ final class HttpCheck extends CurlCheck
     private int $statusCode = 0;
     private ?string $location = null;
     private bool $isAnswered = false;
+    private ?string $contentType = null;
+    private bool $isReadingBody = false;
+    private string $body = '';
 
     // Added up over all requests, apart from the last two, which belong to the first one.
     private float $seconds = 0.0;
@@ -71,6 +74,9 @@ final class HttpCheck extends CurlCheck
         $this->statusCode = 0;
         $this->location = null;
         $this->isAnswered = false;
+        $this->contentType = null;
+        $this->isReadingBody = false;
+        $this->body = '';
         $this->handle = $this->prepare($addresses, $milliseconds);
 
         return $this->handle;
@@ -81,20 +87,25 @@ final class HttpCheck extends CurlCheck
         $this->seconds += (float) curl_getinfo($this->handle, CURLINFO_TOTAL_TIME);
         $this->rememberConnection();
 
-        // The transfer is cut off on purpose after the headers, which curl reports as an error.
-        if (!$this->isAnswered) {
+        // The transfer is cut off on purpose once enough has arrived, which curl reports as an error.
+        $isCutOff = !$this->isReadingBody || strlen($this->body) >= Keyword::MAX_BYTES;
+        if (!$this->isAnswered || ($curlError !== CURLE_OK && !$isCutOff)) {
             $this->fail(...self::describe($this->handle, $curlError));
             return;
         }
 
-        $isRedirect = in_array($this->statusCode, self::REDIRECT_CODES, true) && $this->location !== null;
-        if ($isRedirect && $this->settings->isFollowingRedirects) {
+        if ($this->isRedirect()) {
             $this->follow((string) $this->location);
             return;
         }
 
-        $isExpected = StatusCodes::contains($this->settings->expectedStatuses, $this->statusCode);
-        $this->end($isExpected, $isExpected ? null : 'status');
+        $keyword = $this->settings->keyword;
+        $error = match (true) {
+            !$this->isExpectedStatus() => 'status',
+            $keyword === null || $keyword->isFulfilledBy($this->body, $this->contentType) => null,
+            default => $keyword->isWanted ? 'keyword_missing' : 'keyword_found',
+        };
+        $this->end($error === null, $error);
     }
 
     public function result(): CheckResult
@@ -118,8 +129,12 @@ final class HttpCheck extends CurlCheck
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERAGENT => $this->userAgent,
             CURLOPT_HEADERFUNCTION => fn (CurlHandle $curl, string $line): int => $this->readHeader($line),
-            CURLOPT_WRITEFUNCTION => static fn (CurlHandle $curl, string $chunk): int => 0,
+            CURLOPT_WRITEFUNCTION => fn (CurlHandle $curl, string $chunk): int => $this->readBody($chunk),
         ]);
+        if ($this->settings->keyword !== null) {
+            // Some servers compress without being asked. Empty: everything that curl can unpack.
+            curl_setopt($curl, CURLOPT_ENCODING, '');
+        }
 
         match ($this->method) {
             'HEAD' => curl_setopt($curl, CURLOPT_NOBODY, true),
@@ -161,12 +176,34 @@ final class HttpCheck extends CurlCheck
             $this->location = null;
         } elseif (preg_match('/\ALocation:(.*)/is', $line, $matches) === 1) {
             $this->location ??= trim($matches[1]);
+        } elseif (preg_match('/\AContent-Type:(.*)/is', $line, $matches) === 1) {
+            $this->contentType = trim($matches[1]);
         } elseif (trim($line) === '' && $this->statusCode >= 200) {
             $this->isAnswered = true;
-            return 0;
+            $this->isReadingBody = $this->settings->keyword !== null && !$this->isRedirect() && $this->isExpectedStatus();
+            return $this->isReadingBody ? strlen($line) : 0;
         }
 
         return strlen($line);
+    }
+
+    private function readBody(string $chunk): int
+    {
+        $this->body .= substr($chunk, 0, Keyword::MAX_BYTES - strlen($this->body));
+
+        return strlen($this->body) < Keyword::MAX_BYTES ? strlen($chunk) : 0;
+    }
+
+    private function isRedirect(): bool
+    {
+        return $this->settings->isFollowingRedirects
+            && $this->location !== null
+            && in_array($this->statusCode, self::REDIRECT_CODES, true);
+    }
+
+    private function isExpectedStatus(): bool
+    {
+        return StatusCodes::contains($this->settings->expectedStatuses, $this->statusCode);
     }
 
     private function follow(string $location): void

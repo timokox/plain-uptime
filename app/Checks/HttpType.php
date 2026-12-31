@@ -122,7 +122,7 @@ final readonly class HttpType implements MonitorType
     }
 
     /** @throws CheckFailure "credentials_unreadable", because a check without them would show a wrong result */
-    public function create(array $monitor, Closure $addresses, int $maxSeconds): HttpCheck
+    public function create(array $monitor, Closure $addresses, int $maxSeconds, ?Keyword $keyword = null): HttpCheck
     {
         $credentials = $this->credentials->read($monitor) ?? throw new CheckFailure('credentials_unreadable');
         $settings = new HttpSettings(
@@ -132,6 +132,7 @@ final readonly class HttpType implements MonitorType
             $monitor['settings']['expected_statuses'],
             $monitor['settings']['is_following_redirects'],
             $credentials,
+            $keyword,
         );
 
         return new HttpCheck($settings, $addresses, $this->userAgent, $maxSeconds);

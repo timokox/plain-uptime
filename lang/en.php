@@ -201,7 +201,20 @@ return [
         ],
         'since' => 'since :time (:duration)',
         'state_pending_short' => 'Waiting',
-        'new_text' => 'The address is enough. Everything else has sensible defaults.',
+        'new_text' => 'The target is enough. Everything else has sensible defaults.',
+        'type_label' => 'Kind of check',
+        'type' => [
+            'http' => 'Website',
+            'keyword' => 'Text on a page',
+        ],
+        'what' => [
+            'http' => 'A website or any other address that a browser can open.',
+            'keyword' => 'Whether a certain text is on a page or missing. This also reveals an error page that pretends to be a normal answer.',
+        ],
+        'keyword_mode' => [
+            'present' => 'Outage when the text is missing',
+            'absent' => 'Outage when the text occurs',
+        ],
         'rule' => [
             'label' => 'Counts as down after',
             'one' => 'the first failure',
@@ -216,7 +229,6 @@ return [
         'no_channels' => 'There is no channel yet that tells you about outages.',
         'part' => [
             'what' => 'What should be checked?',
-            'what_text' => 'A website or any other address that a browser can open.',
             'often' => 'How often?',
             'often_text' => 'The shorter the interval, the sooner you hear about an outage.',
             'who' => 'Who is notified?',
@@ -242,6 +254,10 @@ return [
             'channels' => 'Channels',
             'url' => 'Address (URL)',
             'url_hint' => 'For example www.example.org or https://www.example.org/shop',
+            'keyword' => 'Text to look for',
+            'keyword_hint' => 'Searches the source of the page, at most the first megabyte. Text added by JavaScript is not found.',
+            'keyword_mode' => 'Condition',
+            'is_case_sensitive' => 'Match upper and lower case',
             'method' => 'Method',
             'method_hint' => 'GET is right for an ordinary website.',
             'interval' => 'Interval',
@@ -294,6 +310,7 @@ return [
             'confirm_failures' => 'Please enter a whole number from 1 to 10.',
             'expected_statuses' => 'Please enter codes from 200 to 599 or ranges, separated by commas.',
             'url_invalid' => 'This is not a valid address.',
+            'keyword' => 'The text can have at most 200 characters and no control characters.',
             'url_scheme' => 'The address has to start with http:// or https://.',
             'url_credentials' => 'Please enter the user name and password below, not in the address.',
             'url_host' => 'The host name is not valid. Domains with accented letters need the form with xn--.',
@@ -551,6 +568,8 @@ return [
         'milliseconds' => ':count ms',
         'error' => [
             'status' => 'The status code is not one of those expected.',
+            'keyword_missing' => 'The answer does not contain the text.',
+            'keyword_found' => 'The answer contains the unwanted text.',
             'dns' => 'The host name was not found.',
             'connect' => 'No connection could be made. Either the target does not answer, or your host blocks outgoing connections to this port.',
             'timeout' => 'The target did not answer within the time limit.',

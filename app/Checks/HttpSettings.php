@@ -18,5 +18,7 @@ final readonly class HttpSettings
         public string $expectedStatuses = StatusCodes::DEFAULT,
         public bool $isFollowingRedirects = true,
         #[SensitiveParameter] public Credentials $credentials = new Credentials(),
+        /** Without it, the answer is not read beyond the headers. */
+        public ?Keyword $keyword = null,
     ) {}
 }

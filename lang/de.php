@@ -201,7 +201,20 @@ return [
         ],
         'since' => 'seit :time (:duration)',
         'state_pending_short' => 'Wartet',
-        'new_text' => 'Die Adresse genügt. Alles andere ist sinnvoll voreingestellt.',
+        'new_text' => 'Das Ziel genügt. Alles andere ist sinnvoll voreingestellt.',
+        'type_label' => 'Art der Prüfung',
+        'type' => [
+            'http' => 'Website',
+            'keyword' => 'Text auf einer Seite',
+        ],
+        'what' => [
+            'http' => 'Eine Website oder jede andere Adresse, die ein Browser öffnen kann.',
+            'keyword' => 'Ob ein bestimmter Text auf einer Seite steht oder fehlt. So fällt auch eine Fehlerseite auf, die sich als normale Antwort ausgibt.',
+        ],
+        'keyword_mode' => [
+            'present' => 'Ausfall, wenn der Text fehlt',
+            'absent' => 'Ausfall, wenn der Text vorkommt',
+        ],
         'rule' => [
             'label' => 'Ausfall gilt nach',
             'one' => 'dem ersten Fehler',
@@ -216,7 +229,6 @@ return [
         'no_channels' => 'Es gibt noch keinen Kanal, über den Sie von Ausfällen erfahren.',
         'part' => [
             'what' => 'Was soll geprüft werden?',
-            'what_text' => 'Eine Website oder jede andere Adresse, die ein Browser öffnen kann.',
             'often' => 'Wie oft?',
             'often_text' => 'Je kürzer der Abstand, desto früher erfahren Sie von einem Ausfall.',
             'who' => 'Wer wird benachrichtigt?',
@@ -242,6 +254,10 @@ return [
             'channels' => 'Kanäle',
             'url' => 'Adresse (URL)',
             'url_hint' => 'Zum Beispiel www.example.org oder https://www.example.org/shop',
+            'keyword' => 'Gesuchter Text',
+            'keyword_hint' => 'Durchsucht wird der Quelltext der Seite, höchstens das erste Megabyte. Was erst JavaScript einfügt, wird nicht gefunden.',
+            'keyword_mode' => 'Bedingung',
+            'is_case_sensitive' => 'Gross- und Kleinschreibung beachten',
             'method' => 'Methode',
             'method_hint' => 'Für eine normale Website ist GET richtig.',
             'interval' => 'Intervall',
@@ -294,6 +310,7 @@ return [
             'confirm_failures' => 'Bitte geben Sie eine ganze Zahl von 1 bis 10 ein.',
             'expected_statuses' => 'Bitte geben Sie Codes von 200 bis 599 oder Bereiche ein, getrennt durch Kommas.',
             'url_invalid' => 'Das ist keine gültige Adresse.',
+            'keyword' => 'Der Text darf höchstens 200 Zeichen lang sein und keine Steuerzeichen enthalten.',
             'url_scheme' => 'Die Adresse muss mit http:// oder https:// beginnen.',
             'url_credentials' => 'Bitte tragen Sie Benutzername und Passwort unten ein, nicht in der Adresse.',
             'url_host' => 'Der Hostname ist ungültig. Domains mit Umlauten brauchen die Schreibweise mit xn--.',
@@ -551,6 +568,8 @@ return [
         'milliseconds' => ':count ms',
         'error' => [
             'status' => 'Der Statuscode gehört nicht zu den erwarteten.',
+            'keyword_missing' => 'Der gesuchte Text kommt in der Antwort nicht vor.',
+            'keyword_found' => 'Der unerwünschte Text kommt in der Antwort vor.',
             'dns' => 'Der Hostname wurde nicht gefunden.',
             'connect' => 'Es kam keine Verbindung zustande. Entweder antwortet das Ziel nicht, oder Ihr Hoster sperrt ausgehende Verbindungen zu diesem Port.',
             'timeout' => 'Das Ziel hat nicht innerhalb des Zeitlimits geantwortet.',

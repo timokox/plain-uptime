@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Checks\Credentials;
 use App\Checks\CredentialStore;
 use App\Checks\HttpSettings;
+use App\Checks\KeywordType;
 use App\Checks\ManualCheck;
 use App\Checks\MonitorForm;
 use App\Checks\MonitorLifecycle;
@@ -204,7 +205,8 @@ final class MonitorController
                 array_keys($stored->headers ?? []),
             ),
             'isUnreadable' => $monitor !== null && $stored === null,
-            'methods' => HttpSettings::METHODS,
+            'methods' => $type === 'keyword' ? KeywordType::METHODS : HttpSettings::METHODS,
+            'keywordModes' => KeywordType::MODES,
             'groups' => $this->monitors->groups(),
             'intervals' => MonitorForm::INTERVALS,
             'reminders' => MonitorForm::REMINDERS,

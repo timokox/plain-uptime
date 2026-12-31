@@ -10,6 +10,8 @@ declare(strict_types=1);
 //   /with-secrets      200 when the test credentials arrive, otherwise 401
 //   /without-secrets   200 when no credentials arrive, otherwise 400
 //   /flaky/name        500 for the first request with this name, then 200
+//   /text/gzip?body=   this body, compressed if asked for in the address, after ?before= other bytes
+//   /cut               200 with a body that ends too early
 //   /endless           200 with a body that does not end
 
 if (PHP_SAPI !== 'cli-server') {
@@ -43,6 +45,18 @@ switch ($action) {
     case 'flaky':
         // mkdir() succeeds only once.
         http_response_code(@mkdir(sys_get_temp_dir() . '/flaky-' . basename($value)) ? 500 : 200);
+        break;
+    case 'text':
+        header('Content-Type: ' . ($_GET['type'] ?? 'text/html'));
+        $body = str_repeat('-', (int) ($_GET['before'] ?? 0)) . $_GET['body'];
+        if ($value === 'gzip') {
+            header('Content-Encoding: gzip');
+            $body = gzencode($body);
+        }
+        echo $body;
+        exit;
+    case 'cut':
+        header('Content-Length: 100');
         break;
     case 'endless':
         while (!connection_aborted()) {

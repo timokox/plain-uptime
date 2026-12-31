@@ -34,6 +34,7 @@ $reminderTexts = array_map(
     $reminders,
 );
 $methodTexts = array_map(static fn (string $method): string => t("monitors.method.$method"), $methods);
+$keywordTexts = array_map(static fn (string $mode): string => t("monitors.keyword_mode.$mode"), $keywordModes);
 // An error must not hide behind the closed part.
 $advanced = ['method', 'expected_statuses', 'timeout', 'confirm_failures', 'username', 'password'];
 $isAdvancedOpen = array_filter(
@@ -53,6 +54,14 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
         </div>
     </header>
 
+    <?php if ($isNew): ?>
+    <nav class="choice" aria-label="<?= e(t('monitors.type_label')) ?>">
+        <?php foreach ($types as $name): ?>
+        <a href="<?= e(url('/monitors/new', ['type' => $name])) ?>"<?php if ($name === $type): ?> aria-current="true"<?php endif; ?>><?= e(t("monitors.type.$name")) ?></a>
+        <?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
+
     <?php if ($errors !== []): ?>
     <?= $view->partial('alert', ['kind' => 'error', 'text' => t('monitors.invalid')]) ?>
     <?php endif; ?>
@@ -62,13 +71,24 @@ $intervalTexts = array_map(static fn (int $seconds): string => t("monitors.inter
 
     <form class="box" method="post" action="<?= e(url($address)) ?>" novalidate>
         <?= $view->partial('csrf') ?>
+        <?php if ($isNew): ?>
+        <input type="hidden" name="type" value="<?= e($type) ?>">
+        <?php endif; ?>
         <section class="part" aria-labelledby="what-title">
             <div class="part__why">
                 <h2 id="what-title"><?= e(t('monitors.part.what')) ?></h2>
-                <p class="small muted"><?= e(t('monitors.part.what_text')) ?></p>
+                <p class="small muted"><?= e(t("monitors.what.$type")) ?></p>
             </div>
             <div class="part__fields">
                 <?= $field('url', ['type' => 'url', 'hint' => t('monitors.field.url_hint'), 'isFocused' => $firstError === 'url' || ($isNew && $firstError === null)]) ?>
+                <?php if ($type === 'keyword'): ?>
+                <?= $field('keyword', ['hint' => t('monitors.field.keyword_hint')]) ?>
+                <?= $select('keyword_mode', array_combine($keywordModes, $keywordTexts)) ?>
+                <label class="checkbox">
+                    <input type="checkbox" name="is_case_sensitive" value="1"<?php if ($input['is_case_sensitive']): ?> checked<?php endif; ?>>
+                    <span><?= e(t('monitors.field.is_case_sensitive')) ?></span>
+                </label>
+                <?php endif; ?>
                 <?= $field('name', ['isRequired' => false, 'hint' => t('monitors.field.name_hint')]) ?>
                 <?= $field('group', ['isRequired' => false, 'hint' => t('monitors.field.group_hint'), 'suggestions' => $groups]) ?>
             </div>

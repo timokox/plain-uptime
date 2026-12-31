@@ -21,6 +21,7 @@ abstract class CurlCheck implements Check
         CURLE_SSL_CACERT => 'tls_certificate',
         CURLE_GOT_NOTHING => 'no_answer',
         CURLE_RECV_ERROR => 'no_answer',
+        CURLE_PARTIAL_FILE => 'no_answer',
         CURLE_ABORTED_BY_CALLBACK => 'blocked_address',
     ];
 

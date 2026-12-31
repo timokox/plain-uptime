@@ -57,6 +57,31 @@ final readonly class Package
     }
 
     /**
+     * Files that would end up in the ZIP although they were never added to Git, such as a draft in docs/. The names
+     * are looked up in the index of Git, because running the git command is not an option here. An index that cannot
+     * be read or that has a compressed format makes files look unknown, never the other way round.
+     *
+     * @return list<string> empty as well when the project is no Git checkout
+     */
+    public function untracked(): array
+    {
+        $git = "{$this->root}/.git";
+        if (!file_exists($git)) {
+            return [];
+        }
+        if (is_file($git)) {
+            // A linked worktree only has a file that names the real directory.
+            $git = trim(substr((string) file_get_contents($git), strlen('gitdir:')));
+        }
+        $index = is_file("{$git}/index") ? (string) file_get_contents("{$git}/index") : '';
+
+        return array_values(array_filter(
+            $this->files(),
+            static fn (string $file): bool => !str_contains($index, "{$file}\0"),
+        ));
+    }
+
+    /**
      * @param string $target must not exist yet
      * @return int number of files
      */

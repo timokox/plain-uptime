@@ -40,6 +40,11 @@ if (file_exists($target)) {
     $fail("{$target} exists already. Delete it or raise the version in config/app.php.");
 }
 
-$count = new Package($root, $name)->write($target);
+$package = new Package($root, $name);
+$untracked = $package->untracked();
+if ($untracked !== []) {
+    $fail("These files are not in Git and would end up in the ZIP file:\n" . implode("\n", $untracked));
+}
+$count = $package->write($target);
 
 echo "{$target}\n{$count} files, ", number_format((int) filesize($target) / 1000), " KB\nSHA-256: ", hash_file('sha256', $target), PHP_EOL;

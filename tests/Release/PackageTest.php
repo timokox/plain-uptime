@@ -51,6 +51,20 @@ return [
         assertThrows(RuntimeException::class, fn () => new Package($directory, 'x')->files());
     }),
 
+    'finds files that were never added to Git' => fn () => $withProject(function (string $directory): void {
+        $package = new Package($directory, 'x');
+        file_put_contents($directory . '/.git/index', 'DIRC' . implode("\0", $package->files()) . "\0");
+        assertSame([], $package->untracked());
+
+        file_put_contents($directory . '/docs/draft.md', 'x');
+        assertSame(['docs/draft.md'], $package->untracked());
+
+        rename($directory . '/.git', $directory . '/elsewhere');
+        assertSame([], $package->untracked());
+        file_put_contents($directory . '/.git', "gitdir: {$directory}/elsewhere\n");
+        assertSame(['docs/draft.md'], $package->untracked());
+    }),
+
     'writes one folder with usable permissions and never replaces a file' => fn () => $withProject(function (string $directory): void {
         if (!class_exists(ZipArchive::class)) {
             throw new SkippedTest('the PHP extension zip is missing');

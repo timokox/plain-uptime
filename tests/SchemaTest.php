@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Core\Db;
+use App\Core\Lock;
+use App\Core\Migrator;
 
 $user = [
     'username' => 'admin', 'email' => 'admin@example.org', 'password_hash' => 'x',
@@ -21,11 +23,43 @@ return [
             [
                 'checks_monitor_id_checked_at', 'incidents_monitor_id_started_at', 'incidents_open', 'incidents_started_at',
                 'login_attempts_attempted_at', 'login_attempts_bucket_attempted_at', 'monitor_channels_channel_id',
-                'monitors_next_check_at', 'outbox_incident_id', 'outbox_message', 'outbox_monitor_id', 'outbox_status_next_attempt_at',
+                'monitors_heartbeat_token', 'monitors_next_check_at', 'outbox_incident_id', 'outbox_message', 'outbox_monitor_id', 'outbox_status_next_attempt_at',
                 'password_resets_user_id', 'stats_hourly_hour_start',
             ],
             $names('index'),
         );
+    }),
+
+    'the outbox keeps its messages and its counter when it is rebuilt' => fn () => withTempDir(function (string $directory) use ($monitor): void {
+        $source = dirname(__DIR__) . '/migrations';
+        $isOld = static fn (string $name): bool => preg_match('/\A00[1-7]_/', $name) === 1;
+        foreach (array_filter(scandir($source), $isOld) as $name) {
+            copy("{$source}/{$name}", "{$directory}/{$name}");
+        }
+        $db = Db::open("{$directory}/data.sqlite");
+        $migrator = new Migrator($db, $directory, new Lock($directory, 'migrate'));
+        $migrator->run(1);
+        $db->insert('monitors', $monitor);
+        $db->insert('incidents', ['monitor_id' => 1, 'started_at' => 1, 'cause' => 'timeout']);
+        $channel = addTestChannel($db, [1]);
+        $message = ['channel_id' => $channel, 'monitor_id' => 1, 'incident_id' => 1, 'payload' => '{"a":"ä"}', 'next_attempt_at' => 5, 'created_at' => 4];
+        $db->insert('outbox', [...$message, 'id' => 7, 'event' => 'monitor.down', 'status' => 'sent', 'attempts' => 2, 'sent_at' => 6]);
+        $db->insert('outbox', [...$message, 'id' => 9, 'event' => 'monitor.up', 'error' => 'timeout', 'error_detail' => 'x']);
+        $db->insert('outbox', [...$message, 'id' => 40, 'event' => 'monitor.reminder', 'sequence' => 60]);
+        $db->run('DELETE FROM outbox WHERE id = 40');
+        $rows = $db->all('SELECT * FROM outbox ORDER BY id');
+
+        copy("{$source}/008_expiry_and_heartbeats.php", "{$directory}/008_expiry_and_heartbeats.php");
+        assertSame(['008_expiry_and_heartbeats'], $migrator->run(2));
+
+        assertSame($rows, $db->all('SELECT * FROM outbox ORDER BY id'));
+        assertThrows(PDOException::class, fn () => $db->insert('outbox', [...$message, 'event' => 'monitor.down']));
+        assertSame(41, $db->insert('outbox', [...$message, 'incident_id' => null, 'event' => 'monitor.expiring']), 'no ID is used twice');
+        assertSame([null, null], array_values($db->one('SELECT heartbeat_token, expires_at FROM monitors')));
+        $db->run('DELETE FROM incidents');
+        assertSame([41], array_column($db->all('SELECT id FROM outbox'), 'id'));
+        $db->run('DELETE FROM monitors');
+        assertSame(0, $db->value('SELECT COUNT(*) FROM outbox'));
     }),
 
     'user names are unique regardless of case' => fn () => withMigratedDb(function (Db $db) use ($user): void {

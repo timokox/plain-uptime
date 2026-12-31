@@ -166,6 +166,14 @@ Every message is a POST request with JSON. Any status from 200 to 299 counts as 
 
 With a signing key, the header `X-Signature-256` contains `sha256=` and the HMAC-SHA256 of the request body as a hexadecimal number. Calculate it over the unchanged body and compare the two in constant time, in PHP with `hash_equals()`.
 
+## Maintenance windows
+
+Under “Settings”, “Maintenance” you plan work: once (30 days at most), or repeated daily, weekly or monthly (24 hours at most). A window applies to single monitors and to groups. For a group, the monitors that belong to it at the time of the maintenance count. If you rename a group, choose the new name in the window as well.
+
+During maintenance the checks go on, but outages send no message and do not count towards the uptime. An outage that lasts beyond the end is reported afterwards. A monitor that was down before stays down; if it recovers during the maintenance, you are told at once. A heartbeat that is missing during maintenance is excused. The next one has to come within the interval and the grace period after the end, so for daily jobs an alarm can come about a day later.
+
+Windows never work backwards: creating, changing and deleting them applies from the moment you save. The time of day belongs to the time zone of the window and stays the same when the clocks change.
+
 ## Status pages
 
 Under “Settings”, “Status pages” you create public pages at `/status/<name>`. They show the overall state, 90 days of uptime for each monitor (days in UTC) and the outages of the last 30 days. Visitors need no login and no JavaScript, and there are no cookies unless the page has a password.
@@ -175,6 +183,8 @@ You choose the monitors, their order and a **public name** for each. Only this n
 A day is yellow if at least one check failed, and red if less than 95 % of the checks succeeded. Paused monitors do not count towards the overall state. If the cron job has stopped, the page says that the state is unknown.
 
 Pages are stored for 30 seconds in `storage/cache/`, so many visitors cause little load, and a new outage may appear up to a minute late because browsers keep the page for 30 seconds as well. The form also shows the code of a **badge**, a small picture with the overall state for your website.
+
+**Maintenance:** During a maintenance window the page shows the services concerned as “Under maintenance”. If the announcement is switched on in the window, the period is shown as well, up to 7 days ahead. The name of the window never appears. To explain something, write a message.
 
 **Messages:** On the page of a status page you can write messages, for example about a problem that the checks do not see, and add updates to them. As long as a message is open, the page does not say that everything is available. The stage “Resolved” closes it, and it stays visible for 30 more days. Published texts cannot be edited, only deleted together with the whole message.
 

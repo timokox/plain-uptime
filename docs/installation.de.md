@@ -166,6 +166,14 @@ Jede Nachricht ist eine POST-Anfrage mit JSON. Jeder Status von 200 bis 299 gilt
 
 Mit einem Schlüssel für die Signatur enthält der Header `X-Signature-256` den Wert `sha256=` und den HMAC-SHA256 des Inhalts als Hexadezimalzahl. Berechnen Sie ihn über den unveränderten Inhalt und vergleichen Sie beide in konstanter Zeit, in PHP mit `hash_equals()`.
 
+## Wartungsfenster
+
+Unter „Einstellungen“, „Wartung“ planen Sie Arbeiten: einmalig (höchstens 30 Tage) oder täglich, wöchentlich oder monatlich wiederkehrend (höchstens 24 Stunden). Ein Fenster gilt für einzelne Monitore und für Gruppen. Bei einer Gruppe zählen die Monitore, die zum Zeitpunkt der Wartung dazugehören. Benennen Sie eine Gruppe um, müssen Sie den neuen Namen auch im Fenster auswählen.
+
+Während der Wartung laufen die Prüfungen weiter, aber Ausfälle lösen keine Nachricht aus und zählen nicht zur Verfügbarkeit. Dauert ein Ausfall über das Ende hinaus, wird er danach gemeldet. War ein Monitor schon vorher ausgefallen, bleibt er es; ist er während der Wartung wieder erreichbar, erhalten Sie die Entwarnung sofort. Ein Heartbeat, der in der Wartung ausbleibt, gilt als entschuldigt. Der nächste muss innerhalb von Intervall und Karenz nach dem Ende kommen, deshalb kann ein Alarm bei täglichen Aufgaben rund einen Tag später kommen.
+
+Fenster wirken nie rückwirkend: Anlegen, Ändern und Löschen gelten ab dem Speichern. Die Uhrzeit bezieht sich auf die Zeitzone des Fensters und bleibt bei der Zeitumstellung gleich.
+
 ## Statusseiten
 
 Unter „Einstellungen“, „Statusseiten“ legen Sie öffentliche Seiten unter `/status/<name>` an. Sie zeigen den Gesamtstatus, die Verfügbarkeit jedes Monitors über 90 Tage (Tage in UTC) und die Ausfälle der letzten 30 Tage. Besucher brauchen keine Anmeldung und kein JavaScript, und Cookies gibt es nur bei Seiten mit Passwort.
@@ -175,6 +183,8 @@ Sie wählen die Monitore, ihre Reihenfolge und für jeden einen **öffentlichen 
 Ein Tag ist gelb, wenn mindestens eine Prüfung fehlgeschlagen ist, und rot, wenn weniger als 95 % der Prüfungen erfolgreich waren. Pausierte Monitore zählen nicht zum Gesamtstatus. Läuft der Cronjob nicht mehr, meldet die Seite einen unbekannten Status.
 
 Die Seiten werden 30 Sekunden in `storage/cache/` zwischengespeichert, damit viele Besucher wenig Last erzeugen. Weil auch Browser sie 30 Sekunden behalten, kann ein neuer Ausfall bis zu einer Minute später erscheinen. Das Formular zeigt außerdem den Code für ein **Badge**, ein kleines Bild mit dem Gesamtstatus für Ihre Website.
+
+**Wartung:** Während eines Wartungsfensters zeigt die Seite die betroffenen Dienste als „In Wartung“. Ist die Ankündigung im Fenster eingeschaltet, steht dort außerdem der Zeitraum, bis zu 7 Tage im Voraus. Die Bezeichnung des Fensters erscheint nie. Wenn Sie etwas erklären möchten, schreiben Sie eine Meldung.
 
 **Meldungen:** Auf der Seite einer Statusseite schreiben Sie Meldungen, zum Beispiel zu einer Störung, die die Prüfungen nicht erkennen, und ergänzen sie um Aktualisierungen. Solange eine Meldung offen ist, meldet die Seite nicht, dass alles verfügbar ist. Der Stand „Behoben“ schließt sie, danach bleibt sie noch 30 Tage sichtbar. Veröffentlichte Texte lassen sich nicht ändern, nur mit der ganzen Meldung löschen.
 

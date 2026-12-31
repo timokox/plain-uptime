@@ -145,11 +145,11 @@ function testMaintenance(Db $db): Maintenance
 }
 
 /** Adds a single maintenance window. */
-function addTestWindow(Db $db, int $monitorId, int $start, int $end): int
+function addTestWindow(Db $db, int $monitorId, int $start, int $end, bool $isAnnounced = true): int
 {
     return new MaintenanceRepo($db)->create([
-        'name' => 'Work', 'repetition' => 'once', 'timezone' => 'UTC', 'starts_at' => $start, 'ends_at' => $end,
-        'start_minute' => null, 'duration_minutes' => null, 'weekdays' => [], 'month_day' => null, 'is_announced' => 1,
+        'name' => 'secret work', 'repetition' => 'once', 'timezone' => 'UTC', 'starts_at' => $start, 'ends_at' => $end,
+        'start_minute' => null, 'duration_minutes' => null, 'weekdays' => [], 'month_day' => null, 'is_announced' => (int) $isAnnounced,
     ], [$monitorId], [], 0);
 }
 

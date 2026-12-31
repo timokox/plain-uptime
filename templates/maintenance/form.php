@@ -80,6 +80,14 @@ $weekdayTexts = array_map(static fn (int $day): string => t("maintenance.weekday
         <?php endif; ?>
         <?= $list('monitors', $monitors, $input['monitors'], null) ?>
 
+        <div class="field">
+            <label class="checkbox">
+                <input type="checkbox" name="is_announced" value="1"<?php if ($input['is_announced'] === 1): ?> checked<?php endif; ?> aria-describedby="is_announced-hint">
+                <span><?= e(t('maintenance.field.is_announced')) ?></span>
+            </label>
+            <p class="field__hint" id="is_announced-hint"><?= e(t('maintenance.field.is_announced_hint', ['days' => $announcedDays])) ?></p>
+        </div>
+
         <div class="actions">
             <button class="button" type="submit"><?= e(t($isNew ? 'maintenance.create' : 'monitors.save')) ?></button>
             <a class="button is-secondary" href="<?= e(url('/maintenance')) ?>"><?= e(t('monitors.cancel')) ?></a>

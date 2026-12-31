@@ -33,6 +33,7 @@ final class MaintenanceForm
             'weekdays' => [],
             'monitors' => [],
             'groups' => [],
+            'is_announced' => 1,
         ]);
     }
 
@@ -69,6 +70,7 @@ final class MaintenanceForm
             'month_day' => $text('month_day'),
             'monitors' => array_values(array_intersect($monitorIds, ChannelForm::ids($post['monitors'] ?? null))),
             'groups' => array_values(array_filter($groups, static fn (string $group): bool => in_array($group, $chosenGroups, true))),
+            'is_announced' => (int) (($post['is_announced'] ?? null) === '1'),
         ];
         $isKnownZone = in_array($input['timezone'], DateTimeZone::listIdentifiers(), true);
         $zone = Schedule::zone($input['timezone']);
@@ -146,7 +148,7 @@ final class MaintenanceForm
             'duration_minutes' => $isOnce ? null : (int) $input['duration_minutes'],
             'weekdays' => $input['repetition'] === Schedule::WEEKLY ? $input['weekdays'] : [],
             'month_day' => $input['repetition'] === Schedule::MONTHLY ? (int) $input['month_day'] : null,
-            'is_announced' => 1,
+            'is_announced' => $input['is_announced'],
         ];
     }
 

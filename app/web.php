@@ -272,7 +272,10 @@ if ($isInstalled) {
         $router->post('/channels/{id}/templates', $templates->save(...));
         $router->get('/channels/{id}/delete', $channels->showDelete(...));
         $router->post('/channels/{id}/delete', $channels->delete(...));
-        $maintenance = new MaintenanceController($view, $maintenanceRepo, $monitorRepo, $user, $now);
+        $statusPageRepo = new StatusPageRepo($db);
+        $statusMessageRepo = new StatusMessageRepo($db);
+        $pageCache = new PageCache($root . '/storage/cache', $root . '/storage/locks');
+        $maintenance = new MaintenanceController($view, $maintenanceRepo, $monitorRepo, $statusPageRepo, $pageCache, $user, $now);
         $router->get('/maintenance', $maintenance->index(...));
         $router->post('/maintenance', $maintenance->create(...));
         $router->get('/maintenance/new', $maintenance->showNew(...));
@@ -282,9 +285,6 @@ if ($isInstalled) {
         $router->post('/maintenance/{id}/delete', $maintenance->delete(...));
         $router->get('/mail', $mail->show(...));
         $router->post('/mail', $mail->save(...));
-        $statusPageRepo = new StatusPageRepo($db);
-        $statusMessageRepo = new StatusMessageRepo($db);
-        $pageCache = new PageCache($root . '/storage/cache', $root . '/storage/locks');
         $statusPages = new StatusPageController(
             $view,
             $statusPageRepo,

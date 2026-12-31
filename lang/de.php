@@ -715,6 +715,8 @@ return [
             'groups' => 'Gruppen',
             'groups_hint' => 'Gilt für alle Monitore, die zum Zeitpunkt der Wartung in der Gruppe sind.',
             'monitors' => 'Einzelne Monitore',
+            'is_announced' => 'Auf Statusseiten ankündigen',
+            'is_announced_hint' => 'Besucher sehen den Zeitraum und die öffentlichen Namen, bis zu :days Tage vorher. Auch ohne Ankündigung zeigt eine Statusseite betroffene Dienste während der Wartung als „In Wartung“.',
         ],
         'error' => [
             'repetition' => 'Bitte wählen Sie eine Wiederholung.',
@@ -763,6 +765,9 @@ return [
         'delete_text' => 'Die Meldung verschwindet mit allen Aktualisierungen von der Statusseite.',
     ],
     'status' => [
+        'maintenance' => 'Wartungsarbeiten',
+        'maintenance_running' => 'Läuft seit :start, bis :end',
+        'maintenance_planned' => 'Geplant: :start bis :end',
         'messages_open' => 'Aktuelle Meldungen',
         'messages_resolved' => 'Behobene Meldungen der letzten :days Tage',
         'stage' => [
@@ -775,6 +780,7 @@ return [
             'up' => 'Alle Dienste sind verfügbar',
             'partial' => 'Einige Dienste sind gestört',
             'down' => 'Alle Dienste sind gestört',
+            'maintenance' => 'Zurzeit finden Wartungsarbeiten statt',
             'unknown' => 'Der Status ist zurzeit unbekannt',
         ],
         'badge' => [
@@ -782,11 +788,13 @@ return [
             'up' => 'verfügbar',
             'partial' => 'teilweise gestört',
             'down' => 'gestört',
+            'maintenance' => 'in Wartung',
             'unknown' => 'unbekannt',
         ],
         'state' => [
             'up' => 'Verfügbar',
             'down' => 'Gestört',
+            'maintenance' => 'In Wartung',
             'paused' => 'Pausiert',
             'pending' => 'Noch nicht geprüft',
             'unknown' => 'Unbekannt',

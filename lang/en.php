@@ -715,6 +715,8 @@ return [
             'groups' => 'Groups',
             'groups_hint' => 'Applies to all monitors that are in the group at the time of the maintenance.',
             'monitors' => 'Single monitors',
+            'is_announced' => 'Announce on status pages',
+            'is_announced_hint' => 'Visitors see the period and the public names, up to :days days ahead. Even without an announcement, a status page shows the services as “Under maintenance” during that time.',
         ],
         'error' => [
             'repetition' => 'Please choose a repetition.',
@@ -763,6 +765,9 @@ return [
         'delete_text' => 'The message disappears from the status page together with all of its updates.',
     ],
     'status' => [
+        'maintenance' => 'Maintenance',
+        'maintenance_running' => 'In progress since :start, until :end',
+        'maintenance_planned' => 'Planned: :start to :end',
         'messages_open' => 'Current messages',
         'messages_resolved' => 'Messages resolved in the last :days days',
         'stage' => [
@@ -775,6 +780,7 @@ return [
             'up' => 'All services are available',
             'partial' => 'Some services are disrupted',
             'down' => 'All services are disrupted',
+            'maintenance' => 'Maintenance is in progress',
             'unknown' => 'The status is currently unknown',
         ],
         'badge' => [
@@ -782,11 +788,13 @@ return [
             'up' => 'available',
             'partial' => 'partly disrupted',
             'down' => 'disrupted',
+            'maintenance' => 'maintenance',
             'unknown' => 'unknown',
         ],
         'state' => [
             'up' => 'Available',
             'down' => 'Disrupted',
+            'maintenance' => 'Under maintenance',
             'paused' => 'Paused',
             'pending' => 'Not checked yet',
             'unknown' => 'Unknown',

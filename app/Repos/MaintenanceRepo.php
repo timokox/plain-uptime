@@ -99,6 +99,7 @@ final class MaintenanceRepo
         return $this->db->transaction(function () use ($values, $monitorIds, $groups, $now): int {
             $id = $this->db->insert('maintenance_windows', [...self::encode($values), 'created_at' => $now]);
             $this->assign($id, $monitorIds, $groups);
+            $this->touchPages();
 
             return $id;
         });
@@ -123,12 +124,22 @@ final class MaintenanceRepo
             $this->db->run('DELETE FROM maintenance_monitors WHERE maintenance_window_id = :id', ['id' => $id]);
             $this->db->run('DELETE FROM maintenance_groups WHERE maintenance_window_id = :id', ['id' => $id]);
             $this->assign($id, $monitorIds, $groups);
+            $this->touchPages();
         });
     }
 
     public function delete(int $id): void
     {
-        $this->db->run('DELETE FROM maintenance_windows WHERE id = :id', ['id' => $id]);
+        $this->db->transaction(function () use ($id): void {
+            $this->db->run('DELETE FROM maintenance_windows WHERE id = :id', ['id' => $id]);
+            $this->touchPages();
+        });
+    }
+
+    /** Makes the stored copies of all status pages invalid: which ones show a monitor of the window may have changed. */
+    private function touchPages(): void
+    {
+        $this->db->run('UPDATE status_pages SET revision = revision + 1');
     }
 
     /**

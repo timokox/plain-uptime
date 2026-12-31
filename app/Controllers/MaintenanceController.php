@@ -11,6 +11,9 @@ use App\Maintenance\Schedule;
 use App\Notify\ChannelForm;
 use App\Repos\MaintenanceRepo;
 use App\Repos\MonitorRepo;
+use App\Repos\StatusPageRepo;
+use App\Status\PageCache;
+use App\Status\StatusReport;
 use DateTimeZone;
 
 /** Pages to list, create, change and delete maintenance windows. */
@@ -23,6 +26,8 @@ final class MaintenanceController
         private readonly View $view,
         private readonly MaintenanceRepo $windows,
         private readonly MonitorRepo $monitors,
+        private readonly StatusPageRepo $pages,
+        private readonly PageCache $cache,
         private readonly array $user,
         private readonly int $now,
     ) {}
@@ -81,6 +86,7 @@ final class MaintenanceController
     public function delete(array $params): string
     {
         $this->windows->delete($this->window($params)['id']);
+        $this->forgetPages();
 
         return redirect(url('/maintenance', ['notice' => 'deleted']));
     }
@@ -102,6 +108,7 @@ final class MaintenanceController
         } else {
             $this->windows->update($window['id'], $values, $input['monitors'], $input['groups']);
         }
+        $this->forgetPages();
 
         return redirect(url('/maintenance', ['notice' => $window === null ? 'created' : 'changed']));
     }
@@ -126,6 +133,7 @@ final class MaintenanceController
             'emptyGroups' => array_values(array_diff($window['groups'] ?? [], $this->monitors->groups())),
             'repetitions' => Schedule::REPETITIONS,
             'maxDuration' => Schedule::MAX_DURATION_MINUTES,
+            'announcedDays' => StatusReport::ANNOUNCED_DAYS,
             'timezones' => DateTimeZone::listIdentifiers(),
         ]);
     }
@@ -150,6 +158,14 @@ final class MaintenanceController
         $ids = ChannelForm::ids([$params['id']]);
 
         return ($ids === [] ? null : $this->windows->find($ids[0])) ?? throw new HttpException(404);
+    }
+
+    /** The copies are invalid already, this only removes the files. */
+    private function forgetPages(): void
+    {
+        foreach ($this->pages->all() as $page) {
+            $this->cache->forget($page['id']);
+        }
     }
 
     private static function notice(): ?string

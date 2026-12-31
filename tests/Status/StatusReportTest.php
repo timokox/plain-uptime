@@ -29,7 +29,7 @@ $with = static fn (callable $test) => withMigratedDb(static function (Db $db) us
             $db->insert('checks', ['monitor_id' => $monitor, 'checked_at' => $at + $i, 'is_ok' => (int) ($i < $good), 'error' => 'secret_error', 'detail' => 'secret detail']);
         }
     };
-    $test(new StatusReport($pages, new StatusMessageRepo($db), $statistics, $runs), $id, $add, $db, $statistics, $runs);
+    $test(new StatusReport($pages, new StatusMessageRepo($db), $statistics, $runs, testMaintenance($db)), $id, $add, $db, $statistics, $runs);
 });
 
 return [
@@ -45,6 +45,38 @@ return [
         assertSame(Health::Unknown, $of([]));
         assertSame(Health::Unknown, $of(['up', 'down'], false));
     },
+
+    'maintenance counts as neither up nor down' => function (): void {
+        $of = static fn (array $states, bool $isCurrent = true, bool $hasMessage = false): Health => Health::of($states, $isCurrent, $hasMessage);
+        assertSame([Health::Maintenance, Health::Maintenance], [$of(['up', 'maintenance']), $of(['maintenance', 'paused'])]);
+        assertSame([Health::Partial, Health::Partial], [$of(['down', 'maintenance']), $of(['down', 'up', 'maintenance'])]);
+        assertSame([Health::Partial, Health::Unknown], [$of(['maintenance'], true, true), $of(['maintenance'], false)]);
+    },
+
+    'a page shows and announces maintenance with public names only' => fn () => $with(function (StatusReport $report, int $id, $add, Db $db, $statistics, CronRunRepo $runs): void {
+        $week = StatusReport::ANNOUNCED_DAYS * 86_400;
+        addTestWindow($db, 1, TODAY + $week, TODAY + $week + 60);
+        addTestWindow($db, 1, TODAY + 100, TODAY + 200);
+        addTestWindow($db, 1, TODAY + 300, TODAY + 400, isAnnounced: false);
+        addTestWindow($db, 1, TODAY - 200, TODAY - 100);
+        addTestWindow($db, 2, TODAY, TODAY + 1_000);
+        $at = static function (int $second) use ($report, $id, $runs): array {
+            $runs->start('cli', TODAY + $second);
+            $data = $report->of($id, TODAY + $second);
+            assertTrue(!str_contains(json_encode($data, JSON_THROW_ON_ERROR), 'secret'));
+            assertSame($data['health'], $report->health($id, TODAY + $second));
+            return [$data['health'], $data['monitors'][0]['state'], array_map(static fn (array $one): int => $one['start'] - TODAY, $data['maintenance'])];
+        };
+        assertSame([Health::Up, 'up', [100]], $at(-1), 'the other one is more than a week away');
+        assertSame([Health::Up, 'up', [100, $week]], $at(99));
+        assertSame([Health::Maintenance, 'maintenance', [100, $week]], $at(100));
+        assertSame([Health::Maintenance, 'maintenance', [100, $week]], $at(199));
+        assertSame([Health::Up, 'up', [$week]], $at(200));
+        assertSame([Health::Maintenance, 'maintenance', [$week]], $at(300), 'without an announcement');
+        assertSame([['start' => TODAY + $week, 'end' => TODAY + $week + 60, 'names' => ['Website']]], $report->of($id, TODAY + 300)['maintenance']);
+        $db->run("UPDATE monitors SET state = 'down'");
+        assertSame([Health::Down, 'down', [$week]], $at(350));
+    }),
 
     'without the cron job nothing looks fine' => fn () => $with(function (StatusReport $report, int $id, $add, Db $db, $statistics, CronRunRepo $runs): void {
         assertSame(Health::Unknown, $report->health($id, TODAY));

@@ -45,6 +45,33 @@ final readonly class Maintenance
         return array_filter($ends, is_int(...));
     }
 
+    /**
+     * The current or next date of each window that may be announced, for the given monitors only. Says nothing
+     * about the name of the window, which is internal.
+     *
+     * @param list<int> $monitorIds
+     * @param int $until dates that start later are left out
+     * @return list<array{start: int, end: int, monitors: list<int>}> in order, monitors in the order of $monitorIds
+     */
+    public function announced(array $monitorIds, int $now, int $until): array
+    {
+        $dates = [];
+        $byMonitor = $this->windows->byMonitor();
+        foreach ($monitorIds as $monitorId) {
+            foreach ($byMonitor[$monitorId] ?? [] as $window) {
+                if ($window['is_announced'] === 1) {
+                    $dates[$window['id']] ??= ['date' => self::schedule($window)->next($now), 'monitors' => []];
+                    $dates[$window['id']]['monitors'][] = $monitorId;
+                }
+            }
+        }
+        $dates = array_filter($dates, static fn (array $one): bool => $one['date'] !== null && $one['date']['start'] <= $until);
+        $result = array_map(static fn (array $one): array => [...$one['date'], 'monitors' => $one['monitors']], array_values($dates));
+        usort($result, static fn (array $a, array $b): int => [$a['start'], $a['end']] <=> [$b['start'], $b['end']]);
+
+        return $result;
+    }
+
     /** An outage from before the maintenance is still one, and a paused monitor is not checked at all. */
     public static function shownState(string $state, ?int $maintenanceEnd): string
     {

@@ -9,7 +9,7 @@ const NOW = 1_798_804_800;
 
 $post = [
     'name' => ' Updates ', 'repetition' => 'once', 'timezone' => 'Europe/Berlin', 'starts_at' => '2027-01-02T22:00',
-    'ends_at' => '2027-01-03T01:30', 'start_time' => '', 'duration_minutes' => '', 'month_day' => '', 'monitors' => ['2', '9'], 'groups' => ['2024', 'gone'],
+    'ends_at' => '2027-01-03T01:30', 'start_time' => '', 'duration_minutes' => '', 'month_day' => '', 'monitors' => ['2', '9'], 'groups' => ['2024', 'gone'], 'is_announced' => '1',
 ];
 $validate = static fn (array $changes = []): array => MaintenanceForm::validate($changes + $post, [1, 2], ['2024', 'Web'], NOW);
 $errors = static fn (array $changes): array => $validate($changes)['errors'];
@@ -25,6 +25,14 @@ return [
         assertSame([[2], ['2024']], [$result['input']['monitors'], $result['input']['groups']]);
         $shown = MaintenanceForm::fromWindow([...$result['values'], 'monitors' => [], 'groups' => []]);
         assertSame(['2027-01-02T22:00', '2027-01-03T01:30'], [$shown['starts_at'], $shown['ends_at']]);
+    },
+
+    'the announcement can be switched off' => function () use ($validate): void {
+        assertSame([1, 0, 0], array_map(
+            static fn (mixed $value): int => $validate(['is_announced' => $value])['values']['is_announced'],
+            ['1', '', ['1']],
+        ));
+        assertSame(1, MaintenanceForm::defaults('UTC', NOW)['is_announced']);
     },
 
     'a repeated window keeps only what belongs to it' => function () use ($validate): void {

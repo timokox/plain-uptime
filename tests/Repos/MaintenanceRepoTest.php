@@ -32,6 +32,18 @@ return [
         assertSame([null, []], [$windows->find($id), $windows->ofMonitor(2)]);
     }),
 
+    'every change makes stored copies of status pages invalid' => fn () => $with(function (MaintenanceRepo $windows, Db $db) use ($once): void {
+        $db->insert('status_pages', ['slug' => 's', 'title' => 'S', 'locale' => 'en', 'timezone' => 'UTC', 'created_at' => 1]);
+        $revision = static fn (): int => $db->value('SELECT revision FROM status_pages');
+        $before = $revision();
+        $id = $windows->create($once(1, 2), [1], [], 1);
+        $created = $revision();
+        $windows->update($id, $once(1, 3), [1], []);
+        $updated = $revision();
+        $windows->delete($id);
+        assertSame([1, 2, 3], [$created - $before, $updated - $before, $revision() - $before]);
+    }),
+
     'groups count as they are at the moment' => fn () => $with(function (MaintenanceRepo $windows, Db $db) use ($once): void {
         $id = $windows->create($once(1, 2), [1], ['A', 'B'], 1);
         $ids = static fn (int $monitor): array => array_column($windows->ofMonitor($monitor), 'id');

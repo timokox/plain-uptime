@@ -17,8 +17,10 @@ use App\Core\Request;
 use App\Core\Signer;
 use App\Core\View;
 use App\Install\InstallForm;
+use App\Maintenance\Maintenance;
 use App\Repos\CronRunRepo;
 use App\Repos\LoginAttemptRepo;
+use App\Repos\MaintenanceRepo;
 use App\Repos\SettingsRepo;
 use App\Repos\StatsRepo;
 use App\Repos\StatusMessageRepo;
@@ -49,7 +51,13 @@ return static function (string $slug, string $part, string $method, int $now): s
 
         $pages = new StatusPageRepo($db);
         $page = $pages->findBySlug($slug) ?? throw new HttpException(404);
-        $report = new StatusReport($pages, new StatusMessageRepo($db), new Statistics($db, new StatsRepo($db), new SettingsRepo($db)), new CronRunRepo($db));
+        $report = new StatusReport(
+            $pages,
+            new StatusMessageRepo($db),
+            new Statistics($db, new StatsRepo($db), new SettingsRepo($db)),
+            new CronRunRepo($db),
+            new Maintenance(new MaintenanceRepo($db)),
+        );
         $signer = new Signer(Config::get('app_key'));
         $status = new StatusController(
             $view,

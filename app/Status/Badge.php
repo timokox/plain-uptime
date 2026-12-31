@@ -8,7 +8,7 @@ namespace App\Status;
 final class Badge
 {
     /** White text on each of them has a contrast of at least 4.5 to 1. */
-    private const array COLOURS = ['up' => '#17663f', 'partial' => '#8a5300', 'down' => '#b32a18', 'unknown' => '#52666c'];
+    private const array COLOURS = ['up' => '#17663f', 'partial' => '#8a5300', 'down' => '#b32a18', 'maintenance' => '#34508f', 'unknown' => '#52666c'];
     private const int CHARACTER_WIDTH = 7;
     private const int PADDING = 8;
 

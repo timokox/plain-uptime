@@ -6,7 +6,7 @@ use App\Core\Config;
 use App\Status\StatusReport;
 
 $title = $page['title'];
-$icons = ['up' => 'check', 'partial' => 'warning', 'down' => 'error', 'paused' => 'pause'];
+$icons = ['up' => 'check', 'partial' => 'warning', 'down' => 'error', 'maintenance' => 'maintenance', 'paused' => 'pause'];
 $percent = static fn (float $uptime): string => formatNumber($uptime, $uptime === 100.0 ? 0 : 2);
 $open = array_filter($messages, static fn (array $message): bool => $message['resolved_at'] === null);
 $resolved = array_filter($messages, static fn (array $message): bool => $message['resolved_at'] !== null);
@@ -28,6 +28,21 @@ $days = ['days' => StatusReport::DAYS];
     </section>
     <?php endif; ?>
 
+    <?php if ($maintenance !== []): ?>
+    <section class="status__part" aria-labelledby="maintenance-title">
+        <h2 id="maintenance-title"><?= e(t('status.maintenance')) ?></h2>
+        <ul class="box">
+            <?php foreach ($maintenance as $date): ?>
+            <?php $isRunning = $date['start'] <= $now; ?>
+            <li class="incident<?php if ($isRunning): ?> is-maintenance<?php endif; ?>">
+                <h3><?= e(implode(', ', $date['names'])) ?></h3>
+                <p class="small muted"><?= e(t($isRunning ? 'status.maintenance_running' : 'status.maintenance_planned', ['start' => formatTime($date['start']), 'end' => formatTimeFrom($date['start'], $date['end'])])) ?></p>
+            </li>
+            <?php endforeach; ?>
+        </ul>
+    </section>
+    <?php endif; ?>
+
     <section class="status__part" aria-labelledby="services-title">
         <h2 id="services-title"><?= e(t('status.services')) ?></h2>
         <?php if ($monitors === []): ?>
@@ -41,7 +56,7 @@ $days = ['days' => StatusReport::DAYS];
                 $monitor['troubled'] === 0 => t('status.days_ok', $days),
                 default => t('status.days_troubled', [...$days, 'count' => $monitor['troubled']]),
             };
-            $tone = ['up' => 'up', 'down' => 'down'][$monitor['state']] ?? 'none';
+            $tone = ['up' => 'up', 'down' => 'down', 'maintenance' => 'maintenance'][$monitor['state']] ?? 'none';
             ?>
             <li class="service">
                 <h3 class="service__name"><?= e($monitor['name']) ?></h3>
